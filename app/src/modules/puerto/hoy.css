@@ -125,13 +125,13 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
    rejilla y cada fila toma sus columnas (subgrid); una fila sin acciones deja
    vacía la última. */
 @media (min-width: 768px) {
-  .hoy-lectura .hoy-grupo ul { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .hoy-lectura .hoy-grupo ul:has(> .hoy-li-marcable) { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .hoy-lectura .hoy-grupo ul > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
-  .hoy-lectura .hoy-grupo ul > li > .hoy-fila { grid-column: 1 / -2; }
-  .hoy-lectura .hoy-grupo ul > li.hoy-li-marcable > .hoy-fila { grid-column: 2 / -2; }
-  .hoy-lectura .hoy-grupo ul > li > .hoy-rapido { grid-column: -2 / -1; }
-  .hoy-lectura .hoy-grupo ul > li > :is(.hoy-rapido-fecha, .hoy-rapido-error) { grid-column: 1 / -1; }
+  .hoy-lectura .hoy-grupo > ul { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .hoy-lectura .hoy-grupo > ul:has(> .hoy-li-marcable) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .hoy-lectura .hoy-grupo > ul > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+  .hoy-lectura .hoy-grupo > ul > li > .hoy-fila { grid-column: 1 / -2; }
+  .hoy-lectura .hoy-grupo > ul > li.hoy-li-marcable > .hoy-fila { grid-column: 2 / -2; }
+  .hoy-lectura .hoy-grupo > ul > li > .hoy-rapido { grid-column: -2 / -1; }
+  .hoy-lectura .hoy-grupo > ul > li > :is(.hoy-rapido-fecha, .hoy-rapido-error) { grid-column: 1 / -1; }
 }
 
 /* Quién lo lleva, con su avatar en una columna propia antes de la fecha (el
@@ -150,7 +150,7 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .hoy .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) var(--hoy-quien) var(--hoy-cuando); }
   .hoy .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--hoy-quien) var(--hoy-cuando); }
   .hoy .hoy-fila-plazo { justify-self: end; }
-  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul { grid-template-columns: minmax(0, 1fr) var(--hoy-acciones); }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) > ul { grid-template-columns: minmax(0, 1fr) var(--hoy-acciones); }
   .hoy.hoy-lectura .hoy-grupo ul:has(> .hoy-li-marcable) { grid-template-columns: auto minmax(0, 1fr) var(--hoy-acciones); }
   .hoy .hoy-grupo:not([data-grupo="conformidad"]) .hoy-rapido-boton { min-width: var(--hoy-boton); padding-inline: var(--space-2); }
 }
@@ -201,16 +201,6 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .trabajo-equipo-proyecto > .hoy-grupo-cabeza > .hoy-grupo-accion { margin-left: var(--space-3); }
 }
 
-/* Con algo en la agenda, el teléfono y el iPad la muestran primero: quedaba
-   debajo de toda la lista y la reunión del mediodía no se veía. */
-@media (max-width: 1099px) {
-  .hoy > .hoy-agenda[data-con-agenda] { order: -1; padding-top: var(--space-2); }
-  .hoy > .hoy-agenda[data-con-agenda] { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-  .hoy > .hoy-agenda[data-con-agenda] > :not(.btn-quiet) { grid-column: 1 / -1; }
-  .hoy > .hoy-agenda[data-con-agenda] > .btn-quiet { justify-self: start; }
-  .hoy > .hoy-agenda[data-con-agenda] .hoy-agenda-fila { grid-template-columns: 5.5rem minmax(0, 1fr); align-items: baseline; }
-}
-
 /* Lo que cambió desde ayer, en una línea que se abre. */
 .hoy-cambios { margin-top: var(--space-2); border-top: 1px solid var(--border); }
 .hoy-cambios > summary {
@@ -225,19 +215,78 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 .hoy-cambios[open] > summary svg { transform: none; }
 .hoy-cambios > summary:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 .hoy-cambios .hoy-grupo-cabeza { display: none; }
-@media (max-width: 767px) {
-  .app-shell .hoy > .hoy-agenda[data-con-agenda] > .btn-quiet { margin-inline: var(--space-1) 0; padding-inline: var(--space-2) 0; }
-  .hoy > .hoy-agenda[data-con-agenda] .hoy-agenda-fila { grid-template-columns: 3.5rem minmax(0, 1fr); }
-}
 
 /* Safari no volvía a medir el alto de una fila que toma sus columnas de la
    lista (subgrid) y los textos se encimaban en iPad horizontal (23 dic): cada
    fila mide lo suyo y sus columnas tienen ancho fijo. */
 @media (min-width: 768px) {
-  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul { display: block; }
-  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li { display: flex; flex-wrap: wrap; align-items: center; }
-  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li > .hoy-fila { flex: 1 1 0; width: auto; min-width: 0; margin-right: 0; }
-  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li:not(:has(> .hoy-rapido)) > .hoy-fila { margin-right: var(--hoy-acciones); }
-  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li > .hoy-rapido { flex: 0 0 var(--hoy-acciones); }
-  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) ul > li > :is(.hoy-rapido-fecha, .hoy-rapido-error) { flex: 1 0 100%; }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) > ul { display: block; }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) > ul > li { display: flex; flex-wrap: wrap; align-items: center; }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) > ul > li > .hoy-fila { flex: 1 1 0; width: auto; min-width: 0; margin-right: 0; }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) > ul > li:not(:has(> .hoy-rapido)) > .hoy-fila { margin-right: var(--hoy-acciones); }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) > ul > li > .hoy-rapido { flex: 0 0 var(--hoy-acciones); }
+  .hoy.hoy-lectura .hoy-grupo:not([data-grupo="conformidad"], [data-grupo^="toca-"]) > ul > li > :is(.hoy-rapido-fecha, .hoy-rapido-error) { flex: 1 0 100%; }
 }
+
+/* Una fila por entrega (23 dic 2026). */
+.hoy-fila-detiene { color: var(--text); }
+.hoy-solo-tel { display: none; }
+.hoy-fila-paso { --paso-tam: 18px; }
+.hoy-fila-texto > strong > .hoy-fila-paso { --paso-tam: 14px; margin-inline-end: 6px; vertical-align: -2px; }
+.hoy-lectura.lista-lectura { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) {
+  .hoy { --hoy-acciones: 11.75rem; --hoy-boton: 8.5rem; }
+  .hoy .hoy-rapido-boton { white-space: nowrap; }
+}
+@media (max-width: 767px) {
+  /* Quién va dentro del recorrido, en el paso de ahora. */
+  .hoy .hoy-fila.hoy-fila--entrega > .hoy-fila-quien { display: none; }
+  .hoy-li-rapido .hoy-fila-recorrido { padding-block-end: 20px; }
+  /* El reporte y las personas comparten renglón, para que la lista empiece
+     más arriba. */
+  .hoy-solo-ancho { display: none; }
+  .hoy-solo-tel { display: inline; }
+  .hoy .hoy-cabeza { flex-flow: row wrap; align-items: center; }
+  .hoy-cabeza > :first-child { flex: 1 0 100%; }
+  .hoy-cabeza > :is(.btn-cta, .btn-ghost) { order: 3; }
+  .hoy .hoy-personas { order: 2; flex: 1 1 8rem; flex-wrap: nowrap; gap: 0; min-width: 0; margin-inline-start: calc(-1 * var(--space-2)); overflow-x: auto; scrollbar-width: none; }
+  .hoy-persona { flex: none; min-width: 44px; min-height: 44px; justify-content: center; padding: 4px; }
+  .hoy-persona:not([aria-pressed="true"]) > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hoy-persona[aria-pressed="true"] { padding-inline-end: var(--space-3); }
+  .hoy-agenda-lineas strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  /* El botón va en la última línea, junto al atraso: se le reserva su alto. */
+  .hoy .hoy-li-rapido > .hoy-fila.hoy-fila--entrega:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 2 / -1; align-self: center; margin-block: 24px 12px; max-width: calc(100% - 11.5rem); }
+  .hoy .hoy-li-rapido.hoy-li-marcable > .hoy-fila.hoy-fila--entrega:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 1 / -1; }
+  .hoy .hoy-li-rapido > .hoy-fila.hoy-fila--entrega:not(:has(> .hoy-fila-plazo)) { padding-block-end: calc(44px + var(--space-4)); }
+}
+.hoy-fila-recorrido { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); min-width: 0; }
+
+/* Personas con algo pendiente: tocar una deja solo lo suyo. */
+.hoy-cabeza { flex-wrap: wrap; }
+.hoy-personas { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: var(--space-1); margin-inline-start: calc(-1 * var(--space-2)); }
+.hoy-persona {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-compact); padding: 2px var(--space-3) 2px 4px;
+  border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-soft); font: inherit; font-size: var(--text-caption); cursor: pointer;
+  transition: background var(--dur-base) var(--ease-std);
+}
+.hoy-persona .avatar { width: 24px; height: 24px; font-size: 10px; }
+.hoy-persona[aria-pressed="true"] { background: var(--primary-soft); color: var(--text); font-weight: 600; }
+.hoy-persona:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (hover: hover) { .hoy-persona:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--text) 5%, transparent); } }
+
+/* La agenda en líneas, solo cuando hay algo. */
+.hoy-lectura .hoy-agenda-lineas { margin: 0 var(--space-3) var(--space-2); }
+.hoy-agenda-lineas button {
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-control-compact); padding: var(--space-1) var(--space-2);
+  border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; font-size: var(--text-note); text-align: left; cursor: pointer;
+}
+.hoy-agenda-lineas button:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.hoy-agenda-lineas button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.hoy-agenda-lineas svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.hoy-agenda-texto { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
+.hoy-agenda-lineas strong { font-weight: 600; }
+.hoy-agenda-proyecto { color: var(--text-soft); font-size: var(--text-caption); }
+/* Lo que vuelve con «Deshacer» entra por donde salió. */
+[data-regresa] { animation: fila-regresa var(--dur-pop) var(--ease-arrive) backwards; }
+@keyframes fila-regresa { from { opacity: 0; transform: translateX(var(--space-4)); } }
+@media (prefers-reduced-motion: reduce) { [data-regresa] { animation: none; } }

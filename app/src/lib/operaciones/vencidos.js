@@ -13,6 +13,7 @@
 // Funciones puras sobre los datos; los cambios usan los mutadores de siempre.
 import { addDays, bloqueoFinalizacionActividad, rangoMicro } from '../domain.js';
 import { esperaActiva } from '../esperas.js';
+import { faltaParaEnviar, textoFaltaParaEnviar } from '../antes-de-enviar.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 
@@ -85,6 +86,8 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
   const vistos = new Set();
   const explicitas = new Set(items.map((i) => `${i.tipo}:${i.id}`));
 
+  const hechasAqui = new Set(items.filter((i) => i.tipo === 'micro' && i.accion === 'hecha').map((i) => i.id));
+
   for (const item of items) {
     const clave = `${item.tipo}:${item.id}`;
     const a = lista(d[coleccion(item.tipo)]).find((x) => x.id === item.id);
@@ -120,6 +123,14 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
     const lista_ = pendientes.map((e) => `"${e.nombre}"`).join(', ');
     if (pendientes.length && !cerrarEntregables) {
       problemas.push(`"${nombre}" tiene entregables sin entregar (${lista_}): ciérralos o usa cerrarEntregables`);
+      continue;
+    }
+    // Dar por enviado pide borrador y visto bueno; cuentan los pasos que la
+    // misma selección marca como hechos.
+    const sinPermiso = item.accion === 'hecha'
+      ? pendientes.map((e) => ({ e, falta: faltaParaEnviar(d, a.proyectoId, e, hechasAqui) })).filter(({ falta }) => falta.length) : [];
+    if (sinPermiso.length) {
+      problemas.push(...sinPermiso.map(({ e, falta }) => `${textoFaltaParaEnviar(falta)} de "${e.nombre}"`));
       continue;
     }
     // Con «hecha», sus entregables se dan por entregados. Con «ya no aplica»,

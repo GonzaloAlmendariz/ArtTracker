@@ -13,6 +13,7 @@
 // |                           | de coordinación → en curso                  |
 // | Marcar entregado          | todo lo que quedaba hasta el envío → hecha  |
 import { addDays, esFinDeSemana, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { tipoDeMicro } from './tipo-micro.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const claveDe = (micro) => `micro:${micro.id}`;
@@ -58,6 +59,15 @@ export function pasosDelProducto(data, proyectoId, entregable) {
   let hasta = indice + 1;
   while (hasta < hermanas.length && !deOtro.has(hermanas[hasta].id)) hasta += 1;
   return hermanas.slice(indice, hasta);
+}
+
+// El paso con que se entrega. Casi siempre es la micro que lleva el producto;
+// si el producto cuelga de su borrador, es el último de los que siguen, cuando
+// ese es un envío. null: el plan no tiene un paso de envío.
+export function pasoDeEnvio(pasos, entregable) {
+  const ultimo = pasos.at(-1) ?? null;
+  if (!ultimo || ultimo.id === entregable?.microId) return ultimo;
+  return ['envio', 'final'].includes(tipoDeMicro(ultimo.nombre)?.id) ? ultimo : null;
 }
 
 // Quién elabora: quien envió la última versión y, si no se sabe (llegó por

@@ -1310,9 +1310,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {envios.map((envio) => (
             <li key={envio.entregableId}>
               <span><strong>{envio.nombre}</strong><small>Registrado como enviado el {fmtCorto(envio.fecha)}. Estado actual: {ESTADO_ENTREGABLE_LABEL[envio.estado]?.toLocaleLowerCase('es')}</small></span>
-              {!esLectura && (
-                <button type="button" className="btn-quiet" onClick={() => confirmarEnvio(envio)}>Marcar entregado</button>
-              )}
+              {!esLectura && (envio.falta
+                ? <span>{envio.falta}</span>
+                : <button type="button" className="btn-quiet" onClick={() => confirmarEnvio(envio)}>Marcar entregado</button>)}
             </li>
           ))}
         </ul>

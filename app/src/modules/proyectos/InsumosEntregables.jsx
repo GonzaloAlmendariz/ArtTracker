@@ -6,6 +6,7 @@ import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN, ESTADO_ENTREGABLE_LABEL,
   entregableCerrado, entregablePorDefinir, fechaDeEntrega, fmtLargo, hoyISO, macrosDe, microsDe, progresoProyecto,
 } from '../../lib/domain.js';
+import { faltaParaEnviar, textoFaltaParaEnviar } from '../../lib/antes-de-enviar.js';
 import { resolveConnectedFocusTarget } from '../../lib/focus-restoration.js';
 import * as mut from '../../lib/mutators.js';
 import { anticipacionDe, claseDe, lecturaPlazo, MAX_TEXTO_CAMBIOS, rondaAbierta, textoDeProducto } from '../../lib/revision.js';
@@ -214,6 +215,9 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   // Volver a revisión algo con visto bueno es retirarlo: la misma versión.
   const retiraVisto = cambioEstadoDetalle?.a === 'en_revision' && cambioEstadoDetalle.entregable.rondas?.at(-1)?.resultado === 'visto_bueno';
   const reabre = retiraVisto ? mut.pasosQueReabre(data, proyecto.id, cambioEstadoDetalle.entregable).filter((p) => p.micro.estado === 'hecha') : [];
+  // Sin borrador o sin visto bueno, no se puede marcar como entregado.
+  const faltaEnviar = cambioEstadoDetalle?.a === 'entregado'
+    ? textoFaltaParaEnviar(faltaParaEnviar(data, proyecto.id, cambioEstadoDetalle.entregable)) : '';
   const pideLlegada = Boolean(cambioEstadoDetalle) && !retiraVisto && ['en_revision', 'aprobado'].includes(cambioEstadoDetalle.a)
     && !rondaAbierta(cambioEstadoDetalle.entregable);
   const macroCambio = cambioEstadoDetalle?.entregable.macroId
@@ -585,7 +589,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
             ...(microCambio && microCambio.nombre !== cambioEstadoDetalle.entregable.nombre ? [{ label: 'Micro vinculada', value: microCambio.nombre }] : []),
             ...(reabre.length ? [{ label: 'Se reabre en el plan', value: reabre.map((p) => p.micro.nombre).join(', ') }] : []),
           ]}
-          note={retiraVisto ? undefined : notaCambioEstado(cambioEstadoDetalle)}
+          note={retiraVisto ? undefined : faltaEnviar || notaCambioEstado(cambioEstadoDetalle)}
+          confirmDisabled={Boolean(faltaEnviar)}
           onClose={() => setCambioEstado(null)}
           onConfirm={confirmarCambioEstado}
         >

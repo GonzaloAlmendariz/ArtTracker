@@ -11,6 +11,7 @@ import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../com
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar, tieneC } from '../components/AppSidebar.jsx';
 import BarraInferior from '../components/BarraInferior.jsx';
+import RecordatorioReporte from '../components/RecordatorioReporte.jsx';
 import BarraSuperior from '../components/BarraSuperior.jsx';
 import { ProyectosContext } from '../components/CambiarProyecto.jsx';
 import PestanasDestino, { ModosContext, PestanasContext } from '../components/PestanasDestino.jsx';
@@ -952,6 +953,7 @@ function Shell({ tema, onCambiarTema }) {
             principio: ve todo y nada de lo que toque se guarda. El aviso de
             acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
             estorbaba y el engranaje le tapaba una esquina. */}
+        {!soloLectura && !vistaDelEquipo && <RecordatorioReporte data={data} navegar={navigate} />}
         {soloLectura && !vistaDelEquipo && (
           <div className="app-solo-consulta" role="status">
             <strong>Solo consulta</strong>

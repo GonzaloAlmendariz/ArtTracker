@@ -296,13 +296,28 @@ function SeccionTipos({ espacio, guardar }) {
 }
 
 function SeccionRitmo({ espacio, guardar }) {
-  const { estadoSemanal, preguntaSemanal, reporteCliente } = espacio;
+  const { estadoSemanal, preguntaSemanal, reporteCliente, reporteDia } = espacio;
   return (
     <>
       <Grupo titulo="Días y horario del equipo">
         <Fila titulo="Jornada" ayuda="Cada persona puede tener la suya en Equipo." apilada>
           <EditorJornada jornada={espacio.jornada} etiqueta="Días de trabajo del equipo" onCambio={(jornada) => guardar({ jornada })} />
         </Fila>
+      </Grupo>
+      <Grupo titulo="Cada día">
+        <Fila titulo="Recordar el reporte del día"
+          ayuda={reporteDia.aviso ? `A las ${horaLegible(reporteDia.hora)}, si todavía no está escrito. Solo dentro de la app.` : 'Apagado.'} interruptor>
+          <Switch label="Recordar el reporte del día" isLabelHidden value={reporteDia.aviso}
+            onChange={(aviso) => guardar({ reporteDia: { ...reporteDia, aviso } })} />
+        </Fila>
+        {reporteDia.aviso && (
+          <Fila titulo="Hora del recordatorio" apilada>
+            <span className="jornada-horas">
+              <SelectorHora etiqueta="Hora del recordatorio" valor={reporteDia.hora}
+                onCambio={(hora) => hora && guardar({ reporteDia: { ...reporteDia, hora } })} />
+            </span>
+          </Fila>
+        )}
       </Grupo>
       <Grupo titulo="Cada semana">
         <Fila titulo="Reunión de estatus" ayuda="El Estado semanal se arma para ese momento." apilada>
