@@ -32,7 +32,9 @@
 .estructura-edicion label.estructura-check { display: flex; align-items: flex-start; gap: var(--space-2); font-weight: 500; color: var(--text); }
 .estructura-check small { display: block; color: var(--text-faint); font-size: var(--text-micro); }
 .estructura-cadena { margin: 0; color: var(--text); font-size: var(--text-note); }
-.estructura-grupos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.estructura-grupos-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+:is(.estructura-edicion, .estructura-grupos-lista) label { grid-template-columns: minmax(0, 1fr); }
+:is(.estructura-edicion, .estructura-grupos-lista) select { width: 100%; min-width: 0; }
 
 /* Ventana (pedido del dueño): lienzo del árbol a la izquierda, panel de
    edición a la derecha; alto propio con desplazamiento en el lienzo. */
@@ -42,7 +44,8 @@
   min-height: calc(40 * var(--space-2)); max-height: calc(100vh - 16 * var(--space-2));
 }
 .estructura-lienzo { min-width: 0; max-height: 100%; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-subtle); }
-.estructura-panel { display: grid; gap: var(--space-2); align-content: start; }
+/* Las columnas ceden al ancho del diálogo: un grupo de nombre largo empujaba el selector fuera. */
+.estructura-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); align-content: start; min-width: 0; }
 .estructura-panel-titulo { margin: 0; font-size: var(--text-section); }
 .estructura-pie { align-items: center; }
 .estructura-aviso { margin: 0 auto 0 0; display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-caption); }

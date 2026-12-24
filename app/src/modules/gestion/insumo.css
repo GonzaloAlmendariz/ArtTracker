@@ -89,6 +89,8 @@
 /* En el teléfono los dos botones se reparten el ancho y las cifras van de a tres. */
 @media (max-width: 767px) {
   .ins .indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--space-2) var(--space-4) var(--space-4); gap: var(--space-3); }
+  /* Con cuatro, de dos en dos: la última quedaba sola en su fila. */
+  .ins .indicadores:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ins .ins-acciones { display: flex; flex: 1 0 100%; gap: var(--space-2); }
   .ins .ins-acciones .btn-ghost { flex: 1; justify-content: center; }
 }
