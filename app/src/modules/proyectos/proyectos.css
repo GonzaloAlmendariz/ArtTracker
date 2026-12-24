@@ -2422,7 +2422,7 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 
 /* Ficha de un frente interno: iniciativas en filas, el estado con tono de
    fondo y palabra. */
-.frente-iniciativas-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.frente-iniciativas-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .frente-iniciativa {
   display: grid; gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
@@ -2431,9 +2431,9 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   background: var(--surface);
 }
 .frente-iniciativa-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.frente-iniciativa-fila strong { margin-inline-end: auto; }
+.frente-iniciativa-fila strong { min-width: 0; margin-inline-end: auto; overflow-wrap: anywhere; }
 .frente-iniciativa-pasos { color: var(--ink-secondary); font-size: var(--text-caption); }
-.frente-iniciativa-producto { margin: 0; color: var(--ink-secondary); font-size: var(--text-caption); }
+.frente-iniciativa-producto { margin: 0; overflow-wrap: anywhere; color: var(--ink-secondary); font-size: var(--text-caption); }
 .frente-iniciativa-producto span { color: var(--ink); font-weight: 600; }
 .frente-iniciativas-vacio { margin: 0; color: var(--ink-secondary); }
 

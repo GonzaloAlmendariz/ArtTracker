@@ -125,10 +125,10 @@
   .study-phase-head { grid-template-columns: minmax(0, 1fr); }
   /* Una columna: el historial toma al menos cuatro filas y el conjunto se
      desplaza; antes el recorrido ocupaba todo el alto y el historial quedaba
-     en 2 px en una ventana baja. */
+     en 2 px en una ventana baja, o las diez etapas en una rendija (24 dic). */
   .study-phase-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(calc(var(--space-9) * 4), 1fr);
+    grid-template-rows: max-content minmax(calc(var(--space-9) * 4), max-content);
     overflow-y: auto; overscroll-behavior: contain;
     padding: var(--space-1); margin: calc(-1 * var(--space-1));
   }
