@@ -237,6 +237,25 @@ test('lo que cambia en una reunión sale al terminarla, en un solo aviso por per
   assert.equal(await enviarReuniones(env, final, { ahora: Date.now() + 9 * 60 * 60_000 }), 0);
 });
 
+test('lo que se vuelve a mover antes de salir el aviso de la reunión se dice una sola vez', async () => {
+  const env = entorno();
+  const con = (fin, bitacora = []) => ({ ...datos(), macros: [{ id: 'm1', proyectoId: 'p1', nombre: 'Campo', inicio: '2027-01-04', fin, responsableIds: ['r1'] }], bitacora });
+  const nota = [{ id: 'n1', tipo: 'reunion', reunionId: 'reu1', fecha: '2026-12-23', texto: 'x' }];
+  let etag = (await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: con('2027-01-08'), cabeceras: { 'if-none-match': '*' } })).headers.get('etag');
+  for (const fin of ['2027-01-15', '2027-01-20']) {
+    // eslint-disable-next-line no-await-in-loop
+    etag = (await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: con(fin, nota), cabeceras: { 'if-match': etag } })).headers.get('etag');
+  }
+  assert.equal((await leerBandejas(env.DATOS, ['r1'])).length, 0);
+  assert.equal(await enviarReuniones(env, con('2027-01-20', nota), { ahora: Date.now() + 61 * 60_000 }), 1);
+  const [n, ...mas] = await leerBandejas(env.DATOS, ['r1']);
+  assert.equal(mas.length, 0);
+  assert.equal(n.detalle, 'Ahora termina el 20 de enero (antes, el 8 de enero)');
+  // Ya enviado, el siguiente cambio vuelve a avisar enseguida.
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: con('2027-01-22', nota), cabeceras: { 'if-match': etag } });
+  assert.equal((await leerBandejas(env.DATOS, ['r1'])).length, 2);
+});
+
 test('un encargo de una nota suelta llega enseguida y se retira al deshacerla', async () => {
   const { env, etag } = await preparar();
   const con = { ...datos(), micros: [{ id: 'mi1', proyectoId: 'p1', nombre: 'Avance', fecha: '2027-01-05', dias: 1, responsableIds: ['r1'], origen: { entradaId: 'n1' } }] };

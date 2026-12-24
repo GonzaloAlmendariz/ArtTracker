@@ -26,7 +26,7 @@ import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { quienEnElChat } from './chat.js';
 import { rolDeUsuario } from './equipo.js';
-import { guardarParaDespues, marcarTerminada } from './novedades-reunion.js';
+import { guardarParaDespues, marcarTerminada, sinLoDeReunion } from './novedades-reunion.js';
 import { correoConfigurado } from './correo.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import {
@@ -191,8 +191,8 @@ export async function avisarCambio(env, antes, despues, usuario, { ahora = Date.
     const fuera = novedadesQueSeRetiran(antes, despues);
     if (fuera.length) await retirarNovedades(bucket, PARA_COORDINACION, fuera);
     const deReunion = await guardarParaDespues(bucket, antes, despues, { autor, ahora });
-    const novedades = novedadesDelCambio(antes, despues, { autor, en: new Date(ahora).toISOString() })
-      .filter((n) => !deReunion || !TIPOS_DE_REUNION.has(n.tipo));
+    const todas = novedadesDelCambio(antes, despues, { autor, en: new Date(ahora).toISOString() });
+    const novedades = deReunion ? todas.filter((n) => !TIPOS_DE_REUNION.has(n.tipo)) : await sinLoDeReunion(bucket, todas);
     if (!novedades.length) return 0;
     return await guardarNovedades(bucket, novedades, { ahora });
   } catch (e) {

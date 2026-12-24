@@ -28,5 +28,7 @@ test('los campos que cuentan como texto se eligen: una fecha sola no es un borra
 test('el borrador conserva el día en que se escribió', () => {
   assert.equal(diaDelBorrador({ texto: 'x', fecha: '2026-12-23', guardado: '2026-12-24T15:00:00.000Z' }), '2026-12-23');
   assert.equal(diaDelBorrador({ texto: 'x', guardado: '2026-12-23T15:00:00.000Z' }), '2026-12-23');
+  assert.equal(diaDelBorrador({ texto: 'x', guardado: '2026-12-23T02:00:00.000Z' }), '2026-12-22', 'las 9 p. m. del 22 en Lima');
+  assert.equal(diaDelBorrador({ texto: 'x', guardado: '2026-12-23T07:00:00.000Z' }), '2026-12-22', 'la madrugada es de la noche anterior');
   assert.equal(diaDelBorrador(null), null);
 });

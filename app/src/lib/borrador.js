@@ -2,6 +2,8 @@
 // todo mi progreso»). Se guardan en el equipo mientras se redacta y se
 // recuperan al volver a abrir el formulario; se borran al registrar o al
 // descartarlos. `almacen` se inyecta para poder probarlo sin navegador.
+import { diaEnZona } from './operaciones/reloj.js';
+
 const almacenPorDefecto = () => (typeof window !== 'undefined' ? window.localStorage : null);
 
 // La nota de Escribir; una guardada que se corrige lleva además su id.
@@ -36,10 +38,10 @@ export function borrarBorrador(clave, { almacen = almacenPorDefecto() } = {}) {
   try { almacen?.removeItem(clave); } catch { /* nada */ }
 }
 
-// El día en que se escribió, en la hora de quien escribe.
+// El día en que se escribió, en hora de Lima. Hasta las 6:00 a. m. es el anterior.
 export function diaDelBorrador(borrador) {
   if (borrador?.fecha) return borrador.fecha;
-  return borrador?.guardado ? new Date(borrador.guardado).toLocaleDateString('en-CA') : null;
+  return borrador?.guardado ? diaEnZona(new Date(Date.parse(borrador.guardado) - 6 * 3600000)) : null;
 }
 
 export const horaDelBorrador = (borrador) => (borrador?.guardado

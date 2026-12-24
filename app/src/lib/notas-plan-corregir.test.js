@@ -110,3 +110,16 @@ test('un pendiente que cambia de día se mueve, no se repite', () => {
   assert.equal(si.micros.length, con.micros.length);
   assert.equal(si.micros.find((m) => m.id === creado.id)?.fecha, '2027-01-06');
 });
+
+test('un pendiente que alguien movió después no se vuelve a mover al corregir la nota', () => {
+  const con = guarda(DEMO, 'Bruno envía el avance del informe para el 4 de enero');
+  const { id } = con.bitacora.at(-1).plan.find((x) => x.que === 'pendiente');
+  const movido = aplicarLote(con, [{ op: 'actividad.mover', args: { tipo: 'micro', id, fecha: '2027-01-05' } }], CTX).datos;
+  const c = corrige(movido, 'Bruno envía el avance del informe para el 6 de enero');
+  assert.ok(c.filas[0].cambioDespues);
+  assert.equal(aplica(movido, c).micros.find((m) => m.id === id).fecha, '2027-01-05');
+  // Lo que movió la propia nota al corregirla sí se puede volver a corregir.
+  const una = aplica(con, corrige(con, 'Bruno envía el avance del informe para el 6 de enero'));
+  const dos = aplica(una, corrige(una, 'Bruno envía el avance del informe para el 7 de enero'));
+  assert.equal(dos.micros.find((m) => m.id === id).fecha, '2027-01-07');
+});
