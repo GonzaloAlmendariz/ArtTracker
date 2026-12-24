@@ -243,6 +243,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Cargar otra vez el Excel conserva lo cambiado en ArtTracker y muestra cada cambio, con la opción de usar la del Excel | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Un mensaje del chat que no sale se queda en su lugar como "No enviado", con "Reintentar" y "Borrar" | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | "Publicar cronograma" y "Exportar PDF" se retiran. Queda "Descargar PDF", una hoja por proyecto, para el equipo o para el cliente; la del cliente no lleva responsables, atrasos ni lo interno | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Las fallas encontradas en la revisión del 23 dic se corrigen todas, sin preguntar una por una; las mejoras esperan su respuesta. En las notas, un rango para el final, un día que no se trabaja, una parte terminada y lo vencido al correr todo se preguntan antes de cambiar el plan (criterio de Claude) | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

@@ -42,7 +42,7 @@ const CONEC =
 // Con estos verbos la fecha es de la actividad; "yo la reviso el 4" es otra cosa.
 const MUEVE_ACTIVIDAD = new Set([...GR.fin, ...GR.ini, ...GR.mas, ...GR.menos, ...GR.mov, ...GR.nec, 'hacer', 'armar', 'preparar', 'elaborar', 'realizar', 'redactar', 'tener', 'sacar', 'presentar', 'estar', 'enviar', 'mandar', 'llegar', 'poder', 'deber']);
 const DUDA =
-  /\bpuede ser (?:el|para|que|a)\b|\b(?:esta|estan) viendo\b.*\bsi\b|\bno es (?:nada )?(?:seguro|oficial)\b|\b(?:quizas?|tal vez|talvez|a lo mejor|puede que|puede ser que|creo que|parece que|cree que|creen que|calculo que|calcula que|calculan que|probablemente|posiblemente|seguramente|capaz|de repente|ojala|podrian?|podriamos|por ahi|mas o menos|aproximadamente|aprox)\b|\b(?:como|calculo) (?:para|por) el\b|\bse pueden?\b|\best(?:oy|amos) viendo\b|\bpor (?:confirmar|definir)\b|\bsi se puede\b|\bsi (?:todo|nada)\b|\btentativ[oa](?:mente)?\b/;
+  /\bpuede ser (?:el|para|que|a)\b|\b(?:esta|estan) viendo\b.*\bsi\b|\bno es (?:nada )?(?:seguro|oficial)\b|\b(?:quizas?|tal vez|talvez|a lo mejor|puede que|puede ser que|creo que|parece que|cree que|creen que|calculo que|calcula que|calculan que|probablemente|posiblemente|seguramente|capaz|de repente|ojala|podrian?|podriamos|por ahi|mas o menos|aproximadamente|aprox)\b|\b(?:como|calculo) (?:para|por) el\b|\bse pueden?\b|\best(?:oy|amos) viendo\b|\bpor (?:confirmar|definir)\b|\bsi se puede\b|\bsi (?:todo|nada)\b|\btentativ[oa](?:mente)?\b|\b(?:esta(?:mos|n)?|estoy|seguimos)\s+(?:evaluando|pensando|considerando|analizando|conversando)\b|\b(?:queremos|quisieramos|quiere|quieren|quisiera|quisieran|nos\s+gustaria|le\s+gustaria)\s+(?:que|adelantar|atrasar|mover|pasar|correr|cambiar|postergar|terminar|cerrar|acabar|empezar)\b/;
 
 // El paso del plan que nombra cada verbo.
 const PASO_DE = { revisar: 'revision', validar: 'validacion', enviar: 'envio', mandar: 'envio', presentar: 'presentacion' };
@@ -1415,7 +1415,7 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
       const yaEsta =
           (act && t.match(/\bya\s+(?:esta|estan)\s+en\s+(?:el\s+(?:drive|correo)|la\s+(?:carpeta|nube|plataforma)|manos\s+de)\b|\bya\s+se\s+fue(?:ron)?\b/)) ||
           t.match(/\bacab(?:a|an|o|amos|aron)\s+de\s+(?:terminar|cerrar|entregar|completar|finalizar)\b/) ||
-          (act && t.match(/^\s*[-*•]?\s*(?:(?:la|el|los|las)\s+)?[a-zñ ]+?\s*:?\s+(ok)\s*[.!]?\s*$/)) ||
+          (act && /\sok\s*[.!]?\s*$/.test(t) && t.match(/^\s*[-*•]?\s*(?:(?:la|el|los|las)\s+)?[a-zñ ]+?\s*:?\s+(ok)\s*[.!]?\s*$/)) ||
           (pen && t.match(/\bya\s+(?:tengo|tenemos)\b/)) ||
           t.match(
             /\bya\s+(?:esta|estan|quedo|quedaron|estuvo|salio|salieron)\b(?=\s*(?:[.!,]|$)|\s+(?:el|la|los|las)\s)/,
