@@ -5,6 +5,7 @@
 // conversación) y la app. Sin React.
 import { personasNombradas, textoLegible } from './chat-piezas.js';
 import { esEstado, proyectoDePregunta } from './chat-estado.js';
+import { addDays, diaDeTrabajo, primerDiaHabil } from './domain.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
@@ -27,6 +28,24 @@ export function esperaConfirmacion(recordatorio, personaId, dia) {
   if (!personaId || !lista(recordatorio?.para).includes(personaId) || recordatorio.confirmaron?.[personaId]) return false;
   return lista(recordatorio.items).some((i) => i.personaId === personaId && !i.enviada && i.fecha && i.fecha >= dia);
 }
+
+// Hasta qué fecha se mira un día hábil antes: el viernes entra lo del lunes.
+export const hastaElSiguienteHabil = (dia, feriados) => primerDiaHabil(addDays(dia, 1), feriados);
+
+// A quién le falta confirmar un recordatorio que vence hoy o el siguiente día
+// hábil. El día en que se envía no se pregunta: recién salió. Es para quien lo
+// mandó, que decide si vuelve a avisar.
+export function faltanConfirmar(mensaje, { dia, hasta } = {}) {
+  const { recordatorio, en, autorId = null } = mensaje ?? {};
+  if (!recordatorio || !en || diaDeTrabajo(en) >= dia) return [];
+  return lista(recordatorio.para).filter((id) => id !== autorId && !recordatorio.confirmaron?.[id]
+    && lista(recordatorio.items).some((i) => i.personaId === id && !i.enviada && i.fecha && i.fecha >= dia && i.fecha <= hasta));
+}
+// Se vuelve a avisar una vez por día.
+export const yaReavisado = (recordatorio, dia) => Boolean(recordatorio?.reavisadoEn) && diaDeTrabajo(recordatorio.reavisadoEn) >= dia;
+
+// «Falta confirmar: Ana»; de dos en adelante, cuántas: los nombres no caben en la lista.
+export const textoDeFaltan = (nombres) => (nombres.length > 1 ? `${nombres.length} sin confirmar` : `Falta confirmar: ${nombres[0]}`);
 
 // La vista previa de un mensaje que empieza con el nombre de quien lee va sin
 // ese nombre: «Hugo, ¿puedes…» se lee «¿Puedes…».

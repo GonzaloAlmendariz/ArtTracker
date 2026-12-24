@@ -89,6 +89,11 @@
 .chat-fila--persona { padding-block: var(--space-1); }
 .chat-fila--persona .chat-fila-nombre { font-weight: 400; }
 .chat-lista-nada { margin: 0; padding: var(--space-4) var(--space-3); color: var(--text-soft); font-size: var(--text-note); text-align: center; }
+/* Lo que se encontró en los mensajes. */
+.chat-hallados .chat-fila { align-items: flex-start; }
+.chat-hallado { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--text); font-size: var(--text-note); line-height: 1.35; overflow-wrap: anywhere; }
+.chat-hallado mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--primary) 20%, transparent); color: inherit; font-weight: 600; }
+.chat-hallado-donde { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.35; overflow-wrap: anywhere; }
 /* Caras juntas: se montan una sobre otra. */
 .chat-caras { display: inline-flex; flex: none; }
 .chat-caras > .chat-iniciales { box-shadow: 0 0 0 2px var(--caras-fondo, var(--surface)); }
@@ -499,6 +504,8 @@
 .chat-recordatorio-quien strong { font-size: 13px; font-weight: 600; }
 .chat-recordatorio-quien > span { color: var(--text-soft); font-size: 12px; overflow-wrap: anywhere; }
 .chat-recordatorio-cuenta { color: var(--text-soft); font-size: 12px; font-weight: 600; }
+.chat-recordatorio-reavisar { justify-self: end; }
+.chat-recordatorio-otros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); }
 .chat-recordatorio-falta { color: var(--text-soft); font-size: 12px; white-space: nowrap; }
 .chat-globo[data-recordatorio] { min-width: min(20rem, 100%); }
 .chat-iniciales[data-tamano="mini"] { width: 1.25rem; height: 1.25rem; font-size: 9px; }

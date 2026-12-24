@@ -488,6 +488,8 @@ export function crearBackendNube({
         return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}), ...(marca ? { marca } : {}), ...(envio ? { envio } : {}) } });
       },
       // Pone o quita tu reacción (un emoji) en un mensaje.
+      // Los mensajes que dicen lo buscado, en las conversaciones propias.
+      buscar(texto) { return this.pedir(`/api/chat/buscar?${new URLSearchParams({ texto })}`); },
       reaccionar(mensajeId, emoji) { return this.pedir('/api/chat/reaccion', { metodo: 'POST', cuerpo: { mensajeId, emoji } }); },
       avatar(rasgos) { return this.pedir('/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos } }); },
       // `hasta`: la hora del último mensaje mostrado. `vistos`: los que estuvieron a la vista.
@@ -521,6 +523,7 @@ export function crearBackendNube({
       claveDeAvisos() { return this.pedir('/api/chat/avisos'); },
       recibirAvisos(direccion) { return this.pedir('/api/chat/avisos', { metodo: 'POST', cuerpo: { direccion } }); },
       dejarAvisos(direccion) { return this.pedir('/api/chat/avisos/quitar', { metodo: 'POST', cuerpo: { direccion } }); },
+      reavisar(mensajeId) { return this.pedir('/api/chat/reavisar', { metodo: 'POST', cuerpo: { mensajeId } }); },
       confirmar(mensajeId) { return this.pedir('/api/chat/confirmar', { metodo: 'POST', cuerpo: { mensajeId } }); },
       // Mensajes al instante por WebSocket, solo en la web (misma dirección
       // que la app). Devuelve la función para cerrar, o null si no se puede
