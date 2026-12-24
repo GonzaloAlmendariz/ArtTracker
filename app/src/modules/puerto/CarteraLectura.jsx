@@ -72,14 +72,14 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
     for (const item of resumen.indicadores.movimientos) {
       mapa.set(`movimiento:${item.etiqueta}`, {
         titulo: item.etiqueta, ids: item.ids,
-        detalle: (p) => (item.hechos[p.proyectoId] ?? []).map((h) => `${fmtCorto(h.fecha)}: ${h.texto}`).join('. '),
+        detalle: (p) => (item.hechos[p.proyectoId] ?? []).map((h) => `${fmtCorto(h.fecha)}: ${h.texto}`).join('\n'),
       });
     }
     for (const s of resumen.sobrecargas) mapa.set(`carga:${s.responsableId}`, { titulo: `Proyectos de ${s.persona.nombre}`, persona: s.persona, ids: s.proyectoIds });
     for (const j of juntas) {
       mapa.set(`juntas:${j.responsableId}`, {
         titulo: `${j.persona.nombre}: ${j.entregas.length} entregas, ${textoJuntas(j)}`, persona: j.persona, ids: j.proyectoIds,
-        detalle: (p) => j.entregas.filter((e) => e.proyectoId === p.proyectoId).map((e) => `${e.nombre}, ${fmtCorto(e.fecha)}`).join('. '),
+        detalle: (p) => j.entregas.filter((e) => e.proyectoId === p.proyectoId).map((e) => `${e.nombre}, ${fmtCorto(e.fecha)}`).join('\n'),
       });
     }
     return mapa;
@@ -157,7 +157,7 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
                         <ProyectoIdentidad proyecto={proyectoDe(p.proyectoId)} mostrarCodigo={false} />
                         {conEstado && <MarcaEstado tono={TONO_SALUD[p.salud.nivel] ?? 'pendiente'}>{p.salud.label}</MarcaEstado>}
                       </span>
-                      {principal && <span className="cartera-principal">{principal}</span>}
+                      {principal && <span className="cartera-principal">{principal.split('\n').map((renglon, i) => <span key={i}>{renglon}</span>)}</span>}
                     </span>
                     {ventana && <LineaResumida linea={linea} ventana={ventana} hoy={hoy} color={p.color} />}
                     <span className="cartera-etapa">
