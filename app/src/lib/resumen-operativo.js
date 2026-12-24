@@ -463,6 +463,7 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   const entregables = (cambio) => contar((h) => h.tipo === 'entregable' && h.cambio === cambio);
   // Indicadores (dueño, 22 dic): cifra y rótulo, no una frase; un cero no se muestra.
   const cifra = (valor, etiqueta, tono) => (valor ? { valor, etiqueta, tono } : null);
+  const sobrecargas = moduloActivo(data.ajustes, 'equipo') ? sobrecargasPorPersona(data, planCapacidad) : [];
   const estado = [
     { valor: proyectos.length, etiqueta: 'Proyectos' },
     cifra(conteo.estable, 'Van bien', 'ok'),
@@ -471,6 +472,7 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     cifra(conteo.critico, 'En situación crítica', 'danger'),
     cifra(conteo['sin-plan'], 'Sin plan'),
     cifra(conteo.pausa, 'En pausa'),
+    cifra(sobrecargas.length, 'Personas con sobrecarga', 'danger'),
   ].filter(Boolean);
   const movimientos = [
     cifra(contar((h) => h.tipo === 'terminado'), 'Actividades terminadas'),
@@ -485,7 +487,7 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     hoy,
     referencia,
     indicadores: { estado, movimientos },
-    sobrecargas: moduloActivo(data.ajustes, 'equipo') ? sobrecargasPorPersona(data, planCapacidad) : [],
+    sobrecargas,
     conteo,
     proyectos: ordenarResumen(proyectos, orden, Array.isArray(data.ajustes.ordenResumenOperativo) ? data.ajustes.ordenResumenOperativo : []),
   };

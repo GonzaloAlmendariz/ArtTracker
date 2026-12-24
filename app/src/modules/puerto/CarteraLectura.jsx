@@ -24,8 +24,7 @@ import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 const TONO_SALUD = { estable: 'hecho', vigilado: 'por-vencer', comprometido: 'vencido', critico: 'vencido', pausa: 'espera' };
 const TOPE_FECHAS = 6;
 const TOPE_ICONOS = 4;
-const textoSemanas = (semanas) => (semanas.length === 1
-  ? `Semana del ${fmtCorto(semanas[0])}` : `${semanas.length} semanas desde el ${fmtCorto(semanas[0])}`);
+const textoSemanas = (semanas) => `${semanas.length} ${semanas.length === 1 ? 'semana' : 'semanas'} desde el ${fmtCorto(semanas[0])}`;
 
 function loPrincipal(p) {
   const principal = p.piezasFrase?.find((pieza) => pieza.startsWith('Lo principal: '));
