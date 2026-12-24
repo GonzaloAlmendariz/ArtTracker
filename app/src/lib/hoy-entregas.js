@@ -10,7 +10,7 @@ import { capacidadDisponibleDias, diagnosticoEsfuerzoDiario } from './capacity-p
 import { esOficial } from './cronograma-oficial.js';
 import { agruparMovimientosSeguidos } from './historial-actividad.js';
 import { progresoPasos } from './pasos.js';
-import { esDeQuienElabora, pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
+import { esDeQuienElabora, pasoDeEnvio, pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
 import { cicloDe } from './revision.js';
 import { tipoDeMicro } from './tipo-micro.js';
 
@@ -147,7 +147,8 @@ export function unaPorEntrega(data, grupos, hoy) {
     const primero = pasos.findIndex(abierta);
     const actual = revisando ? pasos.indexOf(revisando) : primero === -1 ? pasos.length - 1 : primero;
     const mi = pasos[actual];
-    const esElEnvio = mi.id === entregable.microId;
+    const envio = pasoDeEnvio(pasos, entregable);
+    const esElEnvio = mi.id === envio?.id;
     const base = enRevision
       ?? items.find((i) => i.clave === (esElEnvio ? clave : `micro:${mi.id}`))
       ?? items.find((i) => i.clave === `micro:${mi.id}`)
@@ -181,7 +182,7 @@ export function unaPorEntrega(data, grupos, hoy) {
       bloque: macro ? { id: macro.id, fin: macro.fin, fija: esOficial(macro, { proyecto, kind: 'macro' }) } : null,
       siguientes: siguen.map((x) => ({
         id: x.id, nombre: nombreDePaso(x.nombre), tipo: tipoDeMicro(x.nombre), fecha: rangoMicro(x).inicio, dias: x.dias ?? 1,
-        fija: esOficial(x, { proyecto, kind: 'micro' }) || (x.id === entregable.microId && esOficial(entregable, { proyecto })),
+        fija: esOficial(x, { proyecto, kind: 'micro' }) || (x.id === envio?.id && esOficial(entregable, { proyecto })),
         quien: responsablesDeActividad(x)[0] ?? null,
       })),
       pasos: pasos.map((x, k) => ({
@@ -281,6 +282,7 @@ export const gruposDePersona = (grupos, personaId) => (personaId
 export function pedidosDeLlegada(item, hoy) {
   const e = item?.espera;
   if (e?.kind === 'insumo') return [{ op: 'insumo.recibir', args: { proyectoId: item.proyectoId, insumoId: e.insumoId, fecha: hoy } }];
+  if (e?.kind === 'compromiso') return [{ op: 'compromiso.cumplir', args: { entradaId: e.entradaId, indice: Number(String(e.compromisoId).split(':').at(-1)) } }];
   if (e?.kind === 'micro' || e?.kind === 'macro') return [{ op: 'espera.cerrar', args: { tipo: e.kind, id: e.actividadId, fecha: hoy } }];
   return [];
 }

@@ -134,3 +134,32 @@ test('cada paso lleva la palabra que usó la persona', () => {
   assert.equal(textoDeTerminar('Subsanación 2'), 'Subsanación lista');
   assert.equal(textoDeTerminar('Piloto en Lima'), null);
 });
+
+// El producto puede colgar de su borrador y no del envío (hallazgo de la
+// revisión del PR 460): el borrador sigue siendo el primer paso.
+test('con el producto enlazado a su borrador, el primer botón es "Borrador listo" y no da el visto bueno', () => {
+  const d = datos((x) => ({ ...x, proyectos: x.proyectos.map((p) => ({ ...p, entregables: p.entregables.map((e) => (e.id === 'e1' ? { ...e, microId: 'a1' } : e)) })) }));
+  const primera = (y) => Object.values(filas(y)).flat().find((i) => i.titulo === 'Primer entregable');
+  const fila = primera(d);
+  assert.equal(fila.textoBoton, 'Borrador listo');
+  assert.ok(!fila.vistoBueno && !fila.sinBoton);
+  assert.deepEqual([fila.lote.tipo, fila.lote.id], ['micro', 'a1']);
+  // Tras el borrador toca la revisión, y recién ahí el visto bueno.
+  const conBorrador = primera(conMicro('a1', { estado: 'hecha' })(d));
+  assert.equal(conBorrador.lote.id, 'a2');
+  assert.equal(conBorrador.vistoBueno, true);
+  const enviado = aplicarLote(d, [{ op: 'entregable.cambiar_estado', args: { proyectoId: 'p1', entregableId: 'e1', estado: 'entregado' } }], ctx);
+  assert.equal(enviado.ok, false);
+});
+
+test('"Llegó" de una nota marca su casilla con una operación, y repetirlo no la desmarca', () => {
+  const d = datos((x) => ({ ...x, bitacora: [{ id: 'n1', proyectoId: 'p1', fecha: '2027-01-08', texto: 'Acuerdos\n- [x] Listo\n- [ ] Enviar la base', tipo: 'avance' }] }));
+  const pedidos = pedidosDeLlegada({ espera: { kind: 'compromiso', entradaId: 'n1', compromisoId: 'n1:1' } }, HOY);
+  const una = aplicarLote(d, pedidos, ctx);
+  assert.equal(una.ok, true, JSON.stringify(una.errores));
+  assert.match(una.datos.bitacora[0].texto, /- \[x\] Enviar la base/);
+  const dos = aplicarLote(una.datos, pedidos, ctx);
+  assert.match((dos.datos ?? una.datos).bitacora[0].texto, /- \[x\] Enviar la base/);
+  assert.match([].concat(dos.errores ?? []).join(), /^$|cambi/);
+  assert.equal(aplicarLote(d, [{ op: 'compromiso.cumplir', args: { entradaId: 'n1', indice: 7 } }], ctx).ok, false);
+});

@@ -12,8 +12,6 @@ import {
   conLoQueSigue, fechasAnteriores, fechasPropuestas, pedidosDeLlegada, pedidosDeLoQueSigue, textoRecordatorio,
 } from '../lib/hoy-entregas.js';
 import { faltaParaEnviar, textoFaltaParaEnviar } from '../lib/antes-de-enviar.js';
-import { alternarCompromiso } from '../lib/bitacora-format.js';
-import { updEntrada } from '../lib/mutators.js';
 import { addDays, fmtCorto } from '../lib/domain.js';
 import { fechaCorta } from '../lib/selector-fecha.js';
 import { nombreCorto } from '../lib/team-management.js';
@@ -119,17 +117,6 @@ export function useCierreRapido({ data, hoy }) {
     const fila = desde?.closest?.('li') ?? null;
     const destraba = item.espera?.destraba;
     const mensaje = destraba ? `Llegó. Ya se puede seguir con "${destraba}"` : `Llegó: "${item.titulo}"`;
-    if (item.espera?.kind === 'compromiso') {
-      const entrada = data.bitacora.find((e) => e.id === item.espera.entradaId);
-      const n = Number(String(item.espera.compromisoId).split(':').at(-1));
-      if (!entrada || !Number.isInteger(n)) return;
-      salirYAplicar(fila, () => aplicarConDeshacer({
-        toast, mutate, colecciones: ['bitacora'], mensaje, uniqueID: `rapido-${item.clave}`,
-        cambio: (d) => updEntrada(entrada.id, { texto: alternarCompromiso(d.bitacora.find((e) => e.id === entrada.id)?.texto ?? '', n) })(d),
-        alDeshacer: () => setRegresa(item.clave),
-      }), { parecido: '.hoy-rapido-boton', boton: desde });
-      return;
-    }
     aplicarPedidos({ item, pedidos: pedidosDeLlegada(item, hoy), mensaje, fila, boton: desde });
   };
 

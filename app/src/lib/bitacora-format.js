@@ -47,6 +47,13 @@ export const PLANTILLA_REUNION_PROYECTO = `**Estado:**
 
 ${PLACEHOLDER_COMPROMISO}`;
 
+// Las casillas de una nota, en orden: la misma cuenta que `alternarCompromiso`.
+export function casillasDe(texto) {
+  return String(texto ?? '').split(/\r\n?|\n/)
+    .map((linea) => linea.match(/^[-*]\s+\[([ xX])\]\s*(.*)$/))
+    .filter(Boolean).map((m) => ({ hecha: m[1] !== ' ', texto: m[2].trim() }));
+}
+
 // Invierte el estado del compromiso número `indice` (contando todas las líneas
 // de tarea del texto, en orden). Devuelve el texto original si el índice no
 // existe, para que una interfaz desincronizada no altere la nota.

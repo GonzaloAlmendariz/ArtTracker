@@ -6,17 +6,19 @@
 // Alcanza a los productos con borrador o revisión en su plan y a los que ya
 // tienen versiones. Uno suelto, sin esos pasos, se sigue marcando de un toque.
 import { cicloDe } from './revision.js';
-import { pasosDelProducto } from './pasos-del-producto.js';
+import { pasoDeEnvio, pasosDelProducto } from './pasos-del-producto.js';
 import { tipoDeMicro } from './tipo-micro.js';
 
 const NINGUNO = new Set();
 export const FALTA_BORRADOR = 'borrador';
 export const FALTA_VISTO_BUENO = 'visto_bueno';
 
-// Los pasos de revisión y de borrador del producto, sin el que lo lleva: ese
-// se cierra al enviarlo.
+// Los pasos de revisión y de borrador del producto, sin el de envío: ese se
+// cierra al enviarlo.
 function pasosPrevios(data, proyectoId, entregable) {
-  const previos = pasosDelProducto(data, proyectoId, entregable).filter((mi) => mi.id !== entregable.microId);
+  const pasos = pasosDelProducto(data, proyectoId, entregable);
+  const envio = pasoDeEnvio(pasos, entregable);
+  const previos = pasos.filter((mi) => mi.id !== envio?.id);
   const de = (tipo) => previos.filter((mi) => tipoDeMicro(mi.nombre)?.id === tipo);
   return { borradores: de('borrador'), revisiones: de('revision') };
 }
