@@ -153,6 +153,21 @@ test('una barra que no cabe desde su inicio se ve desde el primer día con lugar
   assert.deepEqual(layout.ocultos.map((o) => [o.fecha, o.cantidad]), [[dias[2], 1]]);
 });
 
+test('una barra que choca con un viernes lleno se ve de lunes a jueves, no solo el fin de semana (24 dic)', () => {
+  const dias = Array.from({ length: 7 }, (_, i) => `2026-12-${String(i + 21).padStart(2, '0')}`);
+  const unDia = (id, columna) => ({ semana: 0, columnaInicio: columna, columnaFin: columna, dias: 1, evento: evento(id, 'micro', dias[columna - 1]) });
+  const larga = { semana: 0, columnaInicio: 1, columnaFin: 7, dias: 7, continuaDespues: true, evento: evento('larga', 'macro', dias[0], '2027-01-15') };
+  const visible = (extra) => priorizarLayoutCalendario({ segmentos: [unDia('a', 5), unDia('b', 5), larga, ...extra] }, dias, [], { maxCarriles: 2 });
+  const barra = visible([]).segmentos.find((s) => s.evento.id === 'larga');
+  assert.deepEqual([barra.columnaInicio, barra.columnaFin, barra.fin], [1, 4, dias[3]]);
+  assert.equal(barra.continuaDespues, true);
+  assert.ok(!barra.continuaAntes, 'empieza donde empieza');
+  // Con la semana llena no queda un pedazo en sábado y domingo: se cuenta en «+N más».
+  const llena = visible([1, 2, 3, 4].flatMap((c) => [unDia(`c${c}`, c), unDia(`d${c}`, c)]));
+  assert.ok(!llena.segmentos.some((s) => s.evento.id === 'larga'));
+  assert.equal(llena.ocultos.find((o) => o.fecha === dias[6])?.cantidad, 1);
+});
+
 test('en un día con varias reuniones, las que se ven van por hora', () => {
   const dias = Array.from({ length: 7 }, (_, indice) => `2026-07-0${indice + 1}`);
   const reunion = (id, horaInicio) => ({ semana: 0, columnaInicio: 3, columnaFin: 3, dias: 1, evento: evento(id, 'evento', dias[2], dias[2], { horaInicio }) });
