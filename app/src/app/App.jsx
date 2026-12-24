@@ -31,7 +31,7 @@ import Bienvenida from '../components/Bienvenida.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
-  IconSecVistaGeneral, IconSecLineaTiempo, IconSecCoordinacion, IconSecCierreDia, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
+  IconSecVistaGeneral, IconSecLineaTiempo, IconSecCoordinacion, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecRamas, IconSecBitacora, IconSecReporte,
@@ -116,7 +116,6 @@ const ICONO_SECCION = {
   'panorama:linea-tiempo': IconSecLineaTiempo,
   'panorama:estado-semanal': IconSecEstadoSemanal,
   'panorama:coordinacion': IconSecCoordinacion,
-  'panorama:cierre-dia': IconSecCierreDia,
   'panorama:revisiones': IconSecRevisiones,
   'panorama:esperas': IconSecEsperas,
   'panorama:estado-alertas': IconSecAlertas,
@@ -417,6 +416,10 @@ function GestionAreaRoute() {
     entradaId={sp.get('entrada')}
     eventoId={sp.get('evento')}
     reunion={sp.get('reunion')}
+    fecha={sp.get('fecha')}
+    titulo={sp.get('titulo')}
+    agendar={sp.get('agendar')}
+    proyectos={sp.get('proyectos')}
     abrirProyecto={C.abrirProyecto}
     navegar={C.navegar}
   />;
@@ -543,6 +546,7 @@ function Shell({ tema, onCambiarTema }) {
       .catch(() => {});
   }, []);
   const navigate = useNavigate();
+  const irA = useIrA();
   const location = useLocation();
   const toast = useToast();
   // Otra persona guardó antes lo mismo: se dice qué quedó.
@@ -778,7 +782,7 @@ function Shell({ tema, onCambiarTema }) {
   useEffect(() => instalarTituloDeCortados(document), []);
 
   useEffect(() => window.arttracker?.onOpenCalendar?.((destino) => navigate({
-    'cierre-dia': '/panorama/cierre-dia', revisiones: '/panorama/revisiones',
+    'cierre-dia': '/gestion-area/reporte', revisiones: '/panorama/revisiones',
   }[destino] ?? '/calendario/calendario')), [navigate]);
 
   // Dirección de ruta para la firma de motion (forward x+12 · back x−12),
@@ -1060,6 +1064,7 @@ function Shell({ tema, onCambiarTema }) {
             onOpenChange={cambiarPaleta}
             data={data}
             recientes={recientes}
+            proyectoAbierto={proyectoContextoId}
             iconos={ICONOS_PALETA}
             acciones={{
               irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/hoy'),
@@ -1075,6 +1080,8 @@ function Shell({ tema, onCambiarTema }) {
               abrirPuerto: (seccion = 'resumen', opId = null) => navigate(`/panorama/${seccion === 'alertas' ? 'estado-alertas' : seccion}${opId ? `?oportunidad=${encodeURIComponent(opId)}` : ''}`),
               abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
               navegar: navigate,
+              // Un resultado guarda de dónde se vino: "Volver a".
+              abrirResultado: (ruta) => irA(ruta),
               nuevoProyecto: () => setNuevoAbierto(true),
               abrirBitacora: (pid) => navigate(`/gestion-area/bitacora?modo=diario${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
               abrirAtajos: () => setAtajosAbierto(true),

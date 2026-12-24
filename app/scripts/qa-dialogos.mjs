@@ -48,8 +48,6 @@ const CASOS = [
   ['/proyectos', [/^Estado:/, /^Planificación/], 'titulo'],
   // Bitácora: el correo pegado (su botón dice qué falta, U30).
   ['/gestion-area/bitacora?modo=diario', 'Pegar un correo', 'campo'],
-  // Cierre del día: tareas diarias fijas de cada persona.
-  ['/panorama/cierre-dia', 'Tareas diarias', 'campo'],
   // Aplicar el estado sugerido (marcado en el mismo menú) pasa por la misma
   // confirmación (U29).
   ['/proyectos', [/^Estado:/, /\(sugerido\)$/], 'titulo'],
@@ -63,7 +61,7 @@ let fallos = 0;
 for (const [ancho, alto] of [[1440, 900], [1180, 720]]) {
 const pagina = await navegador.newPage({ viewport: { width: ancho, height: alto } });
 pagina.on('pageerror', (e) => errores.push(e.message));
-// Un fin de semana, Cierre del día no tiene «Tareas diarias»: la página vive
+// Un fin de semana el equipo no tiene tareas del día: la página vive
 // en el viernes anterior, como en qa-rutas.
 const habil = diaHabilDePrueba();
 if (habil) await pagina.clock.install({ time: habil });

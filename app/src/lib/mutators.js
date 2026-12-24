@@ -39,7 +39,7 @@ import {
   bloqueoFinalizacionActividad, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
-import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
+import { AJUSTES_CIERRE_DEFAULT, ajustesCierreDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
 import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
 import { limpiarMensaje, observacionesEscritas } from './devolucion.js';
@@ -190,31 +190,6 @@ export const guardarCalendarioExterno = (url) => (d) => {
   return { ...d, ajustes: limpia ? { ...resto, calendarioExternoUrl: limpia } : resto };
 };
 
-// Cierre del día: cómo va una tarea de una persona en una fecha. Un estado
-// vacío borra lo registrado; «No va bien» guarda el porqué. Se reemplaza lo
-// que hubiera ese mismo día: el cierre es una foto del día, no un hilo.
-const CAMPOS_CIERRE_DIA = Object.freeze(['id', 'fecha', 'responsableId', 'clave', 'estado', 'motivo', 'titulo', 'proyectoId', 'registradoEn']);
-export const registrarCierreDia = ({ fecha, responsableId, clave, estado, motivo = '', titulo = '', proyectoId = null }) => (d) => {
-  if (!fecha || !responsableId || !clave) return d;
-  const resto = (d.cierresDia ?? []).filter((registro) => !(registro.fecha === fecha
-    && registro.responsableId === responsableId && registro.clave === clave));
-  if (!ESTADOS_CIERRE.includes(estado)) return { ...d, cierresDia: resto };
-  const previo = (d.cierresDia ?? []).find((registro) => registro.fecha === fecha
-    && registro.responsableId === responsableId && registro.clave === clave);
-  const registro = {
-    // El registro se reemplaza (es la foto del día), pero lo que esta versión
-    // no conoce del anterior pasa sin tocar.
-    ...camposDesconocidos(previo, CAMPOS_CIERRE_DIA),
-    id: previo?.id ?? uid('cierre'),
-    fecha, responsableId, clave, estado,
-    motivo: estado === 'no' ? String(motivo ?? '').trim() : '',
-    titulo: String(titulo ?? '').trim(),
-    proyectoId: proyectoId ?? null,
-    registradoEn: new Date().toISOString(),
-  };
-  return { ...d, cierresDia: normalizarCierresDia([...resto, registro]) };
-};
-
 // Tareas diarias fijas de una persona (lib/cierre-dia.js). Empiezan a
 // preguntarse desde `desde`; al quitarlas se retiran con `hasta` para que lo
 // registrado en días anteriores conserve su título y su historia.
@@ -245,7 +220,9 @@ export const updTareaFija = (id, patch) => (d) => ({
 // Quitar: si nunca se registró nada, desaparece; si ya tiene historia, se
 // retira desde `fecha` (deja de preguntarse ese mismo día).
 export const retirarTareaFija = (id, fecha) => (d) => {
-  const conHistoria = (d.cierresDia ?? []).some((registro) => registro.clave === `fija:${id}` && registro.fecha < fecha);
+  const clave = `fija:${id}`;
+  const conHistoria = (d.cierresDia ?? []).some((registro) => registro.clave === clave && registro.fecha < fecha)
+    || (d.reportesDia ?? []).some((r) => r.fecha < fecha && (r.tareas ?? []).some((t) => t.clave === clave));
   const sinHoy = (d.cierresDia ?? []).filter((registro) => !(registro.clave === `fija:${id}` && registro.fecha >= fecha));
   if (!conHistoria) {
     return { ...d, cierresDia: sinHoy, tareasFijas: (d.tareasFijas ?? []).filter((fija) => fija.id !== id) };
@@ -258,7 +235,7 @@ export const retirarTareaFija = (id, fecha) => (d) => {
   };
 };
 
-// Hora del aviso del cierre del día y si se avisa o no.
+// Hora del reporte del día y si se avisa o no.
 export const actualizarAjustesCierreDia = (parcial) => (d) => {
   const actual = normalizarAjustes(d.ajustes);
   const cierreDia = { ...AJUSTES_CIERRE_DEFAULT, ...ajustesCierreDia(d), ...parcial };
@@ -2210,8 +2187,9 @@ export const anotarPlanDeEntrada = (id, plan) => (d) => {
 };
 
 // `reunionId`: la reunión de estatus en la que se escribió (solo tipo `reunion`).
-export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha, reunionId = null }) => (d) => {
-  const entrada = normalizarEntradaManual(d, { id: uid('b'), proyectoId, tipo, texto, autorId, fecha, ...(tipo === 'reunion' && reunionId ? { reunionId } : {}) });
+// `titulo`: el de una reunión particular.
+export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha, reunionId = null, titulo = '' }) => (d) => {
+  const entrada = normalizarEntradaManual(d, { id: uid('b'), proyectoId, tipo, texto, autorId, fecha, ...(tipo === 'reunion' && reunionId ? { reunionId, titulo } : {}) });
   return entrada ? { ...d, bitacora: [...d.bitacora, entrada] } : d;
 };
 // Reunión interna: una sola sesión deja memoria en varios proyectos a la vez.
@@ -2402,16 +2380,20 @@ export const agendarReunionAcordada = ({ proyectoId, entradaId, clave, titulo, f
   })(d);
   return siguiente;
 };
+const excepcionesCorridas = (excepciones, dias) => Object.fromEntries(
+  Object.entries(excepciones).map(([de, a]) => [addDays(de, dias), a && addDays(a, dias)]),
+);
 export const updEvento = (id, patch) => (d) => {
   const actual = d.eventos.find((evento) => evento.id === id);
   if (!actual || actual.origenComite?.tipo === 'cartera') return d;
   const siguiente = { ...actual, ...patch };
   if (!horarioEventoValido(siguiente)) return d;
   if (siguiente.proyectoId && !proyectoOperativo(d, siguiente.proyectoId)) return d;
-  // Las fechas eliminadas de una serie se corren con ella.
-  const dias = actual.fechasOmitidas?.length && patch.fecha ? diffDays(actual.fecha, patch.fecha) : 0;
-  const omitidas = dias ? { fechasOmitidas: actual.fechasOmitidas.map((fecha) => addDays(fecha, dias)) } : {};
-  return { ...d, eventos: patchList(d.eventos, id, { ...patch, ...omitidas }) };
+  // Las fechas eliminadas de una serie, y las que se pasaron a otro día, se corren con ella.
+  const dias = patch.fecha ? diffDays(actual.fecha, patch.fecha) : 0;
+  const omitidas = dias && actual.fechasOmitidas?.length ? { fechasOmitidas: actual.fechasOmitidas.map((fecha) => addDays(fecha, dias)) } : {};
+  const pasadas = dias && actual.excepciones ? { excepciones: excepcionesCorridas(actual.excepciones, dias) } : {};
+  return { ...d, eventos: patchList(d.eventos, id, { ...patch, ...omitidas, ...pasadas }) };
 };
 // Quita una sola fecha de un evento que se repite. Con la última se va el evento.
 export const omitirFechaDeEvento = (id, fecha) => (d) => {
@@ -2437,10 +2419,10 @@ export const pasarFechaDeEvento = (id, de, { fecha, horaInicio, horaFin, alcance
   } : null;
   if (fechas.length === 1) return updEvento(id, { fecha, ...horas, ...(corridos ?? {}) })(d);
   if (corridos && de === fechas[0]) return updEvento(id, { fecha: addDays(evento.fecha, dias), ...horas, ...corridos })(d);
-  const { id: _id, google: _google, origenReunion: _origen, fechasOmitidas = [], ...copia } = evento;
+  const { id: _id, google: _google, origenReunion: _origen, fechasOmitidas = [], excepciones, ...copia } = evento;
   const conCopia = addEvento({
     ...copia, fecha, ...horas,
-    ...(corridos ? { ...corridos, fechasOmitidas: fechasOmitidas.filter((f) => f > de).map((f) => addDays(f, dias)) }
+    ...(corridos ? { ...corridos, fechasOmitidas: fechasOmitidas.filter((f) => f > de).map((f) => addDays(f, dias)), ...(excepciones ? { excepciones: excepcionesCorridas(excepciones, dias) } : {}) }
       : { recurrencia: 'ninguna', recurrenciaHasta: '', recurrenciaDias: [] }),
   })(d);
   if (conCopia === d) return d;

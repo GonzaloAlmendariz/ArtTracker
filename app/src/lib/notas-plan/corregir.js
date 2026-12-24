@@ -17,7 +17,8 @@ const plano = (t) => nor(String(t ?? '').replace(/[*_~`]/g, '')).replace(/\s+/g,
 export const siguesDicha = (texto) => { const todo = plano(texto); return (frase) => { const f = plano(frase); return Boolean(f) && todo.includes(f.replace(/…$/, '')); }; };
 
 // { datos, movidas }: el plan sin lo que hizo la nota. `movidas`: actividades
-// que otra nota o alguien cambió después; esas quedan como están.
+// que otra nota o alguien cambió después; esas quedan como están. Vale también
+// para lo que la nota creó: si ya se terminó, se editó o llegó, no se borra.
 export function datosAntesDeNota(data, nota) {
   const movidas = new Set();
   const suyos = lista(nota.plan);
@@ -25,7 +26,8 @@ export function datosAntesDeNota(data, nota) {
   const creadas = new Set(suyos.filter((c) => c.que === 'pendiente' || c.que === 'espera').map((c) => c.id).filter(Boolean));
   const volver = (kind) => (item) => {
     if (creadas.has(item.id)) {
-      if (lista(item.historial).some((paso) => paso.origen?.entradaId !== nota.id && lista(paso.cambios).some((c) => CAMPOS_DEL_PLAN.has(c.campo)))) movidas.add(`${kind}:${item.id}`);
+      const terminada = item.estado === 'hecha' && !de('hecha', item.id);
+      if (terminada || lista(item.historial).some((paso) => paso.origen?.entradaId !== nota.id)) movidas.add(`${kind}:${item.id}`);
       return [];
     }
     let x = item;
@@ -52,7 +54,7 @@ export function datosAntesDeNota(data, nota) {
       insumos: lista(p.insumos).flatMap((i) => {
         if (creadas.has(i.id)) {
           const espera = suyos.find((c) => c.que === 'espera' && c.id === i.id);
-          if (espera?.a && i.esperadoPara !== espera.a) movidas.add(`insumo:${i.id}`);
+          if (i.estado !== 'pendiente' || (espera?.a && i.esperadoPara !== espera.a)) movidas.add(`insumo:${i.id}`);
           return [];
         }
         const fecha = suyos.find((c) => c.que === 'fecha' && c.id === i.id);
@@ -78,7 +80,7 @@ export function lecturasAlCorregir(nota, { taller, todo = false }) {
       if (x.op.o !== 'duda') return conPlan || x.op.o === 'sobre' ? [x] : [];
       const base = taller.de(x.pid)?.base;
       const refDe = (id) => base?.t.find((t) => t.id === id)?.ref;
-      const fue = lista(x.opciones).find((o) => lista(nota.plan).some((c) => !SOLO_DICHO.has(c.que) && c.id === refDe(o.t) && (!Number.isFinite(o.v) || o.o === 'mover' || c.a === aIso(o.v))));
+      const fue = lista(x.opciones).find((o) => o.o !== 'cierra' && lista(nota.plan).some((c) => !SOLO_DICHO.has(c.que) && c.id === refDe(o.t) && (!Number.isFinite(o.v) || o.o === 'mover' || c.a === aIso(o.v))));
       return fue ? [{ ...x, op: fue }] : [];
     }),
   });
@@ -94,14 +96,15 @@ const actual = (data, c, pid) => (c.kind === 'insumo'
 const fechasDe = (kind, x) => (kind === 'macro' ? { inicio: x.inicio, fin: x.fin } : { fecha: x.fecha, dias: x.dias });
 
 // Lo que deja el plan como si la frase no se hubiera escrito.
-function pedidosDeVuelta(c, { data, antes, pid }) {
+function pedidosDeVuelta(c, { data, antes, pid, motivo = 'Se corrigió la nota' }) {
   const ahora = actual(data, c, pid);
   if (!ahora) return [];
   const previo = actual(antes, c, pid);
   if (c.que === 'pendiente') return c.kind === 'micro' ? [{ op: 'actividad.eliminar', args: { tipo: 'micro', id: c.id } }] : [];
+  if (c.que === 'espera') return c.kind === 'insumo' ? [{ op: 'insumo.eliminar', args: { proyectoId: pid, insumoId: c.id } }] : [];
   if (claseDe(c.que) === 'fecha' && previo) {
     return c.kind === 'insumo' ? [{ op: 'insumo.reprogramar', args: { proyectoId: pid, insumoId: c.id, esperadoPara: previo.esperadoPara } }]
-      : [{ op: 'actividad.mover', args: { tipo: c.kind, id: c.id, ...fechasDe(c.kind, previo), motivo: 'Se corrigió la nota' } }];
+      : [{ op: 'actividad.mover', args: { tipo: c.kind, id: c.id, ...fechasDe(c.kind, previo), motivo } }];
   }
   if (c.que === 'responsable' && previo?.responsableIds?.length) return [{ op: 'actividad.asignar', args: { tipo: c.kind, id: c.id, responsableIds: previo.responsableIds } }];
   if (c.que === 'hecha' && ahora.estado === 'hecha') return [{ op: 'actividad.reabrir', args: { tipo: c.kind, id: c.id } }];
@@ -120,6 +123,7 @@ function sobreLoCreado(c, args, { data, pid }) {
 }
 const VUELTA = {
   hecha: ['Volver a abrirla', 'Dejarla terminada'], empezo: ['Dejarla sin empezar', 'Dejarla en curso'], pendiente: ['Quitarlo del plan', 'Dejarlo en el plan'],
+  espera: ['Dejar de esperarlo', 'Seguir esperándolo'],
   en_espera: ['Cerrar la espera', 'Dejarla en espera'], abierta: ['Cerrar la espera', 'Dejarla abierta'],
 };
 const QUE_ES = { hecha: 'Terminada', empezo: 'En curso', pendiente: 'Pendiente nuevo', espera: 'En espera de otros', llego: 'Recibido', en_espera: 'En espera', abierta: 'Sin fecha de cierre' };
@@ -233,6 +237,44 @@ export function cambiosAlCorregir({ data, antes, nota, texto, leida, movidas = n
     return { pedidos, fuera: faltan.map((x) => ({ nombre: x.f.nombre, motivo: x.motivo })) };
   };
   return { filas, pedidosCon };
+}
+
+// Al eliminar una nota: { cambios, conCada, quedan, deshacer }. `cambios`: lo que
+// ella hizo en el plan; `conCada`: lo que se corrió con eso; `quedan`: lo que ya
+// no vuelve atrás porque cambió después. `deshacer(datos)` lo devuelve como estaba.
+export function planAlEliminar(data, nota) {
+  const pid = nota.proyectoId;
+  const { datos: antes, movidas } = datosAntesDeNota(data, nota);
+  const suyos = lista(nota.plan).filter((c) => !SOLO_DICHO.has(c.que));
+  const vuelven = [];
+  const quedan = [];
+  for (const c of suyos) {
+    const pedidos = c.id && !movidas.has(`${c.kind}:${c.id}`) ? pedidosDeVuelta(c, { data, antes, pid, motivo: 'Se eliminó la nota' }) : [];
+    if (pedidos.length) vuelven.push(...pedidos); else quedan.push(c);
+  }
+  return {
+    cambios: suyos.filter((c) => !c.arrastre),
+    conCada: suyos.filter((c) => c.arrastre).length,
+    quedan,
+    sePuede: vuelven.length > 0,
+    // Una macro se acorta cuando sus pasos ya volvieron: se intenta hasta que no
+    // entre más.
+    deshacer: (d) => {
+      let datos = d;
+      let faltan = vuelven;
+      for (let avanza = true; avanza && faltan.length;) {
+        avanza = false;
+        faltan = faltan.filter((p) => {
+          const r = aplicarLote(datos, [p], CTX);
+          if (!r.ok) return r.codigo !== 'sin_efecto';
+          datos = r.datos;
+          avanza = true;
+          return false;
+        });
+      }
+      return datos;
+    },
+  };
 }
 
 // Qué la movió después: { cuando, motivo }.

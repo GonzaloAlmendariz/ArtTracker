@@ -5,8 +5,9 @@ import { textoPlano } from '../bitacora-format.js';
 import { lineasDeDecision } from '../decisiones.js';
 import { rangoMicro } from '../domain.js';
 import { conComillasRectas } from '../motivo-cambio.js';
-import { sesionesDeEstatus } from '../reuniones.js';
+import { sesionesDeEstatus, sesionesDeReunion } from '../reuniones.js';
 import { equipoDeLaReunion, proyectosDelRecorrido } from '../reunion-estatus.js';
+import { proyectosOperativos } from '../project-lifecycle.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
 import { diaLocal } from './detras.js';
 import { deIso } from './dias.js';
@@ -33,6 +34,20 @@ export function reunionEnCurso(data, { id = null, hoy }) {
   };
 }
 
+// Una reunión sobre un tema: recorre solo sus proyectos, en el orden en que se
+// marcaron, y no se compara con la anterior. `propuesta`: { titulo, fecha,
+// proyectoIds } mientras no tenga ninguna nota.
+export function reunionParticularEnCurso(data, { id, propuesta }) {
+  const sesion = sesionesDeReunion(data).find((s) => s.id === id) ?? null;
+  const vigentes = new Set(proyectosOperativos(data?.proyectos).map((p) => p.id));
+  const orden = [...new Set([...lista(propuesta?.proyectoIds), ...lista(sesion?.proyectoIds)])].filter((x) => vigentes.has(x));
+  return {
+    id, titulo: sesion?.titulo ?? propuesta?.titulo ?? '', fecha: sesion?.fecha ?? propuesta?.fecha, anterior: null,
+    orden, enMarcha: orden, solo: new Set(orden), conNota: new Set(sesion?.proyectoIds ?? []),
+    escrito: lista(sesion?.notas).map((n) => n.texto).join('\n'),
+  };
+}
+
 // Lo que pasó el mismo día de la reunión ya era parte de ella.
 const deLaSesion = (sesion) => {
   const notas = new Set(sesion.notas.map((n) => n.id));
@@ -44,7 +59,8 @@ const despuesDe = (sesion) => {
 };
 
 // Las actividades que hoy no están como en `sesion`: Map(clave -> { kind,
-// nombre, a, b, hecho, ahora: { a, b, hecho }, motivo }), con días como número.
+// nombre, a, b, hecho, ahora: { a, b, hecho }, motivo, guardado }), con días como
+// número. `guardado`: cuándo se movió por última vez.
 // `sin`: una reunión que se está llevando, o qué entradas del historial no
 // cuentan; "ahora" es como estaba antes de ellas.
 export function planEntonces(data, proyectoId, sesion, { sin = null } = {}) {
@@ -58,19 +74,22 @@ export function planEntonces(data, proyectoId, sesion, { sin = null } = {}) {
     const vistos = new Set();
     const ahoraMismo = new Set();
     let motivo = '';
+    let guardado = null;
     for (const h of lista(actividad.historial).filter(despues)) {
       for (const c of lista(h.cambios)) {
         if (ahoraMismo.has(c.campo)) continue;
         if (enCurso(h)) { ahoraMismo.add(c.campo); alEmpezar[c.campo] = c.de; if (!vistos.has(c.campo)) antes[c.campo] = c.de; continue; }
         if (!vistos.has(c.campo)) { vistos.add(c.campo); antes[c.campo] = c.de; }
-        if (h.motivo && ['fin', 'fecha', 'inicio'].includes(c.campo)) motivo = conComillasRectas(h.motivo);
+        if (!['fin', 'fecha', 'inicio', 'dias'].includes(c.campo)) continue;
+        guardado = h.cuando;
+        if (h.motivo && c.campo !== 'dias') motivo = conComillasRectas(h.motivo);
       }
     }
     if (!vistos.size) return;
     const punto = (x) => { const { inicio, fin } = rango(x); return inicio && fin ? { a: deIso(inicio), b: deIso(fin), hecho: x.estado === 'hecha' } : null; };
     const [era, ahora] = [punto(antes), punto(alEmpezar)];
     if (!era || !ahora || (era.a === ahora.a && era.b === ahora.b && era.hecho === ahora.hecho)) return;
-    salida.set(claveActividadCronograma(kind, actividad.id), { kind, id: actividad.id, nombre: actividad.nombre, macroId: actividad.macroId ?? null, ...era, ahora, motivo });
+    salida.set(claveActividadCronograma(kind, actividad.id), { kind, id: actividad.id, nombre: actividad.nombre, macroId: actividad.macroId ?? null, ...era, ahora, motivo, guardado });
   };
   for (const m of lista(data?.macros)) if (m.proyectoId === proyectoId) mirar('macro', m, (x) => ({ inicio: x.inicio, fin: x.fin }));
   for (const m of lista(data?.micros)) if (m.proyectoId === proyectoId) mirar('micro', m, rangoMicro);
@@ -106,7 +125,7 @@ export function cambiosDelPlan(movidas, { aIso, dif }) {
   for (const x of movidas.values()) {
     if (x.ahora.hecho && !x.hecho) cambios.push({ que: 'hecha', kind: x.kind, nombre: x.nombre });
     // Una micro que se corrió con su macro ya está dicha en la macro.
-    else if (x.ahora.b !== x.b && !macrosMovidas.has(x.macroId)) cambios.push({ que: 'fecha', kind: x.kind, nombre: x.nombre, de: aIso(x.b), a: aIso(x.ahora.b), corrida: dif(x.b, x.ahora.b), ...(x.motivo ? { motivo: x.motivo } : {}) });
+    else if (x.ahora.b !== x.b && !macrosMovidas.has(x.macroId)) cambios.push({ que: 'fecha', kind: x.kind, id: x.id, nombre: x.nombre, guardado: x.guardado, de: aIso(x.b), a: aIso(x.ahora.b), corrida: dif(x.b, x.ahora.b), ...(x.motivo ? { motivo: x.motivo } : {}) });
   }
   return cambios;
 }

@@ -2,8 +2,9 @@
 // lección se ubica en una etapa del proceso (las mismas del estudio: inicio,
 // campo, procesamiento…) y dice si fue algo que funcionó y conviene repetir o
 // algo por mejorar. La Bitácora sigue siendo libre; esto es su destilado.
-import { ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO, hoyISO, uid } from './domain.js';
+import { addDays, ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO, fmtCorto, hoyISO, uid } from './domain.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
+import { agruparMovimientosSeguidos } from './historial-actividad.js';
 
 export const TIPOS_LECCION = Object.freeze(['repetir', 'mejorar']);
 export const TIPO_LECCION_LABEL = Object.freeze({ repetir: 'Funcionó bien', mejorar: 'Por mejorar' });
@@ -28,7 +29,7 @@ const esFecha = (valor) => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.te
 
 // Una lección válida o null. Exige proyecto existente, etapa conocida, tipo y
 // título; «qué pasó» y «qué aprendimos» pueden quedar para después.
-const CAMPOS_LECCION = Object.freeze(['id', 'proyectoId', 'etapa', 'tipo', 'titulo', 'quepaso', 'aprendizaje', 'fecha', 'autorId']);
+const CAMPOS_LECCION = Object.freeze(['id', 'proyectoId', 'etapa', 'tipo', 'titulo', 'quepaso', 'aprendizaje', 'fecha', 'autorId', 'actividad']);
 export function normalizarLeccion(d, leccion) {
   if (!leccion || typeof leccion !== 'object') return null;
   const proyectoId = leccion.proyectoId;
@@ -50,6 +51,8 @@ export function normalizarLeccion(d, leccion) {
     aprendizaje: texto(leccion.aprendizaje, LIMITE_TEXTO),
     fecha: esFecha(leccion.fecha) ? leccion.fecha : hoyISO(),
     autorId,
+    // De qué actividad salió, si se registró desde la propuesta.
+    ...(/^(macro|micro):./.test(leccion.actividad ?? '') ? { actividad: leccion.actividad } : {}),
   };
 }
 
@@ -97,3 +100,46 @@ export function leccionesPorEtapa(lecciones, { etapa = 'todas', tipo = 'todos', 
     .filter((grupo) => grupo.lecciones.length > 0);
   return { grupos, conteos, total: base.length };
 }
+
+// ── Lecciones por registrar ──────────────────────────────────────────────────
+// Una actividad que terminó después de cambiar de fecha dos veces o más deja algo
+// que contar. La situación sale de su historial; lo aprendido lo escribe la
+// persona. Se propone un mes y, si se descarta, no vuelve.
+const CAMBIOS_QUE_CUENTAN = 2;
+const DIAS_QUE_SE_PROPONE = 30;
+const DE_LA_APP = new Set(['Se corrigió la nota', 'Se eliminó la nota']);
+const COLECCION_DE = { macro: 'macros', micro: 'micros' };
+const enFrase = (motivo) => { const t = motivo.trim().replace(/[\s.]+$/, ''); return `${t.charAt(0).toLocaleUpperCase('es')}${t.slice(1)}.`; };
+
+// [{ clave, proyectoId, nombre, cambios, de, a, motivos }], lo más reciente primero.
+export function leccionesPorRegistrar(d, { hoy = hoyISO(), proyectoId = null } = {}) {
+  const yaEsta = new Set((d.lecciones ?? []).map((l) => l.actividad).filter(Boolean));
+  const vistas = Object.entries(COLECCION_DE).flatMap(([kind, coleccion]) => (d[coleccion] ?? []).flatMap((x) => {
+    const clave = `${kind}:${x.id}`;
+    if (x.estado !== 'hecha' || x.sinLeccion || yaEsta.has(clave) || (proyectoId && x.proyectoId !== proyectoId)) return [];
+    const historial = agruparMovimientosSeguidos(x.historial);
+    const termino = x.realizacion?.confirmadoEn ?? historial.findLast((h) => h.cambios.some((c) => c.campo === 'estado' && c.a === 'hecha'))?.cuando;
+    if (!termino || termino.slice(0, 10) < addDays(hoy, -DIAS_QUE_SE_PROPONE)) return [];
+    const campo = kind === 'macro' ? 'fin' : 'fecha';
+    const pasos = historial.flatMap((h) => h.cambios.filter((c) => c.campo === campo && c.de && c.a).map((c) => ({ ...c, motivo: h.motivo })));
+    if (pasos.length < CAMBIOS_QUE_CUENTAN) return [];
+    const motivos = [...new Set(pasos.map((p) => p.motivo).filter((m) => m?.trim() && !DE_LA_APP.has(m)).map(enFrase))];
+    return [{ clave, proyectoId: x.proyectoId, nombre: x.nombre, cambios: pasos.length, de: pasos[0].de, a: pasos.at(-1).a, motivos, termino }];
+  }));
+  return vistas.sort((a, b) => b.termino.localeCompare(a.termino));
+}
+
+export const tramoDeCambios = ({ cambios, de, a }) => `${cambios} cambios de fecha${de === a ? '' : `, del ${fmtCorto(de)} al ${fmtCorto(a)}`}`;
+export const leccionDeActividad = (propuesta) => ({
+  proyectoId: propuesta.proyectoId,
+  actividad: propuesta.clave,
+  tipo: 'mejorar',
+  titulo: texto(`${propuesta.nombre} con ${propuesta.cambios} cambios de fecha`, LIMITE_TITULO),
+  quepaso: texto([`${propuesta.nombre}: ${tramoDeCambios(propuesta)}.`, ...propuesta.motivos].join(' '), LIMITE_TEXTO),
+});
+
+export const descartarLeccionDe = (clave) => (d) => {
+  const [kind, id] = clave.split(/:(.*)/);
+  const coleccion = COLECCION_DE[kind];
+  return { ...d, [coleccion]: d[coleccion].map((x) => (x.id === id ? { ...x, sinLeccion: true } : x)) };
+};

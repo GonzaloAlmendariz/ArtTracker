@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  camposReunionAgendada, etiquetaDeVinculo, LIMITE_PUNTOS, notaDeAgenda, puntosLimpios,
+  camposReunionAgendada, etiquetaDeVinculo, eventoDeSesion, idDeSesion, propuestaDeAgendada, puntosDeAgenda, LIMITE_PUNTOS, notaDeAgenda, puntosLimpios,
   puntosSinComentar, reunionesAgendadas, vinculoParaGuardar, vinculosDeProyecto,
 } from './reuniones-agendadas.js';
 import { addEntradasReunion, addEvento, updEvento } from './mutators.js';
@@ -98,4 +98,16 @@ test('el calendario recibe con quién, sobre qué y la agenda por separado', asy
   assert.equal(evento.reunionParticular.contraparte, 'OIGD');
   assert.deepEqual(evento.reunionParticular.agenda.map((p) => p.titulo), ['Informe de campo', 'PPT con los casos de burla', 'Formato de los entregables']);
   assert.equal(evento.reunionParticular.vinculo.entregableId, 'd1');
+});
+
+test('una agendada de varios proyectos se lleva en la vista de la reunión y deja de estar pendiente con su primera nota', () => {
+  const campos = camposReunionAgendada({ titulo: 'Avances', fecha: '2026-10-05', horaInicio: '10:00', horaFin: '11:00', proyectoId: 'p-1', proyectoIds: ['p-1', 'p-3'], agenda: ['Muestra', 'Plazos'] });
+  const d = addEvento(campos)({ ...base(), proyectos: [...base().proyectos, { ...base().proyectos[0], id: 'p-3', codigo: 'TRE' }] });
+  const [evento] = reunionesAgendadas(d);
+  assert.deepEqual(propuestaDeAgendada(evento, '2026-10-07'), { titulo: 'Avances', fecha: '2026-10-05', proyectoIds: ['p-1', 'p-3'] });
+  assert.equal(propuestaDeAgendada(evento, '2026-10-01').fecha, '2026-10-01', 'abierta antes, se anota hoy');
+  assert.equal(eventoDeSesion(d, idDeSesion(evento)).id, evento.id);
+  assert.deepEqual(puntosDeAgenda(evento, 'Muestra: 1200 casos').map((p) => p.texto), ['Plazos']);
+  const con = { ...d, bitacora: [...d.bitacora, { id: 'n', proyectoId: 'p-1', tipo: 'reunion', reunionId: idDeSesion(evento), titulo: 'Avances', fecha: '2026-10-05', texto: 'x' }] };
+  assert.equal(reunionesAgendadas(con).length, 0);
 });

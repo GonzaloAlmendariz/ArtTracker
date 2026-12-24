@@ -40,6 +40,13 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
   supervisión" mueve el campo sin arrastrar la supervisión.
   "Todo se corre una semana" mueve lo que falta: lo empezado conserva su inicio, y si
   hay algo vencido se pregunta si también se corre.
+- "El proyecto se atrasa una semana" o "SAT-2026 se atrasa una semana" pregunta por todo
+  lo pendiente (`todo-el-proyecto.js`). Lo vencido se pregunta después, aparte.
+- Un nombre con una letra cambiada, en diminutivo, con otro apellido o que tienen dos
+  personas pregunta quién es (`quien-es.js`), y al confirmar queda escrito. Un nombre
+  distinto que existe ("Carlos") se respeta. Sin confirmar, es alguien de fuera.
+- Una frase con el nombre completo de una actividad que solo tiene otro proyecto pregunta
+  si es de ese (`de-otro-proyecto.js`). Nada se mueve hasta confirmarlo.
 - **Se corrige después**: "se atrasa una semana. Mejor dos" vale por lo último, y lo
   primero queda tachado (`notas-plan/matices.js`).
 - **Lecciones**: "Lección: …" pregunta si funcionó bien o está por mejorar, y lo
@@ -82,12 +89,22 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
 - **Un plazo que empieza y termina hoy** ("desde hoy hasta el 22 de diciembre", un 22 de
   diciembre) se pregunta: ese día o el del mes siguiente. Lo elegido corrige el texto.
 
+- **Cierra un pendiente de otra nota** (`notas-plan/casillas.js`): "Carla ya envió la base
+  corregida" propone marcar ese pendiente, y siempre se confirma. Al guardar, la casilla de
+  la otra nota queda marcada (`compromiso.cumplir`).
+- **No se entendió** (`notas-plan/sin-entender.js`): una frase terminada que nombra una
+  actividad y no dice qué le pasa. Se dice, y se ofrecen respuestas: "Solo un comentario",
+  "Terminado", una fecha. Solo en Notas, y deja de preguntar tras tres comentarios.
+- **Lo que contó el equipo** (`notas-plan/frase-de-linea.js`): en el reporte del día, una
+  línea tocada escribe su frase con la actividad ya dicha, y no se pregunta cuál es. Lo que
+  el plan ya tiene solo se cuenta.
+
 Lo que va entre asteriscos es contexto (`contexto-de-nota.js`): se guarda y se ve en
 cursiva, y no se lee. Sin cerrar, llega hasta el final del renglón. Por qué alguien no
 está ("Rosa tiene exámenes hasta el 8") tampoco es algo por hacer.
 
 Lo gris que se ofrece con Tab solo termina el nombre, la medida o el mes que ya se
-empezó (`notas-plan/completar.js`). Qué pasó, cuántos días y cuándo lo dice quien
+empezó, una palabra a la vez (`notas-plan/completar.js`): Tab la pone y enseña la siguiente. Qué pasó, cuántos días y cuándo lo dice quien
 escribe.
 
 En la nota, las opciones y los botones va el nombre completo de la actividad. El corto
@@ -106,7 +123,7 @@ no es "terminó el 15 de enero". `notas-plan/mientras-se-escribe.js` decide qué
 - lo gris espera un cuarto de segundo y no se ofrece por dos letras.
 
 Tab hace una cosa a la vez: pone lo gris; si no hay, confirma la pregunta que lo tiene
-marcado. Tecleando solo enseña lo que viene. Sin nada que ofrecer, el primer Tab se
+marcado, y en el reporte del día escribe la línea del equipo que lleva "Tab". Tecleando solo enseña lo que viene. Sin nada que ofrecer, el primer Tab se
 queda en la nota (si saliera, lo que se sigue tecleando caería en Guardar) y el segundo
 seguido pasa al siguiente control. Al guardar siempre se lee la nota entera.
 

@@ -28,12 +28,19 @@ function Cabeza({ iso, hoy, reunion, autor, notaId = null }) {
 
 // Se mide hasta donde llega el texto y no la caja: en pantalla táctil una
 // casilla mide más que su renglón y pasaba el límite sin cortar nada.
+// Si no cabe, se corta después de un renglón entero y no por la mitad.
 function textoCortado(el) {
+  el.style.maxHeight = '';
   if (el.scrollHeight <= el.clientHeight + 4) return false;
   const texto = document.createRange();
   texto.selectNodeContents(el);
-  const abajo = Math.max(...[...texto.getClientRects()].filter((r) => r.width > 0 && r.height > 0 && r.height < 40).map((r) => r.bottom));
-  return abajo > el.getBoundingClientRect().bottom + 4;
+  const renglones = [...texto.getClientRects()].filter((r) => r.width > 0 && r.height > 0 && r.height < 40);
+  const caja = el.getBoundingClientRect();
+  const cortados = renglones.filter((r) => r.bottom > caja.bottom + 4);
+  if (!cortados.length) return false;
+  const enteros = renglones.filter((r) => r.bottom <= Math.min(...cortados.map((c) => c.top)) + 4).map((r) => r.bottom);
+  if (enteros.length) el.style.maxHeight = `${Math.ceil(Math.max(...enteros) - caja.top)}px`;
+  return true;
 }
 
 export function TextoPlegable({ abierta: deInicio = false, children }) {
@@ -44,6 +51,7 @@ export function TextoPlegable({ abierta: deInicio = false, children }) {
   // Cortada o no depende del ancho: se mide otra vez cuando cambia.
   useLayoutEffect(() => {
     const el = caja.current;
+    if (el && abierta) el.style.maxHeight = '';
     if (!el || abierta) return undefined;
     const medir = () => setLarga(textoCortado(el));
     medir();

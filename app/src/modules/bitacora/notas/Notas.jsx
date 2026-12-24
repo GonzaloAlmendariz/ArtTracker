@@ -4,15 +4,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { senalar } from '../../../app/llegada.js';
+import Reacomodo from '../../../components/Reacomodo.jsx';
 import { EmptyState, ViewToolbar } from '../../../components/ui.jsx';
 import { hoyISO } from '../../../lib/domain.js';
 import { IconBitacora, IconCerrar, IconSecReuniones } from '../../../lib/icons.js';
 import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { decisionesPorDia, notasPorDia, pendienteDeNotas, verConAlgo } from '../../../lib/notas-del-area.js';
 import { useRecienAgregados } from '../../../lib/use-recien-agregados.js';
+import Hilos from '../escribir/Hilos.jsx';
 import Buscar from './Buscar.jsx';
 import { Decision, Dia, Hoja, useAccionesDeNota } from './NotasPorDia.jsx';
 import Pendiente from './Pendiente.jsx';
+import LeccionesPorRegistrar from '../LeccionesPorRegistrar.jsx';
 import ProyectosEnBarra from '../ProyectosEnBarra.jsx';
 import '../../../components/lineas-de-proyecto.css';
 import '../escribir/escribir.css';
@@ -89,6 +92,20 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
     cambiar({ modo: 'diario', entrada: nota.id, ver: null, evento: null, ...(proyectoId && proyectoId !== nota.proyectoId ? { proyecto: null } : {}) });
   };
 
+  // Al señalar un pendiente, una línea lo une con la nota de donde salió. Si
+  // alguno de los dos no está a la vista, no se dibuja.
+  const [unido, setUnido] = useState(null);
+  const medirHilo = () => {
+    const nota = unido && raiz.current?.querySelector(`[data-nota="${CSS.escape(unido.entradaId)}"]`);
+    const linea = unido && raiz.current?.querySelector(`[data-linea="${CSS.escape(unido.id)}"]`);
+    if (!nota || !linea) return [];
+    const marco = raiz.current.getBoundingClientRect();
+    const de = nota.getBoundingClientRect();
+    const a = linea.getBoundingClientRect();
+    const [y0, y1] = [de.top + 26, a.top + 20];
+    if ([y0, y1].some((y) => y < marco.top || y > marco.bottom)) return [];
+    return [{ clave: `${unido.id}:${unido.entradaId}`, grupo: unido.id, x0: de.right, y0, x1: a.left - 6, y1, tono: getComputedStyle(nota).getPropertyValue('--p-color') }];
+  };
   const evento = eventoId ? (data.eventos ?? []).find((e) => e.id === eventoId) : null;
   const vacia = data.bitacora.length === 0 && conAlgo.length === 0;
   const conNotas = data.bitacora.some((n) => !proyectoId || n.proyectoId === proyectoId);
@@ -107,8 +124,11 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
         ) : (
           <div className="nt">
             <Pendiente key={`${proyectoId ?? ''}:${enPendiente ? entradaId : ''}`} data={data} mutate={mutate} hoy={hoy} pendiente={pendiente} personaId={personaId} alElegirPersona={setPersonaId}
-              conProyecto={!proyectoId} unaColumna={unaColumna} entradaId={entradaId} conDestino={enPendiente} alVerNota={verNota} />
+              conProyecto={!proyectoId} unaColumna={unaColumna} entradaId={entradaId} conDestino={enPendiente} alVerNota={verNota} alSenalar={unaColumna ? null : setUnido}
+              porRegistrar={<LeccionesPorRegistrar data={data} mutate={mutate} proyectoId={proyectoId} />} />
+            {!unaColumna && <Hilos medir={medirHilo} />}
             <div className="nt-diario">
+              <Reacomodo raiz={raiz} piezas=".nt-diario [data-pieza]" clave={`${proyectoId ?? ''} ${ver} ${eventoId ?? ''} ${buscar}`} />
               {conNotas && (
                 <div className="nt-filtros">
                   {evento || eventoId ? (
@@ -126,8 +146,8 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
               {visibles.map((d) => (
                 <Dia key={d.fecha} iso={d.fecha} hoy={hoy}>
                   {d.hojas
-                    ? d.hojas.map((h) => <Hoja key={h.clave} hoja={h} proyectos={proyectos} personas={personas} senaladaId={entradaId} conDestino={!enPendiente} acciones={acciones} recientes={recientes} />)
-                    : <div className="nt-hoja">{d.decisiones.map((x) => <Decision key={x.id} item={x} data={data} mutate={mutate} proyecto={proyectos.get(x.proyectoId)} personas={personas} nota={notas.get(x.entradaId)} alVerNota={verNota} />)}</div>}
+                    ? d.hojas.map((h) => <Hoja key={h.clave} hoja={h} proyectos={proyectos} personas={personas} senaladaId={entradaId} unidaId={unido?.entradaId} conDestino={!enPendiente} acciones={acciones} recientes={recientes} />)
+                    : <div className="nt-hoja">{d.decisiones.map((x, i) => <Decision key={x.id} item={x} pieza={x.entradaId && !d.decisiones.slice(0, i).some((y) => y.entradaId === x.entradaId) ? `nota:${x.entradaId}` : `decision:${x.id}`} data={data} mutate={mutate} proyecto={proyectos.get(x.proyectoId)} personas={personas} nota={notas.get(x.entradaId)} alVerNota={verNota} />)}</div>}
                 </Dia>
               ))}
               {dias.length > visibles.length && <button type="button" className="lin-accion nt-mas" onClick={() => setCuantos(visibles.length + DIAS_POR_VEZ)}>Ver días anteriores</button>}
