@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { etiquetaCorta, MAXIMO_SEGMENTOS } from './etiqueta-corta.js';
+import { etiquetaCorta, MAXIMO_SEGMENTOS, seDesliza } from './etiqueta-corta.js';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 
@@ -11,6 +11,13 @@ test('las etiquetas largas tienen forma corta y las demás no', () => {
   assert.equal(etiquetaCorta('Prioridades'), null);
   assert.equal(etiquetaCorta(undefined), null);
   assert.equal(MAXIMO_SEGMENTOS, 4);
+});
+
+test('cuatro pestañas se deslizan solo si un nombre no cabe en su cuarto', () => {
+  assert.equal(seDesliza(['Resumen', 'Funciones', 'Plan', 'Insumos y entregables']), false);
+  assert.equal(seDesliza(['Bitácora', 'Reporte del día', 'Reuniones', 'Datos de indicadores']), true);
+  assert.equal(seDesliza(['Bitácora', 'Reporte del día', 'Reuniones']), false);
+  assert.equal(seDesliza(['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco']), true);
 });
 
 test('en el teléfono pestañas y modos son un control segmentado con divisores', () => {

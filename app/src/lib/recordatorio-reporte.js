@@ -17,3 +17,10 @@ export function reportePorEscribir(data, ahora = new Date()) {
   // De madrugada sigue siendo el día anterior: la hora ya pasó.
   return diaEnLima(ahora) !== fecha || horaEnLima(ahora) >= hora ? fecha : null;
 }
+
+// ¿Hay un diálogo abierto o un campo con el cursor? Ahí un aviso estorba.
+export function hayAlgoAMedias(documento) {
+  if (documento.querySelector('dialog[open]')) return true;
+  const activo = documento.activeElement;
+  return Boolean(activo?.matches?.('input, textarea, select, [contenteditable="true"]'));
+}

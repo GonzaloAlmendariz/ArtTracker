@@ -156,9 +156,9 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 }
 @media (min-width: 768px) and (max-width: 1399px) {
   .hoy { --hoy-cuando: 6.75rem; --hoy-acciones: 9.25rem; --hoy-boton: 6.25rem; }
-  .hoy .hoy-fila { --hoy-quien: 5.25rem; column-gap: var(--space-2); }
+  .hoy .hoy-fila { --hoy-quien: 6.75rem; column-gap: var(--space-2); }
 }
-.hoy-fila-quien > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.hoy-fila-quien > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 767px) {
   /* Quién y cuándo van juntos en el último renglón, frente al botón: al lado
      del título, el avatar partía cada nombre en dos o tres renglones. */
@@ -182,6 +182,9 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
      renglón, encima de quién y del botón. */
   .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .hoy-fila-quien:not(:empty)) > .estado.hoy-fila-plazo { grid-row: 2; grid-column: 1 / -1; max-width: 100%; margin-block-start: var(--space-1); }
   .hoy-li-rapido.hoy-li-marcable > .hoy-fila:has(> .estado.hoy-fila-plazo) > .hoy-fila-quien { grid-row: 3; }
+  /* Igual en las esperas: con un nombre largo, «Debía llegar» quedaba debajo de «Llegó». */
+  .hoy-li-rapido:not(.hoy-li-marcable) > .hoy-fila:has(> .hoy-fila-quien:not(:empty)) > .estado.hoy-fila-plazo { grid-row: 2; grid-column: 2 / -1; max-width: 100%; margin-block-start: var(--space-1); }
+  .hoy-li-rapido:not(.hoy-li-marcable) > .hoy-fila:has(> .estado.hoy-fila-plazo) > .hoy-fila-quien { grid-row: 3; }
   /* Sin acciones (solo lectura) también van uno al lado del otro. */
   .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 3; }
   .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-column: 2 / -1; }

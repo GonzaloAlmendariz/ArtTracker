@@ -9,6 +9,10 @@ import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import { aplicarAtajoGuardar, botonPrincipal, esAtajoGuardar, textoAtajo } from '../lib/formulario-atajo.js';
 import './dialogo-formulario.css';
 
+// Astryx corta a tres cuartos de la ventana: varios formularios quedaban con una
+// barra para deslizar 5 u 11 px. Con este alto entran completos.
+const ALTO_MAXIMO = 'calc(100dvh - var(--space-8))';
+
 // `conserva`: lo escrito queda como borrador, así que Esc cierra sin preguntar.
 export function Dialog({ isOpen, onOpenChange, purpose, conserva = false, children, ...props }) {
   const [confirmando, setConfirmando] = useState(false);
@@ -61,7 +65,7 @@ export function Dialog({ isOpen, onOpenChange, purpose, conserva = false, childr
 
   return (
     <>
-      <DialogAstryx {...props} isOpen={isOpen} purpose={purpose} onOpenChange={alCambiarApertura}>
+      <DialogAstryx maxHeight={ALTO_MAXIMO} {...props} isOpen={isOpen} purpose={purpose} onOpenChange={alCambiarApertura}>
         {esFormulario ? (
           <div ref={contenidoRef} className="dialogo-formulario-contenido" onInputCapture={() => { sucio.current = true; if (falta) setFalta(''); }} onKeyDown={alTeclear}>
             {children}

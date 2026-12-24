@@ -77,7 +77,7 @@ export default function IndicadoresCartera({ data, navegar }) {
 
   const controlesMatriz = (
     <>
-      <div className="seg-switch indicadores-filtros" role="group" aria-label="Filtrar indicadores por grupo">
+      <div className="seg-switch es-muchas indicadores-filtros" role="group" aria-label="Filtrar indicadores por grupo">
         {Object.entries(GRUPOS).map(([id, label]) => <button key={id} className={grupo === id ? 'is-active' : ''}
           aria-pressed={grupo === id} onClick={() => setGrupo(id)}>{label}</button>)}
       </div>

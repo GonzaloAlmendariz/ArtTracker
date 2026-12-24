@@ -35,7 +35,8 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  /* Los datos de cierre enteros; el historial toma lo que queda. */
+  grid-template-rows: fit-content(70%) minmax(0, 1fr);
   gap: var(--view-gap);
 }
 
@@ -76,8 +77,8 @@
 .compuerta-criterio strong { color: var(--text-soft); }
 .compuerta-campos { display: grid; grid-template-columns: calc(var(--column-label) - var(--space-2)) minmax(0, 1fr) calc(var(--column-label) + var(--space-6)); gap: var(--space-2); }
 /* «Elegir fecha» en una línea: partido en dos no se leía como un campo. */
-.compuerta-campos .sf-disparador { font-size: var(--text-caption); }
-.compuerta-campos .sf-disparador-texto b { white-space: nowrap; }
+:is(.compuerta-campos, .desempeno-grid) .sf-disparador { font-size: var(--text-caption); }
+:is(.compuerta-campos, .desempeno-grid) .sf-disparador-texto b { white-space: nowrap; }
 /* Región angosta: estado y fecha comparten línea; el responsable (con su
    sugerencia) toma la línea completa en vez de estrujarse. */
 @container compuertas (max-width: 480px) {
@@ -169,7 +170,7 @@
 .riesgo-card > footer .avatar { width: var(--icon-large); height: var(--icon-large); flex: none; font-size: var(--text-micro); }
 .riesgo-nuevo { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .riesgo-nuevo > input { height: var(--h-control-standard); padding: 0 var(--space-2); }
-.riesgo-nuevo > div.riesgo-nuevo-criterios { display: grid; grid-template-columns: 1fr 1fr minmax(calc(var(--column-label) - 2px), 1.1fr); align-items: end; gap: var(--space-1); }
+.riesgo-nuevo > div.riesgo-nuevo-criterios { display: grid; grid-template-columns: 1fr 1fr minmax(calc(var(--column-label) - 2px), 1.4fr); align-items: end; gap: var(--space-1); }
 .riesgo-nuevo > div.riesgo-nuevo-criterios label,
 .riesgo-nuevo-campo, .riesgo-revision { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .riesgo-nuevo select { height: var(--h-control); padding: 0 var(--space-1); }
