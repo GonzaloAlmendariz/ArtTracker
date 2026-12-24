@@ -2,11 +2,11 @@
 // derecha, los demás a la izquierda con sus iniciales) y el cuadro para
 // escribir abajo. La usan la página del chat y la pantalla
 // completa del celular.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
-import { IconAlFinal, IconCerrar, IconCopiar, IconCalendario, IconEntregable, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
+import { IconAlerta, IconAlFinal, IconCerrar, IconCopiar, IconCalendario, IconEntregable, IconEliminar, IconEmoji, IconEnviar, IconHistorial, IconObservacion, IconReaccionar, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { agruparMensajes, claveDeMensaje, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, primeroSinLeer, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { borrarPiezaEntera, consultaEnCurso, contextoDePiezas, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
@@ -63,7 +63,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   // Cuántos había sin leer al abrir, antes de darlos por leídos.
   const [alAbrir, setAlAbrir] = useState(null);
   if (alAbrir === null && !estado.cargando) setAlAbrir(estado.canales.find((c) => c.id === canal)?.noLeidos ?? 0);
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -426,8 +426,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                   <time className="tnum" dateTime={primero.en}>{horaDeMensaje(primero.en)}</time>
                 </p>
                 {grupo.mensajes.map((m) => (
+                  <Fragment key={claveDeMensaje(m)}>
                   <Globo
-                    key={claveDeMensaje(m)}
                     m={m}
                     recien={recientes.has(claveDeMensaje(m))}
                     propio={propio}
@@ -445,6 +445,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                     onObservacion={observacionPosible(m, { canal }).error ? null : () => guardarObservacion(m.id)}
                     onBorrar={() => borrar(m.id)}
                   />
+                  {m.fallo && <NoEnviado fallo={m.fallo} onReintentar={() => reintentar(m.id)} onBorrar={() => descartar(m.id)} />}
+                  </Fragment>
                 ))}
               </div>
             </li>,
@@ -626,6 +628,21 @@ function Reacciones({ reacciones, estado, onAlternar }) {
   );
 }
 
+// El mensaje que no salió, debajo de su globo. El motivo se dice cuando el
+// servidor lo rechazó; sin conexión, basta con «No enviado».
+function NoEnviado({ fallo, onReintentar, onBorrar }) {
+  return (
+    <div className="chat-no-enviado">
+      <div>
+        <span className="chat-no-enviado-estado" role="status"><IconAlerta size={13} aria-hidden="true" />No enviado</span>
+        <button type="button" onClick={onReintentar}>Reintentar</button>
+        <button type="button" onClick={onBorrar}>Borrar</button>
+      </div>
+      {fallo.rechazo && fallo.error && <p>{fallo.error}</p>}
+    </div>
+  );
+}
+
 // Un globo: el mensaje con su cita, reacciones y el menú de acciones («⋯» en la
 // pantalla ancha; mantener presionado en el celular).
 function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorrada, menuAbierto, onMenu, onIr, onResponderEstado, onReaccionar, onConfirmar, onResponder, onObservacion, onBorrar }) {
@@ -645,7 +662,7 @@ function Globo({ m, recien = false, propio, canal, estado, respuestas, citaBorra
       data-presionando={presionando || menuAbierto ? '' : undefined}
       data-recien-agregado={recien ? '' : undefined}
       data-provisional={m.provisional ? '' : undefined}
-      aria-busy={m.provisional ? 'true' : undefined}
+      aria-busy={m.provisional && !m.fallo ? 'true' : undefined}
       {...manejadores}
     >
       {!m.borradoEn && <EtiquetaMarca marca={marcaDeMensaje(m)} />}

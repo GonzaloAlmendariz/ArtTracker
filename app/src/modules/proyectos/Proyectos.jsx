@@ -2075,15 +2075,15 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const [motivoFila, setMotivoFila] = useState(null);
   const enfocarFila = (id) => requestAnimationFrame(() => document.querySelector(`[data-fila-id="${id}"]`)?.focus());
   const empezarEdicion = (kind, actividad) => { setInspeccion(null); setEditandoFila({ kind, id: actividad.id }); };
-  const guardarEnFila = (kind, actividad, borrador) => {
+  // `pedirMotivo`: quien pregunta el motivo si la fila se guarda desde "Cambios sin guardar".
+  const guardarEnFila = (kind, actividad, borrador, { pedirMotivo = null } = {}) => {
     const patch = cambiosDeFila(kind, actividad, borrador);
     if (patch.responsableIds) {
       // El nuevo responsable hereda el esfuerzo que tenía la actividad.
       const previo = responsablesDeActividad(actividad)[0] ?? patch.responsableIds[0];
       patch.esfuerzoPorResponsable = { [patch.responsableIds[0]]: esfuerzoDeActividadPersona(actividad, previo) };
     }
-    setEditandoFila(null);
-    enfocarFila(actividad.id);
+    if (!pedirMotivo) { setEditandoFila(null); enfocarFila(actividad.id); }
     if (!Object.keys(patch).length) return;
     const actualizar = kind === 'macro' ? mut.updMacro : mut.updMicro;
     const deshacible = cambioDeshacible(actualizar(actividad.id, patch), {
@@ -2093,7 +2093,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     // Una fecha oficial no cambia sin motivo: se pide ya, y cancelar deshace.
     const mueveFechas = ['inicio', 'fin', 'fecha', 'dias'].some((campo) => Object.hasOwn(patch, campo));
     if (mueveFechas && pideMotivoCambio(proyecto, actividad, kind)) {
-      setMotivoFila({ kind, id: actividad.id, nombre: patch.nombre ?? actividad.nombre, deshacer: deshacible.deshacer });
+      const nombre = patch.nombre ?? actividad.nombre;
+      if (pedirMotivo) pedirMotivo({ nombre, alCancelar: () => mutate(deshacible.deshacer), alGuardar: (motivo) => mutate(mut.anotarMotivoUltimoCambio({ kind, id: actividad.id, motivo })) });
+      else setMotivoFila({ kind, id: actividad.id, nombre, deshacer: deshacible.deshacer });
       return;
     }
     let cerrar = null;
@@ -2135,9 +2137,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       responsables={responsablesActivos(data)}
       predecesoras={opcionesPredecesoras(data, proyecto.id, claveActividadCronograma(kind, actividad.id))}
       sugerenciasEspera={sugerenciasDeQuien(data, proyecto.id)}
-      onGuardar={(borrador) => guardarEnFila(kind, actividad, borrador)}
+      onGuardar={(borrador, opciones) => guardarEnFila(kind, actividad, borrador, opciones)}
       onCancelar={() => { setEditandoFila(null); enfocarFila(actividad.id); }}
-      onMasOpciones={() => { setEditandoFila(null); (kind === 'macro' ? editarMacro : editarMicro)(actividad); }}
+      onMasOpciones={(borrador) => { setEditandoFila(null); (kind === 'macro' ? editarMacro : editarMicro)({ ...actividad, ...cambiosDeFila(kind, actividad, borrador) }); }}
     />
   ) : (
     <>

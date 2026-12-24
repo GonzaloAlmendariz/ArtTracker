@@ -55,6 +55,9 @@ import { pideAyudaDeAtajos } from '../lib/atajos.js';
 import { instalarTituloDeCortados } from '../lib/texto-cortado.js';
 import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../lib/vistas-recordadas.js';
 import { avisoDeError, errorConPaso } from '../lib/mensaje-error.js';
+import { textoDeChoques } from '../lib/choques.js';
+import { AvisoPorEnviar } from '../components/PorEnviar.jsx';
+import AvisoSinGuardar from '../components/SinGuardar.jsx';
 import { alCambiarVersionVieja, versionViejaMarcada } from '../lib/version-app.js';
 import LimiteDeSeccion from '../components/LimiteDeSeccion.jsx';
 import TituloDeRuta from '../components/TituloDeRuta.jsx';
@@ -507,7 +510,7 @@ function contextoDePathname(pathname) {
 }
 
 function Shell({ tema, onCambiarTema }) {
-  const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades, vistaDelEquipo = false } = useStore();
+  const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades, vistaDelEquipo = false, alChocar } = useStore();
   // Novedades sin leer: el número junto a «Novedades» en la C del riel.
   const novedadesSinLeer = useNovedadesSinLeer(novedades, useAvisoDeEntregas({ data, navegar: useIrA() }));
   useSincronizarReporte(data, mutate);
@@ -527,6 +530,11 @@ function Shell({ tema, onCambiarTema }) {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
+  // Otra persona guardó antes lo mismo: se dice qué quedó.
+  useEffect(() => alChocar?.((choques) => {
+    const texto = textoDeChoques(data, choques);
+    if (texto) toast({ body: texto, uniqueID: 'choque', autoHideDuration: 10000 });
+  }), [alChocar, data, toast]);
   useLlegada({ avisar: (texto) => toast({ body: texto, uniqueID: 'llegada' }) });
   useRetornoEnShell();
   // El cronograma en su propia ventana, junto a la reunión: sin menús.
@@ -914,6 +922,7 @@ function Shell({ tema, onCambiarTema }) {
             <IconButton className="btn-ghost" label="Cerrar aviso" Icon={IconCerrar} onClick={() => setError(null)} />
           </div>
         )}
+        <AvisoPorEnviar />
         <ProyectosContext.Provider value={objetoProyectos}>
         <PestanasContext.Provider value={pestanasElemento}>
         <ModosContext.Provider value={modosElemento}>
@@ -931,8 +940,10 @@ function Shell({ tema, onCambiarTema }) {
             <Route path="/equipo/:seccion" element={<EquipoRoute />} />
             <Route path="/calendario" element={<RedirectConContexto to="/calendario/calendario" />} />
             <Route path="/calendario/:seccion" element={<CalendarioRoute />} />
-            <Route path="/gestion-area" element={<RedirectConContexto to="/gestion-area/bitacora" />} />
-            <Route path="/gestion-area/:seccion" element={<GestionAreaRoute />} />
+            {/* Las notas son de coordinación: lo que el equipo escribiera aquí no
+                se guardaría en ninguna parte. */}
+            <Route path="/gestion-area" element={<RedirectConContexto to={vistaDelEquipo ? '/panorama/hoy' : '/gestion-area/bitacora'} />} />
+            <Route path="/gestion-area/:seccion" element={vistaDelEquipo ? <Navigate to="/panorama/hoy" replace /> : <GestionAreaRoute />} />
             {IS_DEVELOPMENT && KitVisual && <Route path="/kit" element={<KitVisual />} />}
             {IS_DEVELOPMENT && PrototipoBloques && <Route path="/prototipo-bloques" element={<PrototipoBloques />} />}
             <Route path="*" element={<RedirectLegacy />} />
@@ -1032,6 +1043,7 @@ export default function App({ tema = 'light', onCambiarTema }) {
       <StoreProvider>
         <AnotadorFlotanteProvider>
           <Shell tema={tema} onCambiarTema={onCambiarTema} />
+          <AvisoSinGuardar />
         </AnotadorFlotanteProvider>
       </StoreProvider>
     </HashRouter>

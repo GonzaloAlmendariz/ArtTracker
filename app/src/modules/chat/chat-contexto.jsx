@@ -1,10 +1,11 @@
 // Estado compartido del chat: la lista de canales, una sola conexión en vivo
 // para toda la app. La página del chat y el aviso del riel leen de aquí.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  conciliarMensajes, mensajeProvisional, mezclarMensajes, quitarMensaje, totalNoLeidos,
+  conPendientes, mensajeProvisional, mezclarMensajes, totalNoLeidos,
 } from '../../lib/chat.js';
+import { crearCola } from '../../lib/chat-cola.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 import { esRecordar } from '../../lib/chat-recordar.js';
 import { alternarReaccion } from '../../lib/chat-reacciones.js';
@@ -17,6 +18,16 @@ export function ChatProvider({ children }) {
   const [estado, setEstado] = useState({ cargando: true, error: null, codigo: null, yo: null, canales: [], personas: [], avatares: {} });
   const [vivo, setVivo] = useState(false);
   const oyentes = useRef(new Set());
+  const chatActual = useRef(chat);
+  chatActual.current = chat;
+  // Lo escrito que el servidor no confirmó. Vive aquí para seguir saliendo
+  // aunque se cambie de conversación o de pestaña.
+  const [cola] = useState(() => crearCola({
+    enviar: (m) => (chatActual.current
+      ? chatActual.current.enviar(m.canal, m.texto, { respondeA: m.respondeA?.id ?? null, urgente: m.urgente === true, marca: m.marca ?? null, envio: m.id })
+      : { ok: false, codigo: 'red' }),
+  }));
+  const porEnviar = useSyncExternalStore(cola.alCambiar, cola.mensajes);
 
   const cargarEstado = useCallback(async () => {
     if (!chat) return;
@@ -24,15 +35,30 @@ export function ChatProvider({ children }) {
     setEstado((previo) => (r.ok
       ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas, avatares: r.avatares ?? {}, miAvatar: r.miAvatar ?? null, duenoPersonaId: r.duenoPersonaId ?? null }
       : { ...previo, cargando: false, error: r.error, codigo: r.codigo }));
-  }, [chat]);
+    if (r.ok) cola.reanudar();
+  }, [chat, cola]);
 
   useEffect(() => { void cargarEstado(); }, [cargarEstado]);
+
+  const { yo } = estado;
+  useEffect(() => { if (yo) cola.usar(yo.claveVisible ?? yo.personaId ?? yo.nombre); }, [cola, yo]);
+  useEffect(() => {
+    const alVolver = () => cola.reanudar();
+    const alGuardar = (e) => cola.releer(e.key);
+    window.addEventListener('online', alVolver);
+    window.addEventListener('storage', alGuardar);
+    const dejar = cola.alEnviarse((mensaje) => {
+      for (const oyente of oyentes.current) oyente({ tipo: 'mensaje', mensaje });
+      void cargarEstado();
+    });
+    return () => { window.removeEventListener('online', alVolver); window.removeEventListener('storage', alGuardar); dejar(); };
+  }, [cola, cargarEstado]);
 
   // Una sola conexión en vivo; cada conversación abierta se suscribe aquí.
   useEffect(() => {
     if (!chat) return undefined;
     const cerrar = chat.vivo?.((evento) => {
-      if (evento?.mensaje) setVivo(true);
+      if (evento?.mensaje) { setVivo(true); cola.yaLlegaron([evento.mensaje]); }
       for (const oyente of oyentes.current) oyente(evento);
       void cargarEstado();
     });
@@ -41,7 +67,7 @@ export function ChatProvider({ children }) {
       for (const oyente of oyentes.current) oyente({ tipo: 'repasar' });
     }, cerrar ? CADA_MS * 6 : CADA_MS);
     return () => { clearInterval(reloj); cerrar?.(); };
-  }, [chat, cargarEstado]);
+  }, [chat, cargarEstado, cola]);
 
   const escuchar = useCallback((oyente) => {
     oyentes.current.add(oyente);
@@ -49,14 +75,14 @@ export function ChatProvider({ children }) {
   }, []);
 
   const valor = useMemo(() => ({
-    chat, estado, vivo, cargarEstado, escuchar,
+    chat, estado, vivo, cargarEstado, escuchar, cola, porEnviar,
     guardarAvatar: async (rasgos) => {
       const r = await chat.avatar(rasgos);
       if (r.ok) await cargarEstado();
       return r;
     },
     noLeidos: totalNoLeidos(estado.canales),
-  }), [chat, estado, vivo, cargarEstado, escuchar]);
+  }), [chat, estado, vivo, cargarEstado, escuchar, cola, porEnviar]);
 
   return <ChatContexto.Provider value={valor}>{children}</ChatContexto.Provider>;
 }
@@ -77,19 +103,20 @@ export function useConversacion(canal, { visible = true } = {}) {
     if (!chat || !canal) return;
     const r = await chat.mensajes(canal);
     if (!r.ok) return;
+    ctx?.cola.yaLlegaron(r.mensajes);
     setMensajes((previo) => ({
       canal,
-      lista: previo.canal === canal ? conciliarMensajes(previo.lista, r.mensajes) : r.mensajes,
+      lista: previo.canal === canal ? mezclarMensajes(previo.lista, r.mensajes) : r.mensajes,
       hayMas: previo.canal === canal ? previo.hayMas || r.hayMas : r.hayMas,
     }));
-  }, [chat, canal]);
+  }, [chat, canal, ctx?.cola]);
 
   useEffect(() => { setAviso(null); void cargar(); }, [cargar]);
 
   useEffect(() => ctx?.escuchar((evento) => {
     if (evento?.tipo === 'reconectado' || evento?.tipo === 'repasar') { void cargar(); return; }
     if (evento?.mensaje?.canal !== canal) return;
-    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [evento.mensaje]) } : previo));
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [evento.mensaje]) } : previo));
   }), [ctx?.escuchar, canal, cargar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ultimoId = mensajes.canal === canal ? mensajes.lista.at(-1)?.id ?? null : null;
@@ -98,38 +125,36 @@ export function useConversacion(canal, { visible = true } = {}) {
     void chat.leido(canal).then(() => ctx?.cargarEstado());
   }, [chat, canal, visible, ultimoId, mensajes.canal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Un mensaje común aparece al instante como provisional (sube desde el
-  // cuadro de escribir) y el del servidor ocupa su lugar sin volver a entrar.
-  // Las «/tarea» esperan al servidor: su tarjeta la arma él. `cita` es el
+  // Un mensaje común aparece al instante y pasa a la cola, que lo envía; si no
+  // sale, se queda en su lugar con «No enviado». Las «/tarea» y los
+  // «/recordar» esperan al servidor: su tarjeta la arma él. `cita` es el
   // mensaje al que responde, para dibujar la cita mientras tanto.
   const enviar = async (texto, opciones = {}, { cita = null, alEnviar = null } = {}) => {
     if (!chat || !canal || enviando) return false;
-    const tarea = esTarea(texto) && chat.tarea;
-    const recordar = esRecordar(texto) && chat.recordar;
-    const local = tarea || recordar ? null : mensajeProvisional({
-      canal, texto, yo: ctx?.estado?.yo, marca: opciones.marca ?? (opciones.urgente ? 'urgente' : null),
-      respondeA: cita ? { id: cita.id, texto: cita.texto, ...(cita.autorId ? { autorId: cita.autorId } : {}), ...(cita.autorNombre ? { autorNombre: cita.autorNombre } : {}) } : null,
-    });
-    setEnviando(true);
-    if (local) {
-      setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [local]) } : previo));
+    const pedir = esTarea(texto) && chat.tarea ? 'tarea' : esRecordar(texto) && chat.recordar ? 'recordar' : null;
+    if (!pedir) {
+      setAviso(null);
+      ctx.cola.agregar(mensajeProvisional({
+        canal, texto, yo: ctx.estado?.yo, marca: opciones.marca ?? (opciones.urgente ? 'urgente' : null),
+        respondeA: cita ? { id: cita.id, texto: cita.texto, ...(cita.autorId ? { autorId: cita.autorId } : {}), ...(cita.autorNombre ? { autorNombre: cita.autorNombre } : {}) } : null,
+      }));
       alEnviar?.();
+      return true;
     }
-    const r = tarea ? await chat.tarea(canal, texto, opciones)
-      : recordar ? await chat.recordar(canal, texto, opciones)
-        : await chat.enviar(canal, texto, opciones);
+    setEnviando(true);
+    const r = await chat[pedir](canal, texto, { ...opciones, envio: ctx.cola.claveDeOrden(canal, texto) });
     setEnviando(false);
     if (!r.ok) {
       setAvisoBien(false);
       setAviso(r.error);
-      if (local) setMensajes((previo) => ({ ...previo, lista: quitarMensaje(previo.lista, local.id) }));
       return false;
     }
+    ctx.cola.ordenHecha(canal);
     // El recordatorio quedó: a qué hora sale su correo, o a quién no le salió.
     setAviso(r.avisoCorreo ?? null);
     setAvisoBien(Boolean(r.correoEnHora));
-    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: conciliarMensajes(previo.lista, [r.mensaje], { deId: local?.id }) } : previo));
-    if (!local) alEnviar?.();
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
+    alEnviar?.();
     void ctx?.cargarEstado();
     return true;
   };
@@ -186,10 +211,19 @@ export function useConversacion(canal, { visible = true } = {}) {
     if (r.ok) setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(r.mensajes, previo.lista), hayMas: r.hayMas }));
   };
 
+  const { lista: delServidor } = mensajes;
+  const porEnviar = ctx?.porEnviar;
+  const lista = useMemo(
+    () => (mensajes.canal === canal ? conPendientes(delServidor, porEnviar?.filter((m) => m.canal === canal)) : []),
+    [mensajes.canal, canal, delServidor, porEnviar],
+  );
+
   return {
-    lista: mensajes.canal === canal ? mensajes.lista : [],
+    lista,
     cargado: mensajes.canal === canal,
     hayMas: mensajes.canal === canal && mensajes.hayMas,
+    reintentar: (id) => ctx.cola.reintentar(id),
+    descartar: (id) => ctx.cola.borrar(id),
     enviar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, enviando, aviso, avisoBien, setAviso,
   };
 }

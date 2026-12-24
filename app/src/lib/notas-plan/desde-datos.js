@@ -12,6 +12,7 @@ import { formas } from './verbos.js';
 import { nor } from './palabras.js';
 import { NO_ES_NOMBRE } from './personas.js';
 import { aIso, deIso, dow } from './dias.js';
+import { movidaPorNotas } from './ya-se-dijo.js';
 import { nombreHablado, sinAclaracion } from './actividades.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -96,6 +97,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
       tras: a.predecesoraClave ?? null,
       hecho: a.estado === 'hecha' ? deIso(fin) : null,
       empezo: a.estado === 'en_curso',
+      movidas: movidaPorNotas(kind, a, hoy),
       abierta: actividadAbierta(a) ? a.espera.que : null,
       espera: esperaActiva(a) && !actividadAbierta(a) ? { de: a.espera.de ?? '', q: a.espera.que ?? '', v: a.espera.hasta ? deIso(a.espera.hasta) : null } : null,
     };

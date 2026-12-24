@@ -14,7 +14,6 @@ const TOKEN_SOURCE_CSS = new Set([
 ]);
 const REPORTS = [
   'lib/committee-report.js',
-  'lib/schedule-report.js',
 ];
 const GOVERNED_44 = new Set([
   'modules/proyectos/gantt.css:--gantt-row-project',
