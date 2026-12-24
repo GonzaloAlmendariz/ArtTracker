@@ -118,7 +118,7 @@ import ProjectClosurePanel from './ProjectClosurePanel.jsx';
 import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import EdicionEnFila from './EdicionEnFila.jsx';
-import { accionesRealizacion, anotarLlegada, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { accionesRealizacion, anotarLlegada, aplicarConDeshacer, avisarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import EliminarMacro, { eliminarActividad, loQueContiene } from './EliminarActividad.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
@@ -143,6 +143,7 @@ import './proyectos.css';
 import IniciativasFrente from './IniciativasFrente.jsx';
 import './project-contracts.css';
 import { DURACION_AVISO } from '../../lib/avisos.js';
+import { recordarCambio } from '../../lib/ultimo-cambio.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 
 // Proyección del ciclo del entregable en el Plan: el estado pertenece a
@@ -2012,45 +2013,14 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
   };
   // Cada arrastre se puede deshacer desde el aviso: vuelve al orden exacto si
   // nada cambió después; si no, hace el movimiento inverso.
-  // El último movimiento también se deshace con ⌘Z (Ctrl+Z), aunque el aviso
-  // ya se haya cerrado; solo una vez, y nunca mientras se escribe en un campo.
-  const ultimoMovimientoRef = useRef(null);
-  useEffect(() => {
-    const alTeclear = (event) => {
-      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
-      const destino = event.target;
-      if (destino?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
-      const ultimo = ultimoMovimientoRef.current;
-      if (!ultimo) return;
-      event.preventDefault();
-      ultimoMovimientoRef.current = null;
-      mutate(ultimo.deshacible.deshacer);
-      setRecienMovida(ultimo.movidaId);
-      toast({ body: 'Se deshizo el último movimiento', uniqueID: 'plan-movida' });
-    };
-    window.addEventListener('keydown', alTeclear);
-    return () => window.removeEventListener('keydown', alTeclear);
-  }, [mutate, toast]);
   const moverConDeshacer = (cambio, inverso, movidaId, mensaje = null) => {
     const deshacible = cambioDeshacible(cambio, { siCambioDespues: inverso });
     mutate(deshacible.aplicar);
     setRecienMovida(movidaId);
-    ultimoMovimientoRef.current = { deshacible, movidaId };
     const nombre = [...proyecto.etapas, ...macros, ...micros].find((item) => item.id === movidaId)?.nombre ?? '';
-    let cerrar = null;
-    cerrar = toast({
-      body: mensaje ?? `Se movió "${nombre}"`,
-      uniqueID: 'plan-movida',
-      // Tiempo para notar el error y deshacerlo (se pausa con el mouse encima).
-      autoHideDuration: DURACION_AVISO,
-      endContent: (
-        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
-          mutate(deshacible.deshacer);
-          setRecienMovida(movidaId);
-          if (ultimoMovimientoRef.current?.deshacible === deshacible) ultimoMovimientoRef.current = null;
-          cerrar?.();
-        }} />
-      ),
+    avisarConDeshacer({
+      toast, nombre: nombre || null, uniqueID: 'plan-movida', mensaje: mensaje ?? `Se movió "${nombre}"`,
+      deshacer: () => { mutate(deshacible.deshacer); setRecienMovida(movidaId); },
     });
   };
   // Las fases se muestran en el orden en que se crearon o se arrastraron. Si
@@ -2137,7 +2107,10 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
     // Sin aviso (la flecha contraria ya lo revierte), pero ⌘Z también lo deshace.
     const deshacible = cambioDeshacible(reordenarCon(orden), { siCambioDespues: reordenarCon(actual) });
     mutate(deshacible.aplicar);
-    ultimoMovimientoRef.current = { deshacible, movidaId: id };
+    recordarCambio({
+      nombre: [...proyecto.etapas, ...macros, ...micros].find((item) => item.id === id)?.nombre ?? null,
+      deshacer: () => { mutate(deshacible.deshacer); setRecienMovida(id); },
+    });
     setRecienMovida(id);
     const etiqueta = event.currentTarget.getAttribute('aria-label');
     requestAnimationFrame(() => document.querySelector(`.acts-drag[aria-label="${CSS.escape(etiqueta)}"]`)?.focus());
@@ -2260,14 +2233,9 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
       siCambioDespues: actualizar(actividad.id, inversoDeFila(actividad, patch)),
     });
     mutate(deshacible.aplicar);
-    let cerrar = null;
-    cerrar = toast({
-      body: `Se guardó "${patch.nombre ?? actividad.nombre}"`,
-      uniqueID: 'plan-edicion-fila',
-      autoHideDuration: DURACION_AVISO,
-      endContent: (
-        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { mutate(deshacible.deshacer); cerrar?.(); }} />
-      ),
+    avisarConDeshacer({
+      toast, uniqueID: 'plan-edicion-fila', mensaje: `Se guardó "${patch.nombre ?? actividad.nombre}"`,
+      deshacer: () => mutate(deshacible.deshacer),
     });
   };
   const presionLarga = usePresionLarga(({ kind, actividad }) => {

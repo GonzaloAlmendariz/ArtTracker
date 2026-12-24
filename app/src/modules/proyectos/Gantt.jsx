@@ -30,6 +30,7 @@ import { EmptyState, FiltroProyecto, IconButton, ViewSwitch } from '../../compon
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
+import { esMac } from '../../lib/atajos.js';
 import { accionesRealizacion, anotarLlegada, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import {
   aceptarCambiosLineasBaseCronograma,
@@ -2153,6 +2154,7 @@ export default function Gantt({
               <span><b>Clic</b> en una barra abre su detalle</span>
               <span><b>Arrastrar</b> mueve sus fechas</span>
               <span><b>Alt y flechas</b> también las mueven</span>
+              <span><b>{esMac() ? 'Cmd' : 'Ctrl'}+Z</b> deshace</span>
             </>)}
             <span><b>Al soltar</b> se pide el motivo</span>
           </span>

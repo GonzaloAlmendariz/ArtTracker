@@ -6,6 +6,7 @@ export const GRUPOS_ATAJOS = Object.freeze([
     titulo: 'En toda la app',
     atajos: [
       { teclas: ['mod', 'K'], que: 'Buscar un proyecto, macro, micro, entregable o acción' },
+      { teclas: ['mod', 'Z'], que: 'Deshacer el último cambio' },
       { teclas: ['?'], que: 'Ver esta ayuda de atajos' },
       { teclas: ['Esc'], que: 'Cerrar el diálogo, el detalle o el menú abierto' },
     ],
@@ -22,7 +23,6 @@ export const GRUPOS_ATAJOS = Object.freeze([
       { teclas: ['Enter'], que: 'Guardar la edición en la fila' },
       { teclas: ['Esc'], que: 'Cancelar la edición en la fila' },
       { teclas: ['↑', '↓'], que: 'Con el foco en el ícono ⠿, mover la fila un lugar' },
-      { teclas: ['mod', 'Z'], que: 'Deshacer el último movimiento del plan' },
       { teclas: ['Mayús', 'clic'], que: 'Marcar varias filas para cambiarlas en lote (un tramo, desde la última marcada)' },
       { teclas: ['Esc'], que: 'Terminar la selección en lote' },
     ],

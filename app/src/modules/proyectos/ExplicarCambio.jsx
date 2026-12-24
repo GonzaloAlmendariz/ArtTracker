@@ -17,6 +17,7 @@ import { comoDice, conLoMovido, docDe, leerCambio } from '../../lib/notas-plan/c
 import { corta, deIso } from '../../lib/notas-plan/dias.js';
 import { duracion, fechaComo } from '../../lib/notas-plan/edicion.js';
 import { opcionesDeLoQueSigue } from '../../lib/notas-plan/lo-que-sigue.js';
+import { recordarCambio } from '../../lib/ultimo-cambio.js';
 import { registrarExtras } from '../../lib/registro-reporte.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
@@ -31,6 +32,10 @@ import './explicar-cambio.css';
 
 const CTX = { canal: 'interfaz' };
 const LIMITE = 3000;
+// Cómo quedó, para el aviso de guardado.
+const comoQuedo = ({ antes, ahora }) => (ahora.fecha && ahora.fecha !== antes.fecha ? `Pasa al ${corta(deIso(ahora.fecha))}`
+  : ahora.inicio && ahora.fin && (ahora.inicio !== antes.inicio || ahora.fin !== antes.fin) ? `Va del ${corta(deIso(ahora.inicio))} al ${corta(deIso(ahora.fin))}`
+    : ahora.dias && ahora.dias !== antes.dias ? `Dura ${duracion(ahora.dias)}` : 'Cambia de responsable');
 const SALIDA = 500; // tope: se quita cuando la animación termina
 const PAUSA_DE_FLECHAS = 900;
 const ESPERA_DE_HOJA = 320; // ya subió y dejó de crecer
@@ -204,6 +209,23 @@ export default function ExplicarCambio(entradas) {
   const cerrar = () => { window.clearTimeout(cerrado.current); alCerrar(); };
   const irse = () => { setSaliendo(true); window.clearTimeout(cerrado.current); cerrado.current = window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
   const salir = () => { alVer(data); irse(); };
+  // ⌘Z antes de guardar devuelve la barra a su sitio, como "No mover". Con algo
+  // escrito vuelve al texto, para no perderlo.
+  const volverConTecla = useRef(null);
+  volverConTecla.current = () => { if (texto.trim()) enfocar(); else salir(); };
+  useEffect(() => {
+    if (saliendo) return undefined;
+    let olvidar = null;
+    const anotar = () => { olvidar = recordarCambio({ callado: true, deshacer: () => { volverConTecla.current(); anotar(); } }); };
+    anotar();
+    return () => olvidar();
+  }, [saliendo]);
+  const alDeshacerEnBlanco = (e) => {
+    if (saliendo || texto.trim() || e.repeat || e.shiftKey || e.altKey || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
+    e.preventDefault();
+    e.stopPropagation();
+    salir();
+  };
   useEffect(() => { if (seVa) irse(); }, [seVa]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tocar otra cosa del cronograma recuerda lo que falta.
   const llamaPrevia = useRef(llama);
@@ -227,7 +249,11 @@ export default function ExplicarCambio(entradas) {
         const lote = aplicarLote(d, r.pedidos, CTX);
         return lote.ok ? registrarExtras(notas, { fecha: notas[0].fecha, autorId: taller.yoId })(lote.datos) : d;
       },
-      mensaje: reunion ? 'Decisión guardada en la reunión' : 'Decisión guardada en Notas',
+      nombre: movidas.length === 1 ? movidas[0].nombre : `${movidas.length} actividades`,
+      mensaje: {
+        titulo: movidas.length === 1 ? movidas[0].nombre : `${movidas.length} actividades cambiadas`,
+        detalle: `${movidas.length === 1 ? `${comoQuedo(movidas[0])}. ` : ''}Motivo en ${reunion ? 'la reunión' : 'Notas'}`,
+      },
     });
     irse();
   };
@@ -327,7 +353,7 @@ export default function ExplicarCambio(entradas) {
   const mueve = movidas.some((m) => ['inicio', 'fin', 'fecha'].some((campo) => m.antes[campo] !== m.ahora[campo]));
 
   return createPortal(
-    <section ref={raiz} className={`exp-cambio app-popover-surface ${lugarPanel?.arriba ? 'es-arriba' : ''}`.trim()} role="dialog" aria-label="Explicar el cambio"
+    <section ref={raiz} className={`exp-cambio app-popover-surface ${lugarPanel?.arriba ? 'es-arriba' : ''}`.trim()} role="dialog" aria-label="Explicar el cambio" onKeyDownCapture={alDeshacerEnBlanco}
       data-se-va={saliendo || undefined} onAnimationEnd={(e) => { if (saliendo && e.target === e.currentTarget) cerrar(); }} data-lista={lugarPanel ? '' : undefined}
       style={{ left: lugarPanel?.left, top: lugarPanel?.top, bottom: lugarPanel?.top == null ? lugarPanel?.bottom ?? 0 : undefined, '--p-color': colorPintado(proyecto?.color ?? 'var(--primary)') }}>
       <EstampasDeCapsulas destino={raiz} personas={data.responsables ?? []} proyectos={[proyecto]} />

@@ -28,6 +28,8 @@ import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { ChatProvider, useChat } from '../modules/chat/chat-contexto.jsx';
 import Bienvenida from '../components/Bienvenida.jsx';
+import AvisoVersionNueva from '../components/AvisoVersionNueva.jsx';
+import { useDeshacerConTeclado } from '../components/avisoDeshacer.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
@@ -558,6 +560,7 @@ function Shell({ tema, onCambiarTema }) {
   useLlegada({ avisar: (texto) => toast({ body: texto, uniqueID: 'llegada' }) });
   useRetornoEnShell();
   useSeccionArriba();
+  useDeshacerConTeclado(toast);
   // El cronograma en su propia ventana, junto a la reunión: sin menús.
   const soloCronograma = esVentanaCronograma();
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
@@ -996,6 +999,7 @@ function Shell({ tema, onCambiarTema }) {
             <span>Se pueden ver los proyectos, el plan y el calendario. Los cambios no se guardan.</span>
           </div>
         )}
+        {!versionVieja && <AvisoVersionNueva />}
         {versionVieja && (
           <div className="app-error-banner app-version-vieja" role="alert">
             <span><strong>Hay una versión nueva de ArtTracker.</strong> Recarga la página para usarla. Mientras tanto, los cambios no se guardan.</span>
