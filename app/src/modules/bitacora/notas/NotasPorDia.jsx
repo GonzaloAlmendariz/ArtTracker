@@ -11,14 +11,13 @@ import { aplicarConDeshacer } from '../../../components/avisoDeshacer.jsx';
 import { Avatar, IconButton } from '../../../components/ui.jsx';
 import { alternarCompromiso } from '../../../lib/bitacora-format.js';
 import { addDays, fmtLargo } from '../../../lib/domain.js';
-import { IconBitacora, IconCronograma, IconEditar, IconEliminar, IconProyectos, IconRiesgo, IconSecDecisiones, IconSecReporte, IconSecReuniones } from '../../../lib/icons.js';
+import { IconBitacora, IconCronograma, IconEditar, IconEliminar, IconProyectos, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecReporte, IconSecReuniones } from '../../../lib/icons.js';
 import * as mut from '../../../lib/mutators.js';
 import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { proyectoOperativo } from '../../../lib/project-lifecycle.js';
 import { marcaRecien } from '../../../lib/use-recien-agregados.js';
 import { conColor } from '../ProyectosEnBarra.jsx';
 import { FormularioEntrada } from '../FormularioEntrada.jsx';
-import RevisarEntrada from '../RevisarEntrada.jsx';
 import { TextoPlegable } from '../escribir/NotasDelProyecto.jsx';
 import { ListaDeCambios, rotulosDeNota } from '../escribir/rotulos.jsx';
 import CambiaDecision, { sePuedeLigar } from './CambiaDecision.jsx';
@@ -58,12 +57,13 @@ function Nota({ nota, proyecto, autor, sola, senalada, conDestino, acciones, rec
         <h3>{proyecto?.nombre ?? 'Proyecto no disponible'}</h3>
         {tipo && <span className="nt-tipo" data-tipo={nota.tipo}><tipo.Icono aria-hidden="true" />{tipo.dice}</span>}
         {autor && <Avatar resp={autor} title={autor.nombre} />}
-        {editable && <IconButton label={`Editar la nota de ${proyecto.nombre}`} tooltip="Editar" Icon={IconEditar} onClick={(e) => acciones.editar(nota, e.currentTarget)} />}
+        {editable && <IconButton label={`Editar la nota de ${proyecto.nombre}`} tooltip="Editar" Icon={IconEditar} onClick={() => acciones.editar(nota)} />}
         <MenuMas label={`Más acciones de la nota de ${proyecto?.nombre ?? 'este proyecto'}`} items={[
           ...(proyecto ? [{ label: 'Ver el proyecto', icon: <IconProyectos aria-hidden="true" />, onClick: () => acciones.abrirProyecto(proyecto.id) }] : []),
           // Lo escrito con el plan al lado ya lo cambió al guardar.
           ...(editable && !nota.plan?.length ? [{ label: 'Revisar lo acordado', icon: <IconCronograma aria-hidden="true" />, onClick: () => acciones.revisar(nota) }] : []),
           ...(editable ? [
+            { label: 'Cambiar fecha o proyecto', icon: <IconSecCalendario aria-hidden="true" />, onClick: () => acciones.datos(nota) },
             { type: 'divider' },
             { label: 'Eliminar', icon: <IconEliminar aria-hidden="true" />, onClick: () => acciones.eliminar(nota) },
           ] : []),
@@ -119,14 +119,16 @@ export function Decision({ item, data, mutate, proyecto, personas, nota, alVerNo
 }
 
 // Lo que se puede hacer con una nota ya guardada, con sus diálogos.
-export function useAccionesDeNota({ data, mutate, abrirProyecto }) {
+export function useAccionesDeNota({ data, mutate, abrirProyecto, alAbrirNota }) {
   const toast = useToast();
   const [abierto, setAbierto] = useState(null);
   const cerrar = () => setAbierto(null);
   const acciones = {
     abrirProyecto,
-    editar: (nota, boton) => setAbierto({ que: 'editar', nota, boton }),
-    revisar: (nota) => setAbierto({ que: 'revisar', nota }),
+    // El texto se corrige junto al plan; el proyecto, la fecha y el tipo, en su diálogo.
+    editar: (nota) => alAbrirNota(nota),
+    datos: (nota) => setAbierto({ que: 'datos', nota }),
+    revisar: (nota) => alAbrirNota(nota, { revisar: true }),
     eliminar: (nota) => setAbierto({ que: 'eliminar', nota }),
     alternar: (nota, indice) => {
       const texto = alternarCompromiso(nota.texto, indice);
@@ -135,9 +137,8 @@ export function useAccionesDeNota({ data, mutate, abrirProyecto }) {
   };
   const { que, nota } = abierto ?? {};
   const dialogo = !abierto ? null
-    : que === 'editar' ? <FormularioEntrada data={data} mutate={mutate} entrada={nota} restoreFocusRef={{ current: abierto.boton }} onCerrar={cerrar} />
-      : que === 'revisar' ? <RevisarEntrada data={data} mutate={mutate} entrada={nota} onCerrar={cerrar} />
-        : (
+    : que === 'datos' ? <FormularioEntrada data={data} mutate={mutate} entrada={nota} onCerrar={cerrar} />
+      : (
           <ConfirmActionDialog
             title="Eliminar nota"
             subtitle={data.proyectos.find((p) => p.id === nota.proyectoId)?.nombre}

@@ -30,6 +30,7 @@ import { ListaDeCambios, rotuloDeCambio } from '../bitacora/escribir/rotulos.jsx
 import Insumo from './Insumo.jsx';
 import ReunionConPlan from './ReunionConPlan.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
+import { rutaRevisarReunion } from '../../lib/modos-bitacora.js';
 import ReunionParticular from './ReunionParticular.jsx';
 import AgendarReunion from './AgendarReunion.jsx';
 import { etiquetaDeVinculo, reunionesAgendadas } from '../../lib/reuniones-agendadas.js';
@@ -266,6 +267,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
         <ReunionParticular
           data={data}
           mutate={mutate}
+          alRevisar={(id) => navegar(rutaRevisarReunion(id))}
           agendada={enCurso}
           onCerrar={() => setEnCurso(null)}
         />
@@ -274,6 +276,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
         <ReunionParticular
           data={data}
           mutate={mutate}
+          alRevisar={(id) => navegar(rutaRevisarReunion(id))}
           restoreFocusRef={otrasRef}
           onCerrar={() => setParticular(false)}
         />

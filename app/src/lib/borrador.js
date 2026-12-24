@@ -4,6 +4,9 @@
 // descartarlos. `almacen` se inyecta para poder probarlo sin navegador.
 const almacenPorDefecto = () => (typeof window !== 'undefined' ? window.localStorage : null);
 
+// La nota de Escribir; una guardada que se corrige lleva además su id.
+export const CLAVE_NOTA = 'arttracker:borrador-nota';
+
 // Hay algo que vale la pena guardar: algún texto escrito en los campos dados.
 export function tieneTexto(valor) {
   if (typeof valor === 'string') return Boolean(valor.trim());

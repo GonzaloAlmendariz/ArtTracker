@@ -34,7 +34,7 @@ function useUnaColumna(ref) {
   return una;
 }
 
-export default function Notas({ data, mutate, modos, proyectoId, entradaId, abrirProyecto, alEscribir }) {
+export default function Notas({ data, mutate, modos, proyectoId, entradaId, abrirProyecto, alEscribir, alAbrirNota }) {
   const hoy = hoyISO();
   const raiz = useRef(null);
   const unaColumna = useUnaColumna(raiz);
@@ -65,7 +65,7 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
   }, [data, hoy, proyectoId]);
 
   const recientes = useRecienAgregados(data.bitacora.map((n) => n.id));
-  const { acciones, dialogo } = useAccionesDeNota({ data, mutate, abrirProyecto });
+  const { acciones, dialogo } = useAccionesDeNota({ data, mutate, abrirProyecto, alAbrirNota });
 
   // Al llegar con una nota en la dirección se va hasta ella, una sola vez: en lo
   // pendiente si se venía a atenderla; si ya no está ahí, en las notas.
