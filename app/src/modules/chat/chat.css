@@ -505,6 +505,7 @@
 .chat-recordatorio-quien > span { color: var(--text-soft); font-size: 12px; overflow-wrap: anywhere; }
 .chat-recordatorio-cuenta { color: var(--text-soft); font-size: 12px; font-weight: 600; }
 .chat-recordatorio-reavisar { justify-self: end; }
+.chat-recordatorio-otros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); }
 .chat-recordatorio-falta { color: var(--text-soft); font-size: 12px; white-space: nowrap; }
 .chat-globo[data-recordatorio] { min-width: min(20rem, 100%); }
 .chat-iniciales[data-tamano="mini"] { width: 1.25rem; height: 1.25rem; font-size: 9px; }

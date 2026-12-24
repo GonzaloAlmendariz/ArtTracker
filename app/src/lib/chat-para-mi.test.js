@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esParaMi, esperaConfirmacion, faltanConfirmar, hastaElSiguienteHabil, sinMiNombre, totalParaMi } from './chat-para-mi.js';
+import { esParaMi, esperaConfirmacion, faltanConfirmar, hastaElSiguienteHabil, sinMiNombre, totalParaMi, yaReavisado } from './chat-para-mi.js';
 import { canalesRecientes, vistaPrevia } from './chat.js';
 import { paraEditar, sePuedeEditar } from './chat-editar.js';
 import { textoConPiezas } from './chat-piezas.js';
@@ -84,4 +84,12 @@ test('"mañana" leído otro día lleva su fecha; "en la mañana" no', () => {
   for (const t of ['Lo veo en la mañana', 'Todas las mañanas', 'mañana 22 dic va', 'hoy en día']) assert.deepEqual(leer(t), [t]);
   assert.deepEqual(leer('Mañana va', '2026-12-21'), ['Mañana va'], 'el mismo día no hace falta');
   assert.deepEqual(leer('Mañana va', '2026-12-23', '2026-12-21T06:30:00Z'), ['Mañana va'], 'de madrugada no se sabe cuál');
+});
+
+test('la madrugada es del día de trabajo anterior: avisar a la 1:00 a. m. no quita el aviso de ese día', () => {
+  const reavisadoEn = '2026-12-24T06:00:00Z'; // 1:00 a. m. en Lima
+  assert.equal(yaReavisado({ reavisadoEn }, '2026-12-23'), true);
+  assert.equal(yaReavisado({ reavisadoEn }, '2026-12-24'), false);
+  const m = { en: reavisadoEn, recordatorio: { para: ['a'], items: [{ personaId: 'a', fecha: '2026-12-24' }] } };
+  assert.deepEqual(faltanConfirmar(m, { dia: '2026-12-24', hasta: '2026-12-28' }), ['a'], 'enviado de madrugada, se pregunta ese día');
 });

@@ -262,12 +262,13 @@ export function useConversacion(canal, { visible = true } = {}) {
     if (r.ok) setMensajes((previo) => ({ ...previo, lista: mezclarMensajes(r.mensajes, previo.lista), hayMas: r.hayMas }));
   };
 
-  // Trae lo anterior hasta dar con un mensaje (el de una cita o el que es para uno).
+  // Trae lo anterior hasta dar con un mensaje (el de una cita, el que es para uno
+  // o el que se buscó). El tope alcanza todo lo que mira el buscador.
   const traerHasta = async (id, antes) => {
     let [primero] = mensajes.lista;
     let traidos = [];
     let { hayMas } = mensajes;
-    for (let i = 0; i < 10 && hayMas && primero && !traidos.some((m) => m.id === id); i += 1) {
+    for (let i = 0; i < 50 && hayMas && primero && !traidos.some((m) => m.id === id); i += 1) {
       const r = await chat.mensajes(canal, { antes: primero.en, limite: POR_VUELTA });
       if (!r.ok || !r.mensajes.length) break;
       traidos = [...r.mensajes, ...traidos];

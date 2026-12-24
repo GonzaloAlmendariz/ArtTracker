@@ -5,7 +5,7 @@
 // conversación) y la app. Sin React.
 import { personasNombradas, textoLegible } from './chat-piezas.js';
 import { esEstado, proyectoDePregunta } from './chat-estado.js';
-import { addDays, hoyISO, primerDiaHabil } from './domain.js';
+import { addDays, diaDeTrabajo, primerDiaHabil } from './domain.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
@@ -37,12 +37,12 @@ export const hastaElSiguienteHabil = (dia, feriados) => primerDiaHabil(addDays(d
 // mandó, que decide si vuelve a avisar.
 export function faltanConfirmar(mensaje, { dia, hasta } = {}) {
   const { recordatorio, en, autorId = null } = mensaje ?? {};
-  if (!recordatorio || !en || hoyISO(new Date(en)) >= dia) return [];
+  if (!recordatorio || !en || diaDeTrabajo(en) >= dia) return [];
   return lista(recordatorio.para).filter((id) => id !== autorId && !recordatorio.confirmaron?.[id]
     && lista(recordatorio.items).some((i) => i.personaId === id && !i.enviada && i.fecha && i.fecha >= dia && i.fecha <= hasta));
 }
 // Se vuelve a avisar una vez por día.
-export const yaReavisado = (recordatorio, dia) => Boolean(recordatorio?.reavisadoEn) && hoyISO(new Date(recordatorio.reavisadoEn)) >= dia;
+export const yaReavisado = (recordatorio, dia) => Boolean(recordatorio?.reavisadoEn) && diaDeTrabajo(recordatorio.reavisadoEn) >= dia;
 
 // «Falta confirmar: Ana»; de dos en adelante, cuántas: los nombres no caben en la lista.
 export const textoDeFaltan = (nombres) => (nombres.length > 1 ? `${nombres.length} sin confirmar` : `Falta confirmar: ${nombres[0]}`);
