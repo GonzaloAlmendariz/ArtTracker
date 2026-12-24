@@ -1501,7 +1501,7 @@
 .gantt-inspector .inspector-actions .btn-cta, .gantt-inspector .inspector-actions .btn-ghost { min-height: var(--gantt-row-micro); font-size: var(--text-micro); }
 .gantt-inspector .inspector-actions svg { width: var(--icon-micro); height: var(--icon-micro); }
 
-.gantt-date-window label > span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.gantt-date-window label > span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .gantt-date-window label { min-width: 0; display: grid; gap: 2px; }
 .gantt-date-window input { width: 100%; min-width: 0; height: var(--h-control); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); outline: 0; background: var(--surface-paper); color: var(--text); font-size: var(--text-kpi-label); }
 .gantt-date-window input:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
@@ -1776,7 +1776,9 @@
 
 /* Ajuste de fechas visibles, dentro de su popover. */
 .gantt-date-window.is-editing {
-  width: calc(var(--column-project) * 2);
+  /* Las dos fechas, enteras: "mar 23 mar 2027" se partía en dos renglones. */
+  width: max(100%, 21.5rem);
+  max-width: calc(100vw - var(--space-6));
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);

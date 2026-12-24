@@ -142,7 +142,7 @@ export default function ArbolDelPlan({ arbol, data, hoy, personas, conMicros, el
         ))}
       </div>
     </div>
-    {hay.desborda && (
+    {hay.desborda && !elegidoId && (
       <div className="arbol-ir" role="group" aria-label="Ir a">
         {hay.entregas > 0 && <button type="button" className="btn-ghost" onClick={irAEntrega}><IconEntregable aria-hidden="true" />Entrega siguiente</button>}
         <button type="button" className="btn-ghost" onClick={() => { setPuesta(-1); lienzoRef.current.scrollTo({ top: enHoy(), behavior: suave() }); }}>Hoy</button>
