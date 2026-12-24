@@ -315,6 +315,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | En una nota se pregunta antes de anotar: quién es, si el nombre está mal escrito, lo tienen dos personas o trae otro apellido; si se corre todo lo pendiente, cuando se atrasa el proyecto; y si la frase es de otro proyecto, cuando la actividad solo está ahí | 24 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
 | El reporte del día dice en una línea lo que se anotó ese día en la reunión y no está en el plan: "Reunión 2 encargos, 1 problema". Se abre al tocarla, y un encargo repetido en el reporte no se crea otra vez | 24 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
 | En el buscador se puede escribir "Reunión con Bruno el lunes a las 10" o "Supervisión termina el 15 de enero": abre la reunión por agendar o la nota junto al plan, y se confirma ahí. Al abrir un resultado queda "Volver a", arriba, donde no tapa nada | 24 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
+| En Hoy se puede escribir en una frase lo que pasó, de varios proyectos a la vez. Las filas nombradas responden mientras se escribe; si falta el proyecto o la actividad, se pregunta, y lo que no se confirma queda como texto | 23 dic 2026 | Sí a la propuesta |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
