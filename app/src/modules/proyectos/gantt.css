@@ -1896,6 +1896,10 @@
   color: var(--text); font-size: var(--text-caption); font-weight: 600;
   text-overflow: clip;
 }
+/* Un nombre más ancho que la pantalla empujaba fuera la flecha y el botón de filtros (24 dic). */
+.gantt-barra .gantt-barra-filtros { max-width: 100%; }
+.gantt-barra .gantt-barra-filtros > :not(.view-filter) { flex: none; }
+.gantt-barra .view-filter select { max-width: 100%; text-overflow: ellipsis; }
 .gantt-barra .gantt-owner-filter select:hover,
 .gantt-barra .view-filter select:hover { border-color: var(--primary-border); }
 .gantt-barra .gantt-owner-filter select:focus-visible,
