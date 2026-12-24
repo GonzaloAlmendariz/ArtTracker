@@ -34,18 +34,43 @@ export default function GanttCreadorFila({
 
   // La barra fantasma siempre a la vista: si la fecha sugerida queda fuera de
   // la parte visible, el cronograma se desplaza hasta ella (no al dibujar).
+  // Escribir corta el desplazamiento suave a medio camino: se vuelve a intentar
+  // hasta que la barra esté a la vista, salvo que la persona se mueva a otra parte.
   useEffect(() => {
+    const scroll = fantasmaRef.current?.closest('.gantt-scroll');
+    if (!scroll || dibujando) return undefined;
+    let intentos = 0;
+    let antes = null;
+    const mostrar = () => {
+      // Todavía en camino: no se interrumpe.
+      if (scroll.scrollLeft !== antes) antes = scroll.scrollLeft;
+      else if (llevarALaVista() || (intentos += 1) > 5) soltar();
+    };
+    const reloj = window.setInterval(mostrar, 120);
+    const soltar = () => {
+      window.clearInterval(reloj);
+      for (const gesto of ['wheel', 'pointerdown', 'touchmove']) scroll.removeEventListener(gesto, soltar);
+    };
+    for (const gesto of ['wheel', 'pointerdown', 'touchmove']) scroll.addEventListener(gesto, soltar, { passive: true });
+    llevarALaVista();
+    return soltar;
+  }, [pos?.ini, pos?.fin, activo, texto]); // eslint-disable-line react-hooks/exhaustive-deps
+  const llevarALaVista = () => {
     const fantasma = fantasmaRef.current;
     const scroll = fantasma?.closest('.gantt-scroll');
-    if (!fantasma || !scroll || dibujando) return;
+    if (!fantasma || !scroll) return true;
     const etiqueta = scroll.querySelector('.gantt-label')?.getBoundingClientRect().width ?? 0;
     const caja = scroll.getBoundingClientRect();
     const barra = fantasma.getBoundingClientRect();
     const izquierdaVisible = caja.left + etiqueta;
-    if (barra.left >= izquierdaVisible && barra.right + 160 <= caja.right) return;
+    // Con su texto al costado, si cabe junto con ella.
+    const texto = fantasma.querySelector('.gantt-fantasma-texto')?.getBoundingClientRect().width ?? 0;
+    const ancho = barra.width + texto + 16;
+    if (barra.left >= izquierdaVisible && barra.left + Math.min(ancho, caja.width - etiqueta) <= caja.right + 1) return true;
     const reducido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    scroll.scrollBy({ left: barra.left - izquierdaVisible - (caja.width - etiqueta) / 4, behavior: reducido ? 'auto' : 'smooth' });
-  }, [pos?.ini, pos?.fin, activo]); // eslint-disable-line react-hooks/exhaustive-deps
+    scroll.scrollBy({ left: barra.left - izquierdaVisible - Math.max(0, Math.min((caja.width - etiqueta) / 4, caja.width - etiqueta - ancho)), behavior: reducido ? 'auto' : 'smooth' });
+    return false;
+  };
 
   const alTeclear = (e) => {
     if (e.key === 'Enter') {
@@ -88,8 +113,8 @@ export default function GanttCreadorFila({
             <span className="gantt-fantasma-texto">
               <strong className={previa.nombre ? '' : 'is-vacio'}>{previa.nombre || 'Escribe el nombre'}</strong>
               <span className="tnum">{fmtCorto(previa.fechas.inicio)} al {fmtCorto(previa.fechas.fin)}</span>
-              <span className="tnum">{previa.habiles} {previa.habiles === 1 ? 'día hábil' : 'días hábiles'}</span>
-              {previa.aviso && <em>{previa.aviso}</em>}
+              {previa.aviso ? <em>{previa.aviso}</em>
+                : <span className="tnum">{previa.habiles} {previa.habiles === 1 ? 'día hábil' : 'días hábiles'}</span>}
             </span>
           </div>
         )}

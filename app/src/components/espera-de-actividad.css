@@ -1,0 +1,4 @@
+.espera-actividad { display: grid; justify-items: start; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.espera-actividad small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
+.espera-actividad .espera-actividad-aviso { color: var(--warn-fg); font-weight: 600; }
+.espera-actividad .btn-ghost { margin-top: var(--space-1); }

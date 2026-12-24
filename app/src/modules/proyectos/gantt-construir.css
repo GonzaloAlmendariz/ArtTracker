@@ -61,6 +61,17 @@
   background-color: color-mix(in srgb, var(--p-color) 3%, transparent);
 }
 
+/* El tramo que se sumaría a la macro. */
+.gantt-se-alarga {
+  position: absolute; top: 50%; translate: 0 -50%;
+  left: calc(var(--col) * var(--day-w) - 2px);
+  width: calc(var(--span) * var(--day-w));
+  height: var(--space-5);
+  border: 1.5px dashed var(--warn-fg);
+  border-radius: var(--radius-compact);
+  background: var(--warn-bg);
+  z-index: 2; pointer-events: none;
+}
 /* Barra fantasma: dónde quedará lo que se está creando. */
 .gantt-pieza.is-fantasma { z-index: 3; pointer-events: none; }
 .gantt-barra.is-fantasma {

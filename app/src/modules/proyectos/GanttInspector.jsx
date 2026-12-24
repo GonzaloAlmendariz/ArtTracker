@@ -8,8 +8,10 @@ import { entregableCerrado, entregableNoAplica } from '../../lib/domain.js';
 import { rangoLegible, relativo } from '../../lib/selector-fecha.js';
 import {
   IconBandera, IconCalendario, IconDependencia, IconEditar, IconHistorial,
-  IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
+  IconEstadoEspera, IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
 } from '../../lib/icons.js';
+import EsperaDeActividad, { rotuloDeEspera } from '../../components/EsperaDeActividad.jsx';
+import { estadoDeActividad } from '../../lib/estado-actividad.js';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
 import { EsperaAprobacionActividad, InstruccionesActividad, PasosActividad } from '../../components/PasosYAprobacion.jsx';
@@ -20,11 +22,13 @@ export default function GanttInspector({
   importacion, responsables, bitacora = [], actividadOriginal = null, feriados = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false, opcionesResponsables = [], onAsignarResponsable = null, conOrigen = false,
-  onAjustarFechas = null, ajustandoFechas = false, avisos = null,
+  onAjustarFechas = null, ajustandoFechas = false, onLlegoRespuesta = null, avisos = null,
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
-  const fueraDeFecha = !esEtapa && detalle.fin < hoyISO() && detalle.estado !== 'hecha';
+  const estado = esEtapa ? null : estadoDeActividad(detalle, { fin: detalle.fin, hoy: hoyISO() });
+  const fueraDeFecha = estado?.clave === 'vencida';
+  const enEspera = estado?.tono === 'espera';
   const tipo = esEtapa ? 'Fase' : detalle.kind === 'macro' ? 'Macro' : 'Micro';
   const entregablesPendientes = entregables.filter((item) => !entregableCerrado(item));
   const razonBloqueo = detalle.kind === 'macro' && entregablesPendientes.length
@@ -47,6 +51,7 @@ export default function GanttInspector({
   // Dónde está hoy frente a sus fechas, dicho en una frase corta.
   const cuando = esEtapa || !detalle.inicio || !detalle.fin || detalle.estado === 'hecha' ? null
     : fueraDeFecha ? `venció ${relativo(detalle.fin, hoy)}`
+      : enEspera && detalle.fin < hoy ? null
       : detalle.inicio > hoy ? `empieza ${relativo(detalle.inicio, hoy)}`
         : detalle.fin === hoy ? 'termina hoy' : `termina ${relativo(detalle.fin, hoy)}`;
 
@@ -65,7 +70,7 @@ export default function GanttInspector({
           <strong className="tnum">{rangoLegible(detalle.inicio, detalle.fin, hoy)}</strong>
           {(duracion != null || cuando) && <small>{[duracion != null ? (duracion === 1 ? '1 día hábil' : `${duracion} días hábiles`) : null, cuando].filter(Boolean).join(', ').replace(/^./, (letra) => letra.toLocaleUpperCase('es'))}</small>}
         </span>
-        {fueraDeFecha && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
+        {fueraDeFecha && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Vencida</span>}
       </p> : null}
       closeLabel="Cerrar detalle"
       onClose={onCerrar}
@@ -84,7 +89,7 @@ export default function GanttInspector({
           lado; la pastilla suelta de arriba solo queda en solo lectura. */}
       {!esEtapa && readOnly && <div className="gantt-inspector-summary">
         <span className={`gantt-inspector-state estado-${detalle.estado}`}>
-          <i />{ESTADO_LABEL[detalle.estado] ?? detalle.estado}
+          <i />{enEspera ? estado.texto : ESTADO_LABEL[detalle.estado] ?? detalle.estado}
         </span>
       </div>}
 
@@ -101,11 +106,17 @@ export default function GanttInspector({
         />
       )}
 
+      {/* A quién se espera, con las mismas palabras que en el Plan (G29). */}
+      {!esEtapa && detalle.espera && <section className="detalle-seccion">
+        <h3 className="detalle-rotulo"><IconEstadoEspera aria-hidden="true" />{rotuloDeEspera(detalle.espera)}</h3>
+        <EsperaDeActividad actividad={detalle} onLlego={readOnly ? null : onLlegoRespuesta} />
+      </section>}
+
       {/* Tanda 4: lo que espera para empezar y sus pasos marcables. */}
       {!esEtapa && actividadOriginal && <EsperaAprobacionActividad parte="aviso" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
       {!esEtapa && actividadOriginal && <InstruccionesActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
       {!esEtapa && actividadOriginal && <PasosActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
-      {!esEtapa && actividadOriginal && <EsperaAprobacionActividad parte="accion" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
+      {!esEtapa && !enEspera && actividadOriginal && <EsperaAprobacionActividad parte="accion" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
 
       {actividadOriginal && <HistorialActividad data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" sinVacio />}
 

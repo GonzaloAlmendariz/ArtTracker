@@ -101,6 +101,21 @@ export function fechasNuevaMicro({ macro, microsMacro = [], duracion = null, dib
   return { fecha, dias, inicio: fecha, fin: finHabil(fecha, dias, null), recortada: pedidos > MAX_DIAS_MICRO };
 }
 
+// La misma micro sin pasar del último día de su macro, para dejar la entrega
+// donde estaba (la entrega cae el día que termina la macro): empieza antes y, si
+// la macro es muy corta, dura menos.
+export function fechasSinAlargar(macro, dias) {
+  const habil = (dia) => esDiaHabil(dia, null);
+  let fin = macro.fin;
+  while (fin > macro.inicio && !habil(fin)) fin = addDays(fin, -1);
+  let fecha = fin;
+  let cuenta = 1;
+  for (let dia = addDays(fin, -1); cuenta < dias && dia >= macro.inicio; dia = addDays(dia, -1)) {
+    if (habil(dia)) { fecha = dia; cuenta += 1; }
+  }
+  return { fecha, dias: cuenta, inicio: fecha, fin };
+}
+
 // `paralelaA`: la fase con la que empieza a la vez (las fases pueden ir en
 // paralelo); sin ella, empieza al terminar la última.
 export function fechasNuevaFase({ etapas = [], duracion = null, dibujo = null, hoy, paralelaA = null, feriados }) {

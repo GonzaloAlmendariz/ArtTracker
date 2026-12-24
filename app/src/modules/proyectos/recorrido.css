@@ -54,6 +54,7 @@
 .recorrido-hito:hover { background: var(--surface-mist); }
 .recorrido-hito.is-selected { background: var(--primary-soft); }
 .recorrido-dia { color: var(--text-soft); font-size: var(--text-micro); }
+.recorrido-dia > span { display: block; white-space: nowrap; }
 .recorrido-texto { min-width: 0; }
 .recorrido-texto b { font-weight: 650; }
 .recorrido-extra, .recorrido-proyecto { color: var(--text-faint); margin-left: var(--space-1); }
@@ -79,6 +80,14 @@
 .recorrido-hito.es-terminado .recorrido-marca { background: color-mix(in srgb, var(--p-color) 78%, var(--text)); }
 .recorrido-hito.es-terminado .recorrido-nombre { color: var(--text-soft); }
 .recorrido-hito.es-atrasado .recorrido-dia { color: var(--danger-fg); font-weight: 600; }
+.recorrido-vencida {
+  display: inline-flex; align-items: center; gap: 2px;
+  margin-left: var(--space-2); padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--danger-bg); color: var(--danger-fg);
+  font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
+}
+.recorrido-vencida svg { width: var(--icon-micro); height: var(--icon-micro); }
 .recorrido-quien { justify-self: end; }
 
 /* Teléfono: la semana va arriba y los renglones debajo; quién lo hace baja

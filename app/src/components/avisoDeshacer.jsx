@@ -21,12 +21,12 @@ export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = nu
     autoHideDuration: DURACION_AVISO,
     ...(alCerrar ? { onHide: alCerrar } : {}),
     endContent: acciones.length ? (
-      <>
+      <span className="aviso-acciones">
         {acciones.map((accion) => (
           <Button key={accion.label} label={accion.label} variant="ghost" size="sm" onClick={() => { cerrar?.(); accion.onClick(); }} />
         ))}
         <Button label="Deshacer" variant="ghost" size="sm" onClick={deshacer} />
-      </>
+      </span>
     ) : (
       <Button label="Deshacer" variant="ghost" size="sm" onClick={deshacer} />
     ),
@@ -38,7 +38,11 @@ export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = nu
 // cambios de un clic sin confirmación, así que dejan aviso y Deshacer.
 export function accionesRealizacion({ toast, mutate, data }) {
   const nombre = ({ kind, id }) => (kind === 'macro' ? data.macros : data.micros).find((item) => item.id === id)?.nombre ?? 'La actividad';
-  const con = (cambio, mensaje) => aplicarConDeshacer({ toast, mutate, cambio, mensaje, uniqueID: 'realizacion' });
+  // El aviso solo dice que cambió lo que de verdad cambia: una regla (un
+  // entregable abierto, una aprobación que falta) puede no dejar cerrarla.
+  const con = (cambio, mensaje) => (cambio(data) === data
+    ? toast({ body: 'No se guardó el cambio. Revisa en su detalle qué falta.', uniqueID: 'realizacion', autoHideDuration: DURACION_AVISO })
+    : aplicarConDeshacer({ toast, mutate, cambio, mensaje, uniqueID: 'realizacion' }));
   return {
     confirmar: (registro) => con(mut.confirmarActividadRealizada(registro), `"${nombre(registro)}" quedó realizada`),
     reabrir: (registro) => con(mut.reabrirActividadRealizada(registro), `"${nombre(registro)}" se reabrió`),

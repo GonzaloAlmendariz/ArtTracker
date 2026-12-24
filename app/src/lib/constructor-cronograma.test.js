@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aplicarPlantilla, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro,
+  aplicarPlantilla, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar,
   finHabil, interpretarEntrada, motivoVinculoInvalido, moverAContinuacion, moverFase, planDePlantilla, quitarVinculo,
   siguienteHabil, vincularEnCronograma, vinculoEnConflicto,
 } from './constructor-cronograma.js';
@@ -168,4 +168,12 @@ test('las fases pueden ir en paralelo: nueva junto a otra o moviendo una entera'
   assert.deepEqual([movida.macros[0].inicio, movida.macros[0].fin], ['2026-10-06', '2026-10-10']);
   // El viernes 9 + 1 cae sábado: la micro pasa al lunes.
   assert.equal(movida.micros[0].fecha, '2026-10-12');
+});
+
+test('dejar la entrega en su día: la micro termina con la macro y empieza antes', () => {
+  const macro = { inicio: '2027-01-14', fin: '2027-01-19' };
+  assert.deepEqual(fechasSinAlargar(macro, 3), { fecha: '2027-01-15', dias: 3, inicio: '2027-01-15', fin: '2027-01-19' });
+  // En una macro corta dura lo que cabe.
+  assert.deepEqual(fechasSinAlargar({ inicio: '2027-01-18', fin: '2027-01-19' }, 4), { fecha: '2027-01-18', dias: 2, inicio: '2027-01-18', fin: '2027-01-19' });
+  assert.equal(fechasSinAlargar({ inicio: '2027-01-14', fin: '2027-01-17' }, 1).fin, '2027-01-15');
 });

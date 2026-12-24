@@ -5,7 +5,8 @@
 // renglón abre el mismo detalle que la barra del Gantt.
 import { useMemo, useState } from 'react';
 import { fmtCorto, lunesDe } from '../../lib/domain.js';
-import { semanaDeInicio } from '../../lib/recorrido.js';
+import { hitoVencido, semanaDeInicio } from '../../lib/recorrido.js';
+import { IconBandera } from '../../lib/icons.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import PersonaGantt from './PersonaGantt.jsx';
 import IconoPaso from './IconoPaso.jsx';
@@ -16,6 +17,12 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const diaCorto = (iso) => {
   const d = new Date(`${iso}T12:00:00`);
   return `${DIAS[d.getDay()]} ${d.getDate()}`;
+};
+// Lo de varios días dice también el último: "mar 22" y debajo "y mié 23".
+const ultimoDia = ({ fecha, fin }) => {
+  if (!fin || fin <= fecha) return '';
+  const seguidos = new Date(`${fin}T12:00:00Z`) - new Date(`${fecha}T12:00:00Z`) === 86400000;
+  return `${seguidos ? 'y' : 'al'} ${diaCorto(fin)}`;
 };
 const TERMINADO = new Set(['hecha', 'entregado', 'aprobado']);
 
@@ -67,16 +74,18 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
           <ol className="recorrido-hitos">
             {semana.hitos.map((hito) => {
               const { verbo, nombre, extra } = textoDe(hito);
+              const vencido = hitoVencido(hito, hoy);
+              const hasta = ultimoDia(hito);
               const quien = hito.responsableId ? persona(hito.responsableId) : null;
               const elegido = seleccion?.kind === hito.kind && seleccion?.id === hito.id;
               return (
                 <li key={`${hito.tipo}-${hito.kind}-${hito.id}`}>
                   <button type="button"
-                    className={`recorrido-hito es-${hito.tipo} ${TERMINADO.has(hito.estado) ? 'es-terminado' : ''} ${hito.fecha < hoy && !TERMINADO.has(hito.estado) && hito.tipo !== 'empieza' ? 'es-atrasado' : ''} ${elegido ? 'is-selected' : ''}`.trim()}
+                    className={`recorrido-hito es-${hito.tipo} ${TERMINADO.has(hito.estado) ? 'es-terminado' : ''} ${vencido ? 'es-atrasado' : ''} ${elegido ? 'is-selected' : ''}`.trim()}
                     style={{ '--p-color': colorPintado(hito.proyecto?.color) }}
                     data-gantt-inspector-trigger={`${hito.kind}:${hito.proyectoId}:${hito.id}:recorrido`}
                     onClick={(event) => onAbrir(hito, event.currentTarget)}>
-                    <span className="recorrido-dia tnum">{diaCorto(hito.fecha)}</span>
+                    <span className="recorrido-dia tnum">{diaCorto(hito.fecha)}{hasta && <span>{hasta}</span>}</span>
                     <i className="recorrido-marca" aria-hidden="true" />
                     <span className="recorrido-texto">
                       {hito.tipo === 'micro' && <IconoPaso tipo={tipoDeMicro(hito.nombre)} className="recorrido-semanas-paso" />}
@@ -84,6 +93,7 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
                       <span className="recorrido-nombre">{nombre}</span>
                       {extra && <span className="recorrido-extra">{extra}</span>}
                       {variosProyectos && <span className="recorrido-proyecto">{hito.proyecto?.codigo || hito.proyecto?.nombre}</span>}
+                      {vencido && <span className="recorrido-vencida"><IconBandera aria-hidden="true" />{hito.kind === 'entregable' ? 'Vencido' : 'Vencida'}</span>}
                     </span>
                     {quien && <span className="recorrido-quien"><PersonaGantt persona={quien} /></span>}
                   </button>

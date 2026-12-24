@@ -260,6 +260,8 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | La sobrecarga es de la persona y no baja el estado de sus proyectos: sale aparte en Todos los proyectos, con las semanas y los proyectos de cada una | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Un visto bueno dado por error se retira, y el plan vuelve a como estaba antes de darlo | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | El entregable con comentarios se dice "En subsanación" y el aprobado, "Con visto bueno", en todas las vistas | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Mover o editar una macro o una micro en el Plan pide el motivo y muestra lo que se mueve con ella, igual que el Cronograma | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Una actividad vencida se dice "Vencida" en todas las vistas. Si una micro nueva termina antes o después que su macro, se propone dejar la entrega en la fecha de la macro | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

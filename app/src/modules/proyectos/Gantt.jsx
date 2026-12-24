@@ -42,7 +42,7 @@ import { actividadCoincideCronograma, colapsadasParaNivel, proyectosCronogramaVi
 import { analizarRutaCritica, claveActividadCronograma } from '../../lib/schedule-critical.js';
 import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import {
-  IconBandera, IconCronograma, IconDesplegar, IconExportar, IconFiltros,
+  IconBandera, IconCronograma, IconEstadoEspera, IconDesplegar, IconExportar, IconFiltros,
   IconEditar, IconHistorial, IconHoy, IconImportar, IconMasAcciones,
   IconDependenciaAtras, IconRiesgo, IconVentana,
 } from '../../lib/icons.js';
@@ -69,6 +69,10 @@ import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import { ignorarRestoDelToque } from '../../lib/toque.js';
 import { productoEsDe } from '../../lib/que-te-toca.js';
 import GanttEntregableInspector from './GanttEntregableInspector.jsx';
+import { estadoDeActividad } from '../../lib/estado-actividad.js';
+import { duracionCss } from '../../lib/duracion-css.js';
+import { guardarVistaCronograma, leerVistaCronograma } from '../../lib/vista-cronograma.js';
+import { useSalida } from '../../lib/use-salida.js';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { nombreCorto, responsablesActivos } from '../../lib/team-management.js';
@@ -233,9 +237,11 @@ export default function Gantt({
   const alcance = alcanceControladoValido ? alcanceControlado : alcanceLocal;
   // Nivel inicial: Detalle, cada macro, micro y entregable en su fila
   // (Gonzalo, 20 dic: «por defecto es detalle y días»), en todo tamaño.
-  const nivelInicial = 'detalle';
+  const claveVista = alcance === 'todos' ? 'todos' : `proyecto:${proyecto?.id ?? ''}`;
+  const [vistaInicial] = useState(() => leerVistaCronograma(claveVista, hoy));
+  const nivelInicial = NIVELES.includes(vistaInicial?.nivel) ? vistaInicial.nivel : 'detalle';
   const [nivel, setNivel] = useState(nivelInicial);
-  const [zoom, setZoom] = useState(ZOOM_INICIAL);
+  const [zoom, setZoom] = useState(vistaInicial?.zoom ?? ZOOM_INICIAL);
   const [ocultarHechas, setOcultarHechas] = useState(false);
   const [responsableFiltro, setResponsableFiltro] = useState('todos');
   // En Fechas, el equipo abre en lo suyo (23 dic); «Todo el equipo» queda a un
@@ -261,10 +267,9 @@ export default function Gantt({
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${limpio}`);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [confirmarReversionImportacion, setConfirmarReversionImportacion] = useState(false);
-  const [colapsadas, setColapsadas] = useState(() => colapsadasParaNivel(
-    proyectosCronogramaVisibles(data.proyectos), nivelInicial
-  ));
-  const [seleccion, setSeleccion] = useState(null);
+  const [colapsadas, setColapsadas] = useState(() => (vistaInicial?.colapsadas ? new Set(vistaInicial.colapsadas)
+    : colapsadasParaNivel(proyectosCronogramaVisibles(data.proyectos), nivelInicial)));
+  const [seleccion, setSeleccion] = useState(vistaInicial?.seleccion ?? null);
   // Las asas para estirar o acortar una barra solo aparecen tras «Ajustar
   // fechas» en su detalle (o al construir): así las barras chicas se ven
   // limpias (Gonzalo, 18 dic). Guarda la clave «kind:id» de la barra.
@@ -326,6 +331,7 @@ export default function Gantt({
   const feriadosPlan = useMemo(() => feriadosSet(data), [data]);
   const moviendo = useMontadoAlSalir(Boolean(drag));
   const destinoCreador = ctor.borrador.destino;
+  const previaCreador = construyendo ? ctor.vistaPrevia(destinoCreador, ctor.borrador.texto, ctor.borrador.dibujo) : null;
   // Dónde va la fila creadora de micros (si la hay): memorizado para que
   // escribir no recalcule todo el cronograma.
   const claveMicro = construyendo && destinoCreador?.tipo === 'micro' ? `${destinoCreador.etapaId}:${destinoCreador.macroId}` : '';
@@ -394,9 +400,17 @@ export default function Gantt({
     ? proyectosVisibles.filter((p) => !proyectoFinalizado(p)).flatMap((p) => [...avisosDelCronograma(data, p.id, aviso, hoy)])
     : [])), [avisa, data, proyectosVisibles, hoy]);
 
+  // Lo que la vista contrae sola. Si entran proyectos o fases, se contrae lo
+  // nuevo y lo que ya se había abierto o contraído a mano queda como estaba.
+  const contraidasPorVista = useRef(null);
   useEffect(() => {
     if (nivel === 'personalizado') return;
-    setColapsadas(colapsadasParaNivel(proyectosVisibles, nivel));
+    const previas = contraidasPorVista.current;
+    const base = colapsadasParaNivel(proyectosVisibles, nivel);
+    contraidasPorVista.current = { nivel, base };
+    if (!previas) return;
+    setColapsadas((actual) => (previas.nivel !== nivel ? base
+      : new Set([...actual, ...[...base].filter((id) => !previas.base.has(id))])));
   }, [nivel, proyectosVisibles]);
 
   const cambiarNivel = (siguiente) => {
@@ -543,6 +557,7 @@ export default function Gantt({
   }, [hoy, rangoNatural, primeraAbierta]);
   const ventanaVigente = ventanaManual ?? ventanaPredeterminada;
 
+  const vistaDe = useRef(claveVista);
   const claveAlcanceVentana = proyectosVisibles.map((item) => item.id).join('|');
   useEffect(() => {
     if (!rangoNatural) return;
@@ -550,8 +565,14 @@ export default function Gantt({
     const base = ventanaPredeterminada ?? rangoNatural;
     setVentanaBorrador({ inicio: base.inicio, fin: base.fin });
     setEditandoVentana(false);
-    // Siempre abre en Días (20 dic); el desplazamiento largo no molesta.
-    setZoom(ZOOM_INICIAL);
+    // Abre en Días (20 dic), o como se dejó hoy.
+    const vista = leerVistaCronograma(claveVista, hoy);
+    setZoom(vista?.zoom ?? ZOOM_INICIAL);
+    if (vistaDe.current !== claveVista) {
+      vistaDe.current = claveVista;
+      if (vista?.nivel) setNivel(vista.nivel);
+      if (vista?.colapsadas) setColapsadas(new Set(vista.colapsadas));
+    }
   }, [alcance, proyecto?.id, claveAlcanceVentana]);
   useEffect(() => {
     if (!ventanaManual && rangoNatural) {
@@ -559,6 +580,10 @@ export default function Gantt({
       setVentanaBorrador({ inicio: base.inicio, fin: base.fin });
     }
   }, [rangoNatural?.inicio, rangoNatural?.fin, ventanaManual, ventanaPredeterminada]);
+  useEffect(() => {
+    if (construyendo) return;
+    guardarVistaCronograma(claveVista, { zoom, nivel, colapsadas: [...colapsadas], seleccion }, hoy);
+  }, [zoom, nivel, colapsadas, seleccion, construyendo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const modelo = useMemo(() => {
     if (!rangoNatural) return null;
@@ -828,7 +853,7 @@ export default function Gantt({
     .filter((p) => tieneCronogramaOficial(data, p.id)).map((p) => p.id)), [data]);
 
   // Una micro de una serie no tiene fila propia: se busca dentro de la serie.
-  const detalleSeleccionado = seleccion && (modelo?.filas.find((fila) =>
+  const detalleVivo = useMemo(() => seleccion && (modelo?.filas.find((fila) =>
     fila.kind === seleccion.kind && fila.id === seleccion.id && fila.proyectoId === seleccion.proyectoId
   ) ?? (seleccion.kind === 'micro' ? (() => {
     for (const fila of modelo?.filas ?? []) {
@@ -846,7 +871,9 @@ export default function Gantt({
       if (entrega) return { kind: 'entregable', ...entrega.entregable, proyectoId: fila.proyectoId, pColor: fila.pColor, wbs: fila.wbs, esExterno: false };
     }
     return null;
-  })() : null));
+  })() : null)), [seleccion, modelo]);
+  // Al cerrarlo, el detalle se va por donde vino.
+  const { mostrado: detalleSeleccionado, saliendo: detalleSaliendo, terminar: terminarDetalle } = useSalida(detalleVivo);
   const proyectoSeleccionado = detalleSeleccionado
     ? data.proyectos.find((item) => item.id === detalleSeleccionado.proyectoId)
     : null;
@@ -895,8 +922,8 @@ export default function Gantt({
     : null;
 
   useEffect(() => {
-    if (seleccion && modelo && !detalleSeleccionado) setSeleccion(null);
-  }, [detalleSeleccionado, modelo, seleccion]);
+    if (seleccion && modelo && !detalleVivo) setSeleccion(null);
+  }, [detalleVivo, modelo, seleccion]);
 
   // Si cambia el contexto visible (foco, nivel, ventana, alcance), el rombo
   // bajo el cursor puede desaparecer sin disparar mouseleave: se libera el
@@ -929,12 +956,19 @@ export default function Gantt({
             const origen = barrasRef.current.get(item.predecesoraClave);
             const destino = barrasRef.current.get(item.key);
             if (!origen?.isConnected || !destino?.isConnected) continue;
-            // Se mide la barra visible (en un hito, el rombo) y los bordes de su fila.
+            // De lado a lado, la flecha sale de las mismas columnas que la barra:
+            // medida en pantalla quedaba donde la barra estaba antes de moverse.
+            // La altura sí se mide: ninguna barra se mueve de fila.
             const extremo = (pieza) => {
+              const pista = pieza.parentElement.getBoundingClientRect().left - bodyRect.left;
+              const [ini, span] = ['--col', '--span'].map((v) => Number(pieza.style.getPropertyValue(v)));
+              const izq = pista + ini * diaW + 2;
+              const der = pista + (ini + span) * diaW - 2;
               const barra = (pieza.querySelector('.gantt-barra') ?? pieza).getBoundingClientRect();
               const fila = pieza.getBoundingClientRect();
+              const rombo = pieza.classList.contains('es-evento') ? barra.width / 2 : null;
               return {
-                izq: barra.left - bodyRect.left, der: barra.right - bodyRect.left,
+                izq: rombo ? (izq + der) / 2 - rombo : izq, der: rombo ? (izq + der) / 2 + rombo : der,
                 y: barra.top + barra.height / 2 - bodyRect.top,
                 arriba: barra.top - bodyRect.top, abajo: barra.bottom - bodyRect.top,
                 alto: fila.top - bodyRect.top, bajo: fila.bottom - bodyRect.top,
@@ -971,7 +1005,7 @@ export default function Gantt({
       window.removeEventListener('resize', medir);
       cuerpo.removeEventListener('transitionend', alLlegar);
     };
-  }, [modelo, mostrarRutaCritica, construyendo, rutaCriticaPorProyecto, nivel, colapsadas, zoom, drag]);
+  }, [modelo, mostrarRutaCritica, construyendo, rutaCriticaPorProyecto, nivel, colapsadas, diaW, drag]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -1066,9 +1100,6 @@ export default function Gantt({
       return { ...p, col: modelo.col(desde), span: modelo.col(hasta) - modelo.col(desde) + 1 };
     });
   }, [modelo, data]);
-  // Con trabajo abierto atrasado la ventana arranca en él (ver
-  // ventanaPredeterminada): se abre al comienzo para que lo pendiente sea lo
-  // primero que se ve; si no, se centra en hoy.
   // Primer día a la vista al abrir (lo usa etiquetaAlIzquierda).
   const [inicioVisible, setInicioVisible] = useState(0);
   // Día marcado al tocarlo en la cabecera; se quita al tocarlo otra vez o con Escape.
@@ -1084,13 +1115,13 @@ export default function Gantt({
   // cronograma volvía a hoy y se perdía lo que se estaba mirando (22 dic).
   const vistaPrevia = useRef(null);
   const claveApertura = `${proyecto?.id}|${alcance}|${idxHoy}`;
-  const abrirEnAtrasado = !ventanaManual && Boolean(primeraAbierta) && primeraAbierta < addDays(hoy, -7);
+  // Dónde quedó la última vez que se vio hoy.
+  const porReponer = useRef(vistaInicial?.fecha ? { clave: claveVista, ...vistaInicial } : null);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || idxHoy === null) return;
-    // En el teléfono caben pocos días: abrir al comienzo de lo atrasado dejaba
-    // la pantalla en blanco (las barras quedaban fuera, a la derecha). Ahí se
-    // abre en hoy, cerca del borde izquierdo; lo atrasado se ve deslizando.
+    // Abre siempre en hoy, a un tercio del ancho (en pantallas angostas, más a
+    // la izquierda). Lo vencido queda antes: se ve deslizando o con sus filas.
     const previa = vistaPrevia.current;
     vistaPrevia.current = null;
     if (previa?.clave === claveApertura) {
@@ -1099,9 +1130,14 @@ export default function Gantt({
       setInicioVisible(Math.round(el.scrollLeft / diaW));
       return;
     }
+    const reponer = porReponer.current?.clave === claveVista ? porReponer.current : null;
+    if (reponer) {
+      el.scrollTo({ left: Math.round(diffDays(modelo.dias[0], reponer.fecha)) * diaW, top: reponer.alto ?? 0, behavior: 'instant' });
+      setInicioVisible(Math.round(el.scrollLeft / diaW));
+      return;
+    }
     const angosto = esVentanaCronograma() || Boolean(window.matchMedia?.('(max-width: 767px), (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (max-width: 1100px)').matches);
-    const destino = abrirEnAtrasado && !angosto ? 0
-      : Math.max(0, idxHoy * diaW - el.clientWidth / (angosto ? 6 : 3));
+    const destino = Math.max(0, idxHoy * diaW - el.clientWidth / (angosto ? 6 : 3));
     el.scrollTo({
       left: Math.round(destino / diaW) * diaW,
       behavior: 'instant',
@@ -1109,7 +1145,25 @@ export default function Gantt({
     // Del desplazamiento real: el navegador recorta el pedido si no hay
     // tanto para desplazar (ventana corta), y entonces se ve desde el día 0.
     setInicioVisible(Math.round(el.scrollLeft / diaW));
-  }, [idxHoy, diaW, proyecto?.id, alcance, abrirEnAtrasado]);
+  }, [idxHoy, diaW, proyecto?.id, alcance]);
+  // Con la rueda o el dedo se deja el lugar anterior y se recuerda el nuevo.
+  const hayFilas = Boolean(modelo?.dias?.length);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !hayFilas) return undefined;
+    const recordar = () => {
+      const fecha = modeloRef.current?.dias?.[Math.max(0, Math.round(el.scrollLeft / diaW))];
+      if (fecha && el.clientWidth) guardarVistaCronograma(claveVista, { fecha, alto: el.scrollTop }, hoy);
+    };
+    const soltar = () => { porReponer.current = null; };
+    const gestos = ['wheel', 'pointerdown', 'keydown'];
+    el.addEventListener('scroll', recordar, { passive: true });
+    gestos.forEach((g) => el.addEventListener(g, soltar, { passive: true }));
+    return () => {
+      el.removeEventListener('scroll', recordar);
+      gestos.forEach((g) => el.removeEventListener(g, soltar));
+    };
+  }, [hayFilas, diaW, claveVista, hoy]);
 
   useFueraDeVista(scrollRef, { diaW, modelo, nivel });
 
@@ -1119,6 +1173,7 @@ export default function Gantt({
   const piezasPrevias = useRef(null);
   const cambiarEscala = (siguiente) => {
     const el = scrollRef.current;
+    porReponer.current = null;
     if (el && siguiente !== zoom) {
       const etiqueta = el.querySelector('.gantt-label')?.offsetWidth ?? 0;
       vistaPrevia.current = { clave: claveApertura, centro: (el.scrollLeft + (el.clientWidth - etiqueta) / 2) / diaW };
@@ -1136,7 +1191,7 @@ export default function Gantt({
     if (!previas || !cuerpo || typeof cuerpo.animate !== 'function') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const raiz = getComputedStyle(cuerpo);
-    const duration = parseFloat(raiz.getPropertyValue('--dur-panel')) * 2 || 0;
+    const duration = duracionCss('--dur-panel', cuerpo) * 2;
     const easing = raiz.getPropertyValue('--ease-asienta').trim() || 'ease-out';
     const marco = scrollRef.current.getBoundingClientRect();
     const alcanceX = marco.width;
@@ -1165,6 +1220,7 @@ export default function Gantt({
   // «Hoy»: lleva la columna de hoy a un tercio del ancho, como al abrir.
   const irAHoy = () => {
     const el = scrollRef.current;
+    porReponer.current = null;
     if (!el || idxHoy === null) return;
     el.scrollTo({ left: Math.max(0, Math.round((idxHoy * diaW - el.clientWidth / 3) / diaW) * diaW), behavior: 'smooth' });
   };
@@ -1811,7 +1867,7 @@ export default function Gantt({
                     <Switch label="Solo proyectos aprobados" description="Con orden de servicio o contrato."
                       value={enfoque.soloAprobados} onChange={(valor) => enfoque.setSoloAprobados(valor)} />
                   )}
-                  <Switch label={`Solo fuera de fecha (${actividadesFueraDeFecha})`}
+                  <Switch label={`Solo vencidas (${actividadesFueraDeFecha})`}
                     description={vistaDelEquipo ? 'Actividades pendientes cuya fecha ya venció.' : 'Macros y micros pendientes cuya fecha ya venció.'}
                     value={soloFueraDeFecha} onChange={setSoloFueraDeFecha} />
                 </section>
@@ -2071,7 +2127,8 @@ export default function Gantt({
           </span>
         </PistaPrimerUso>
       )}
-      <div className={`gantt-workspace ${detalleSeleccionado ? 'has-inspector' : ''}`}>
+      <div className={`gantt-workspace ${detalleSeleccionado ? 'has-inspector' : ''} ${detalleSaliendo ? 'is-cerrando-detalle' : ''}`}
+        onAnimationEnd={(e) => { if (e.animationName === 'ganttInspectorOut') terminarDetalle(); }}>
         {nivel === 'semanas' && (
           <RecorridoSemanas semanas={recorrido} hoy={hoy} persona={resp}
             variosProyectos={proyectosVisibles.length > 1} seleccion={seleccion}
@@ -2135,7 +2192,7 @@ export default function Gantt({
                 const activa = Boolean(destinoCreador) && claveDestino(destinoCreador) === claveDestino(f.destino);
                 return <GanttCreadorFila key={f.id} destino={f.destino} pColor={f.pColor} activo={activa}
                   texto={activa ? ctor.borrador.texto : ''}
-                  previa={activa ? ctor.vistaPrevia(destinoCreador, ctor.borrador.texto, ctor.borrador.dibujo) : null}
+                  previa={activa ? previaCreador : null}
                   dibujando={ctor.dibujando}
                   enfocar={ctor.foco === claveDestino(f.destino)} onFocoAtendido={ctor.focoAtendido}
                   onActivar={() => ctor.activar(f.destino)} onEscribir={ctor.escribir}
@@ -2273,7 +2330,7 @@ export default function Gantt({
                       {ejecutiva && (f.entregablesFase ?? []).map((entregable) => {
                         if (!recortarAPeriodo(entregable.fecha)) return null;
                         const vencidoFase = entregableVencido(entregable, hoy);
-                        const estadoFase = vencidoFase ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
+                        const estadoFase = vencidoFase ? 'Vencido' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
                         const resaltarFase = () => resaltarEntregables(entregable.fecha, [{
                           ...entregable, proyectoId: f.proyectoId, proyectoCodigo: f.proyectoCodigo, pColor: f.pColor,
                         }]);
@@ -2310,7 +2367,12 @@ export default function Gantt({
               const dosLineas = f.kind === 'macro' && etiquetaDentro && layoutEtiqueta === 'dos-lineas';
               const r = resp(f.responsableId);
               const enDrag = drag?.id === f.id;
-              const fueraDeFecha = f.estado !== 'hecha' && f.fin < hoy;
+              const estadoFila = estadoDeActividad(f, { fin: f.fin, hoy });
+              // Lo que crecería la macro con la micro que se está escribiendo.
+              const alarga = f.kind === 'macro' && previaCreador?.alarga?.macroId === f.id ? previaCreador.alarga : null;
+              const alargaEsta = alarga && recortarAPeriodo(addDays(alarga.desde, 1), alarga.fin);
+              const fueraDeFecha = estadoFila.clave === 'vencida';
+              const enEspera = estadoFila.tono === 'espera';
               const baseItem = lineaBasePorActividad.get(claveCronograma(f.proyectoId, f.kind, f.id));
               // Mientras se explica un cambio, el contorno es el de donde estaba.
               const clave = claveActividadCronograma(f.kind, f.id);
@@ -2369,8 +2431,7 @@ export default function Gantt({
                     ) : <span className="gantt-indent" aria-hidden="true" />}
                     {!f.marcas && <span className="gantt-wbs tnum">{f.wbs}</span>}
                     <i className={`gantt-status estado-${f.estado}`} role="img"
-                      aria-label={fueraDeFecha ? 'Fuera de fecha' : (ESTADO_LABEL[f.estado] ?? f.estado)}
-                      title={fueraDeFecha ? 'Fuera de fecha' : (ESTADO_LABEL[f.estado] ?? f.estado)} />
+                      aria-label={estadoFila.texto} title={estadoFila.texto} />
                     <button className="gantt-label-text es-clic"
                       data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:label`}
                       onClick={(event) => seleccionarFila(f, event.currentTarget)}
@@ -2384,6 +2445,7 @@ export default function Gantt({
                       </span>
                     )}
                     {fueraDeFecha && <IconBandera className="gantt-alerta" aria-hidden="true" />}
+                    {enEspera && <span className="gantt-espera" title={estadoFila.texto} data-tarde={estadoFila.clave === 'sin-respuesta' || undefined}><IconEstadoEspera aria-hidden="true" /></span>}
                     {variacionBase && <span className={`gantt-variance ${baseItem.variacionFin > 0 ? 'is-late' : 'is-early'} tnum`} title={textoVariacion}>{variacionBase}</span>}
                     {mostrarRutaCritica && criticidad && <span className={`gantt-slack ${criticidad.critica ? 'is-critical' : criticidad.ajustada ? 'is-tight' : ''} tnum`} title={detalleHolgura}>{holguraTexto}</span>}
                   </div>
@@ -2394,6 +2456,7 @@ export default function Gantt({
                         title={`${estaba ? 'Antes' : 'Plan aprobado'}. Del ${fmtCorto(previa.inicio)} al ${fmtCorto(previa.fin)}`} />
                     )}
                     {pos && <MarcaFuera ini={pos.ini} fin={Math.max(pos.fin, colProbable)} inicio={f.inicio} hasta={f.fin} />}
+                    {alargaEsta && <div className="gantt-se-alarga" style={{ '--col': alargaEsta.ini, '--span': alargaEsta.fin - alargaEsta.ini + 1 }} aria-hidden="true" />}
                     {pos && (
                       <div
                         className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${ajustando === claveActividadCronograma(f.kind, f.id) ? 'is-ajustando' : ''} ${enDrag ? 'is-en-drag' : ''} ${posible ? 'es-posible' : ''} ${ctor.recientes.has(claveActividadCronograma(f.kind, f.id)) ? 'is-reciente' : ''} ${ctor.union?.destino === claveActividadCronograma(f.kind, f.id) ? (ctor.union.valido ? 'is-destino-union' : 'is-destino-invalido') : ''}`}
@@ -2416,8 +2479,8 @@ export default function Gantt({
                           tabIndex={0}
                           data-destacable={`${f.kind}:${f.id}`}
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
-                          aria-label={`${f.nombre}.${paso ? ` ${paso.etiqueta}.` : ''}${textoAtras ? ` ${textoAtras}.` : ''}${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}.${avanceBarra !== null ? ` ${avanceBarra}% hecho.` : ''} ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. Fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle. Alt más flechas para mover`}
-                          title={`${f.nombre}. ${fechas}${avanceBarra !== null ? `. ${avanceBarra}% hecho` : ''}${fueraDeFecha ? '. Fuera de fecha' : ''}. Clic para ver detalle`}
+                          aria-label={`${f.nombre}.${paso ? ` ${paso.etiqueta}.` : ''}${textoAtras ? ` ${textoAtras}.` : ''}${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}.${avanceBarra !== null ? ` ${avanceBarra}% hecho.` : ''} ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha || enEspera ? `. ${estadoFila.texto}` : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle. Alt más flechas para mover`}
+                          title={`${f.nombre}. ${fechas}${avanceBarra !== null ? `. ${avanceBarra}% hecho` : ''}${fueraDeFecha || enEspera ? `. ${estadoFila.texto}` : ''}. Clic para ver detalle`}
                           aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
                           onKeyDown={(e) => {
@@ -2531,7 +2594,7 @@ export default function Gantt({
                   const estadoCinta = estadoGrupoCinta(items);
                   const principal = items.find((item) => !entregableCerrado(item)) ?? items[0];
                   const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}${item.revisionDesde ? `. Entrega al cliente. Revisión desde el ${fmtCorto(item.revisionDesde)}` : ''}`).join('. ');
-                  const lectura = vencido ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[estadoCinta] ?? estadoCinta;
+                  const lectura = vencido ? 'Vencido' : ESTADO_ENTREGABLE_LABEL[estadoCinta] ?? estadoCinta;
                   const etiqueta = `${items.length === 1 ? (vistaDelEquipo ? 'Producto' : 'Entregable') : `${items.length} ${vistaDelEquipo ? 'productos' : 'entregables'}`} el ${fmtLargo(fecha)}: ${detalle}. ${lectura}`;
                   const rombo = <i className={`gantt-rombo ${vencido ? 'is-vencido' : ''}`} data-estado={estadoCinta} aria-hidden="true" />;
                   return (
@@ -2650,6 +2713,7 @@ export default function Gantt({
           onConfirmarRealizada={readOnly ? undefined : realizacion.confirmar}
           onReabrirRealizada={readOnly ? undefined : realizacion.reabrir}
           onCambiarEstado={readOnly ? undefined : realizacion.cambiarEstado}
+          onLlegoRespuesta={() => mutate(mut.llegoLaRespuesta({ kind: detalleSeleccionado.kind, id: detalleSeleccionado.id }))}
           onAbrirProyecto={() => {
             if (!proyectoSeleccionado) return;
             // Va al Plan de trabajo de ese proyecto con la actividad del

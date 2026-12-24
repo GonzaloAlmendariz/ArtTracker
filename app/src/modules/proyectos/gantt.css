@@ -1380,6 +1380,9 @@
 .gantt-workspace.has-inspector .gantt {
   margin-right: min(var(--gantt-inspector-w), calc(100% - var(--h-control)));
 }
+/* Sale por donde entró; mientras tanto ya no recibe toques. */
+.is-cerrando-detalle > .gantt-inspector.inspector { animation: ganttInspectorOut var(--dur-fast) var(--ease-sale) forwards; pointer-events: none; }
+@keyframes ganttInspectorOut { to { opacity: 0; transform: translateX(var(--space-3)) scale(.985); } }
 @keyframes ganttInspectorIn { from { opacity: 0; transform: translateX(var(--space-3)) scale(.985); } to { opacity: 1; transform: none; } }
 /* Cabecera del inspector común, con el aire propio del panel flotante. */
 .gantt-inspector .inspector-head {
@@ -2462,3 +2465,8 @@
   color: var(--ink-secondary); font-size: var(--text-note);
 }
 .ventana-reunion svg { width: var(--icon-standard); height: var(--icon-standard); }
+
+/* Espera a alguien de fuera: no está vencida. */
+.gantt-espera { flex: none; display: inline-flex; color: var(--text-soft); }
+.gantt-espera[data-tarde] { color: var(--danger-fg); }
+.gantt-espera svg { width: var(--space-3); height: var(--space-3); }

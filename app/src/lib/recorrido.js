@@ -3,6 +3,7 @@
 // qué se entrega, con quién lo hace. Es la lectura del teléfono; en pantallas
 // grandes se elige junto al Gantt. Sin React: se prueba con node --test.
 import { esEvento, fechaDeEntrega, lunesDe, rangoMicro } from './domain.js';
+import { estaVencida } from './estado-actividad.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const sumarDias = (iso, n) => {
@@ -31,7 +32,7 @@ export function hitosDelProyecto(data, proyecto, { filtro = () => true, ocultarH
     const propias = micros.filter((mi) => mi.macroId === m.id);
     const fase = faseDe(m);
     if (esEvento(m)) {
-      if (!fuera(m)) hitos.push({ ...base, tipo: 'evento', fecha: m.inicio, kind: 'macro', id: m.id, nombre: m.nombre, responsableId: m.responsableId, estado: m.estado, fase });
+      if (!fuera(m)) hitos.push({ ...base, tipo: 'evento', fecha: m.inicio, espera: m.espera, kind: 'macro', id: m.id, nombre: m.nombre, responsableId: m.responsableId, estado: m.estado, fase });
       continue;
     }
     if (!fuera(m)) {
@@ -39,9 +40,9 @@ export function hitosDelProyecto(data, proyecto, { filtro = () => true, ocultarH
       // Sin micros, el cierre de la macro es lo que se espera: su entregable o su fin.
       if (!propias.length) {
         const deMacro = entregables.filter((e) => e.macroId === m.id && !e.microId);
-        if (!deMacro.length) hitos.push({ ...base, tipo: 'termina', fecha: m.fin, kind: 'macro', id: m.id, nombre: m.nombre, responsableId: m.responsableId, estado: m.estado, fase });
+        if (!deMacro.length) hitos.push({ ...base, tipo: 'termina', fecha: m.fin, espera: m.espera, kind: 'macro', id: m.id, nombre: m.nombre, responsableId: m.responsableId, estado: m.estado, fase });
         for (const entregable of deMacro) {
-          hitos.push({ ...base, tipo: 'entrega', fecha: entregable.fecha ?? m.fin, kind: 'entregable', id: entregable.id, nombre: entregable.nombre, responsableId: entregable.responsableId ?? m.responsableId, estado: entregable.estado, fase });
+          hitos.push({ ...base, tipo: 'entrega', fecha: entregable.fecha ?? m.fin, kind: 'entregable', id: entregable.id, nombre: entregable.nombre, responsableId: entregable.responsableId ?? m.responsableId, estado: entregable.estado, noAplica: entregable.noAplica, fase });
         }
       }
     }
@@ -50,25 +51,31 @@ export function hitosDelProyecto(data, proyecto, { filtro = () => true, ocultarH
       // Una micro con entregables se lee como sus entregas, todas.
       const deMicro = entregables.filter((e) => e.microId === mi.id);
       const fin = rangoMicro(mi).fin;
-      if (!deMicro.length) hitos.push({ ...base, tipo: 'micro', fecha: mi.fecha, kind: 'micro', id: mi.id, nombre: mi.nombre, de: m.nombre, responsableId: mi.responsableId, estado: mi.estado, fase });
+      if (!deMicro.length) hitos.push({ ...base, tipo: 'micro', fecha: mi.fecha, fin, espera: mi.espera, kind: 'micro', id: mi.id, nombre: mi.nombre, de: m.nombre, responsableId: mi.responsableId, estado: mi.estado, fase });
       for (const entregable of deMicro) {
-        hitos.push({ ...base, tipo: 'entrega', fecha: entregable.fecha ?? fin, kind: 'entregable', id: entregable.id, nombre: entregable.nombre, de: m.nombre, responsableId: mi.responsableId, estado: entregable.estado, fase });
+        hitos.push({ ...base, tipo: 'entrega', fecha: entregable.fecha ?? fin, kind: 'entregable', id: entregable.id, nombre: entregable.nombre, de: m.nombre, responsableId: mi.responsableId, estado: entregable.estado, noAplica: entregable.noAplica, fase });
       }
     }
   }
   // Micros sin macro y entregables sueltos con fecha.
   for (const mi of micros.filter((x) => !macros.some((m) => m.id === x.macroId))) {
     if (fuera(mi)) continue;
-    hitos.push({ ...base, tipo: 'micro', fecha: mi.fecha, kind: 'micro', id: mi.id, nombre: mi.nombre, responsableId: mi.responsableId, estado: mi.estado, fase: -1 });
+    hitos.push({ ...base, tipo: 'micro', fecha: mi.fecha, fin: rangoMicro(mi).fin, espera: mi.espera, kind: 'micro', id: mi.id, nombre: mi.nombre, responsableId: mi.responsableId, estado: mi.estado, fase: -1 });
   }
   for (const e of entregables.filter((x) => !x.macroId && !x.microId && fechaDeEntrega(x))) {
     if (ocultarHechas && ['entregado', 'aprobado'].includes(e.estado)) continue;
     // Los filtros (responsable, fuera de fecha) valen también para lo suelto.
     if (!filtro({ ...e, fecha: e.fecha, dias: 1, fin: e.fecha })) continue;
-    hitos.push({ ...base, tipo: 'entrega', fecha: e.fecha, kind: 'entregable', id: e.id, nombre: e.nombre, responsableId: e.responsableId, estado: e.estado, fase: -1 });
+    hitos.push({ ...base, tipo: 'entrega', fecha: e.fecha, kind: 'entregable', id: e.id, nombre: e.nombre, responsableId: e.responsableId, estado: e.estado, noAplica: e.noAplica, fase: -1 });
   }
   return hitos;
 }
+
+// Un renglón está vencido cuando pasó su último día y sigue abierto. Que algo
+// empezara antes de hoy no lo vence: para eso está su fin.
+export const hitoVencido = (hito, hoy) => hito.tipo !== 'empieza'
+  && !['entregado', 'aprobado'].includes(hito.estado) && !hito.noAplica
+  && estaVencida(hito, hito.fin ?? hito.fecha, hoy);
 
 // Las semanas, de lunes a domingo, con sus hitos en orden y las fases que
 // corren en cada una. `desde` recorta lo anterior (por defecto, nada).
