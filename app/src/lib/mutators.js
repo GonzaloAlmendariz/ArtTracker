@@ -1934,7 +1934,7 @@ export const moverCadenaAContinuacion = ({ proyectoId, clave, hoy = hoyISO() }) 
   let siguiente = d;
   for (const paso of riesgo.porMover) {
     if (paso.oficial) continue;
-    if (paso.kind === 'micro') siguiente = updMicro(paso.id, { fecha: paso.inicio })(siguiente);
+    if (paso.kind === 'micro') siguiente = updMicro(paso.id, paso.mover)(siguiente);
     else if (!macroTieneMicros(siguiente, paso.id)) siguiente = updMacro(paso.id, { inicio: paso.inicio, fin: paso.fin })(siguiente);
   }
   return siguiente;

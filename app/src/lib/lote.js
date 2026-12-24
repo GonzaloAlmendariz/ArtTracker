@@ -20,7 +20,7 @@ function piezas(data, items) {
 }
 
 const inicioDe = ({ kind, actividad }) => (kind === 'macro' ? actividad.inicio : actividad.fecha);
-export const primeraDelLote = (data, items) => piezas(data, items).map(inicioDe).filter(Boolean).sort()[0] ?? null;
+export const primeraDelLote = (data, items) => piezas(data, items).filter((p) => p.actividad.estado !== 'hecha').map(inicioDe).filter(Boolean).sort()[0] ?? null;
 
 // `n` días hábiles después (o antes, si es negativo).
 function correr(fecha, n, feriados) {
@@ -60,9 +60,17 @@ export function planDeLote(data, items, cambio) {
       if (motivo) omitidas.push({ nombre: actividad.nombre, motivo });
       else cambios.push({ kind, id: actividad.id, realizacion: { ejecutor: 'pulso', responsableIds: responsablesDeActividad(actividad), confirmadoEn: cambio.ahora } });
     } else if (cambio.tipo === 'mover' && salto) {
-      if (kind === 'macro') {
-        cambios.push({ kind, id: actividad.id, patch: { inicio: correr(actividad.inicio, salto, feriados), fin: correr(actividad.fin, salto, feriados) } });
-        for (const mi of (data.micros ?? []).filter((x) => x.macroId === actividad.id && !seleccionadas.has(`micro:${x.id}`))) {
+      // Lo hecho ya pasó: conserva su día.
+      if (actividad.estado === 'hecha') {
+        omitidas.push({ nombre: actividad.nombre, motivo: 'ya está hecha' });
+      } else if (kind === 'macro') {
+        const micros = (data.micros ?? []).filter((x) => x.macroId === actividad.id);
+        const primeraHecha = micros.filter((x) => x.estado === 'hecha').map((x) => x.fecha).filter(Boolean).sort()[0];
+        // Con una micro ya hecha, la macro empezó: solo se corre su final.
+        const inicio = correr(actividad.inicio, salto, feriados);
+        const fin = correr(actividad.fin, salto, feriados);
+        cambios.push({ kind, id: actividad.id, patch: { inicio: primeraHecha && primeraHecha < inicio ? actividad.inicio : inicio, fin } });
+        for (const mi of micros.filter((x) => x.estado !== 'hecha' && !seleccionadas.has(`micro:${x.id}`))) {
           cambios.push({ kind: 'micro', id: mi.id, patch: { fecha: correr(mi.fecha, salto, feriados) }, arrastrada: true });
         }
       } else {
@@ -81,7 +89,8 @@ export function movidasDelLote(data, items, cambio) {
   const lista = planDeLote(data, items, cambio).cambios.filter((c) => c.patch && (c.patch.fecha || c.patch.inicio)).map(({ kind, id, patch }) => {
     const actividad = data[kind === 'macro' ? 'macros' : 'micros'].find((x) => x.id === id);
     const proyecto = data.proyectos.find((p) => p.id === actividad.proyectoId);
-    return { kind, id, nombre: actividad.nombre, de: inicioDe({ kind, actividad }), a: patch.fecha ?? patch.inicio, oficial: pideMotivoCambio(proyecto, actividad, kind) };
+    const soloFin = patch.inicio === actividad.inicio && Boolean(patch.fin);
+    return { kind, id, nombre: actividad.nombre, de: soloFin ? actividad.fin : inicioDe({ kind, actividad }), a: soloFin ? patch.fin : patch.fecha ?? patch.inicio, oficial: pideMotivoCambio(proyecto, actividad, kind) };
   }).sort((x, y) => String(x.de).localeCompare(String(y.de)));
   return { lista, oficial: lista.some((x) => x.oficial) };
 }

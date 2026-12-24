@@ -77,3 +77,13 @@ test('mover en lote enseña lo que se mueve y guarda el motivo en cada una', () 
   const siguiente = aplicarLote([{ kind: 'macro', id: 'm1' }], { ...cambio, motivo: 'Falta la autorización' })(d);
   for (const x of [siguiente.macros[0], ...siguiente.micros]) assert.strictEqual(x.historial.at(-1).motivo, 'Falta la autorización', x.nombre);
 });
+
+test('mover en lote deja lo hecho en su día', () => {
+  const d = base();
+  d.micros[0] = { ...d.micros[0], estado: 'hecha' };
+  const cambio = { tipo: 'mover', fecha: '2026-07-08' }; // la macro empezaba el 1: cinco días hábiles
+  const siguiente = aplicarLote([{ kind: 'macro', id: 'm1' }], cambio)(d);
+  assert.deepStrictEqual(siguiente.micros.map((mi) => mi.fecha), ['2026-07-02', '2026-07-13']);
+  assert.deepStrictEqual([siguiente.macros[0].inicio, siguiente.macros[0].fin], ['2026-07-01', '2026-07-17']);
+  assert.match(resumenLote(d, [{ kind: 'micro', id: 'a' }, { kind: 'micro', id: 'b' }], cambio).texto, /sin cambio: "Piloto" \(ya está hecha\)/);
+});
