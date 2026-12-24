@@ -1537,38 +1537,6 @@ const definiciones = [
     resumen: (a) => `Eliminar la nota ${a.entradaId}`,
   },
   {
-    nombre: 'periodo.marcar',
-    grupo: 'agenda',
-    titulo: 'Marcar un periodo o una fecha',
-    descripcion: 'Marca un periodo (por ejemplo, "Baja carga" del 21 de diciembre al 10 de enero) o una fecha para tener presente (inicio sin fin). Se ve sombreado en el Calendario, el Cronograma y la Vista de árbol; no cambia días laborables ni plazos. Con id, cambia uno existente.',
-    esquema: objeto({
-      id: ID,
-      nombre: TEXTO(80),
-      inicio: DIA,
-      fin: DIA,
-      nota: { type: 'string', maxLength: 300 },
-    }, ['nombre', 'inicio']),
-    construir: (a, d) => {
-      if (a.id && !(d.periodos ?? []).some((p) => p.id === a.id)) falla(`No existe el periodo ${a.id}`, 'no_encontrado');
-      if (a.fin && a.fin < a.inicio) falla('El fin debe ser igual o posterior al inicio');
-      return mut.marcarPeriodo({ id: a.id ?? null, nombre: a.nombre, inicio: a.inicio, fin: a.fin ?? a.inicio, nota: a.nota ?? '' });
-    },
-    resumen: (a) => `Marcar "${a.nombre}" ${a.fin && a.fin !== a.inicio ? `del ${a.inicio} al ${a.fin}` : `el ${a.inicio}`}`,
-  },
-  {
-    nombre: 'periodo.quitar',
-    grupo: 'agenda',
-    titulo: 'Quitar un periodo marcado',
-    descripcion: 'Quita un periodo o una fecha marcada. Solo desde la interfaz.',
-    publica: false,
-    esquema: objeto({ id: ID }, ['id']),
-    construir: (a, d) => {
-      if (!(d.periodos ?? []).some((p) => p.id === a.id)) falla(`No existe el periodo ${a.id}`, 'no_encontrado');
-      return mut.quitarPeriodo(a.id);
-    },
-    resumen: (a, d) => `Quitar "${nombreDe((d.periodos ?? []).find((p) => p.id === a.id))}"`,
-  },
-  {
     nombre: 'evento.eliminar',
     grupo: 'agenda',
     titulo: 'Eliminar un evento',

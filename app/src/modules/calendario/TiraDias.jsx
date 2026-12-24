@@ -19,7 +19,7 @@ const nombreDeMes = (iso) => {
 };
 
 // `fija`: el mes siempre abierto (panel de Día y Agenda en la computadora).
-export default function TiraDias({ fija = false, ancla, conteoDe, feriadoDe, conPeriodo, onElegir, onHoy }) {
+export default function TiraDias({ fija = false, ancla, conteoDe, feriadoDe, onElegir, onHoy }) {
   const hoy = hoyISO();
   const [desplegada, setAbierta] = useState(false);
   const abierta = fija || desplegada;
@@ -70,7 +70,7 @@ export default function TiraDias({ fija = false, ancla, conteoDe, feriadoDe, con
                 const elegido = fecha === ancla;
                 return (
                   <button key={fecha} type="button" aria-pressed={elegido}
-                    className={['cal-tira-dia', fecha === hoy && 'is-today', elegido && 'is-chosen', feriado && 'is-holiday', conPeriodo(fecha) && 'has-periodo', abierta && primeroDeMes(fecha) !== mes && 'is-outside'].filter(Boolean).join(' ')}
+                    className={['cal-tira-dia', fecha === hoy && 'is-today', elegido && 'is-chosen', feriado && 'is-holiday', abierta && primeroDeMes(fecha) !== mes && 'is-outside'].filter(Boolean).join(' ')}
                     aria-label={`${dia} ${fmtLargo(fecha)}${fecha === hoy ? ', hoy' : ''}${feriado ? ', feriado' : ''}, ${n ? `${n} ${n === 1 ? 'evento' : 'eventos'}` : 'sin eventos'}`}
                     onClick={() => elegir(fecha)}>
                     <strong className="tnum" aria-hidden="true">{parseISO(fecha).getDate()}</strong>
