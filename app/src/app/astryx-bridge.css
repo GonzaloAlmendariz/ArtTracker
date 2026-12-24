@@ -49,6 +49,8 @@
   background: var(--surface);
 }
 
+/* Un ejemplo que no cabe en el campo termina en puntos suspensivos. */
+input:placeholder-shown { text-overflow: ellipsis; }
 /* Una opción larga baja de renglón: en una sola línea se salía de la lista y la
    marca de elegida quedaba encima del texto (24 dic). */
 [role="listbox"] [role="option"] :is(span, .astryx-selector-option) { min-width: 0; max-width: 100%; }

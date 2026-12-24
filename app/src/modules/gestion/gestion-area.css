@@ -297,7 +297,8 @@
 }
 .estatus-participantes > div {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--column-label), 1fr));
+  /* Con menos ancho, el nombre se partía en sílabas junto a su casilla y su avatar (24 dic). */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(26 * var(--space-2))), 1fr));
   gap: var(--space-1);
 }
 .estatus-participantes label {
@@ -516,7 +517,10 @@
   gap: var(--space-3);
 }
 .agendar-vinculo { align-items: start; }
-@media (max-width: 767px) { .agendar-vinculo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .agendar-meta, .agendar-vinculo { grid-template-columns: minmax(0, 1fr); }
+  .estatus-participantes > div { grid-template-columns: minmax(0, 1fr); }
+}
 .agendar-meta .input { width: 100%; min-width: 0; }
 /* La agenda es el centro del formulario: va en su propia bandeja, con los
    puntos numerados como quedarán en la nota. */
@@ -561,6 +565,12 @@
 .agendar-punto-acciones { display: inline-flex; gap: var(--space-1); }
 .particular-btn.is-icono { justify-content: center; width: var(--h-control-standard); padding: 0; }
 .particular-btn.is-icono svg { width: var(--icon-standard); height: var(--icon-standard); }
+/* Teléfono: el punto a todo el ancho y sus botones debajo; al lado, solo
+   cabían quince letras (24 dic). */
+@media (max-width: 767px) {
+  .agendar-agenda li { grid-template-columns: auto minmax(0, 1fr); }
+  .agendar-agenda .agendar-punto-acciones { grid-column: 2; justify-self: end; }
+}
 .agendar-agregar { justify-self: start; }
 .agendar-opcional { color: var(--text-soft); font-weight: 500; }
 

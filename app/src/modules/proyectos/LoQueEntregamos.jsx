@@ -255,25 +255,25 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
             return (
               <tr key={e.id}>
                 <td><strong>{e.nombre}</strong>{e.referencia && <small>{e.referencia}</small>}</td>
-                <td>{lectura ? (paraQuienDe(e) === 'interno' ? 'Interno' : 'Cliente') : (
+                <td data-rotulo="Para">{lectura ? (paraQuienDe(e) === 'interno' ? 'Interno' : 'Cliente') : (
                   <select aria-label={`Para quién es ${e.nombre}`} value={paraQuienDe(e)} onChange={(ev) => editar(e, { paraQuien: ev.target.value })}>
                     {PARA_QUIEN.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                   </select>
                 )}</td>
-                <td>{lectura ? (nombreTipoEntregable(data, e.tipo) || 'Sin tipo') : (
+                <td data-rotulo="Tipo">{lectura ? (nombreTipoEntregable(data, e.tipo) || 'Sin tipo') : (
                   <select aria-label={`Tipo de ${e.nombre}`} value={e.tipo ?? ''} onChange={(ev) => editar(e, { tipo: ev.target.value || null })}>
                     <option value="">Sin tipo</option>
                     {espacio.tiposEntregable.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
                     {e.tipo && !espacio.tiposEntregable.some((t) => t.id === e.tipo) && <option value={e.tipo}>{e.tipo}</option>}
                   </select>
                 )}</td>
-                <td className="tnum lo-que-entregamos-fecha">{enActividad || lectura || (!e.porDefinir && pideMotivoFechaEntregable(data, proyecto, e))
+                <td data-rotulo="Fecha" className="tnum lo-que-entregamos-fecha">{enActividad || lectura || (!e.porDefinir && pideMotivoFechaEntregable(data, proyecto, e))
                   ? (e.porDefinir ? 'Por definir' : fmtCorto(e.fecha))
                   : <SelectorFecha etiqueta={`Fecha de ${e.nombre}`} valor={e.porDefinir ? null : e.fecha} permiteVaciar
                     detalle={e.porDefinir ? 'Por definir' : null}
                     onCambio={(fecha) => editar(e, { fecha: fecha ?? null })} />}
                 </td>
-                <td>{actividad ? <span className="lo-que-entregamos-actividad">{actividad.nombre}</span> : (
+                <td data-rotulo="Actividad">{actividad ? <span className="lo-que-entregamos-actividad">{actividad.nombre}</span> : (
                   <span className="lo-que-entregamos-sin">
                     <span>Sin actividad que lo produzca</span>
                     {!lectura && (
