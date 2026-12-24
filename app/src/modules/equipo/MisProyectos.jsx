@@ -5,14 +5,15 @@ import { misProyectos } from '../../lib/que-te-toca.js';
 import { Cifras, PageHeader } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
-import { IconEntregable, IconEnCurso, IconEstadoPorVencer } from '../../lib/icons.js';
+import { IconEntregable } from '../../lib/icons.js';
+import FilaMiDia, { useAccionesDeFila } from '../../components/FilaMiDia.jsx';
 import TareaDelEquipo from '../../components/TareaDelEquipo.jsx';
 import { usePersonaDelEquipo } from '../../lib/use-persona-sesion.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 import './mis-proyectos.css';
 
-const conMayuscula = (texto) => String(texto ?? '').replace(/^./, (c) => c.toUpperCase());
+const TOPE = 4;
 const rutaFicha = (id) => `/proyectos/${encodeURIComponent(id)}/ficha`;
 
 // Mis proyectos (vistas por rol, 16 dic, E2): en la vista del equipo, los
@@ -25,6 +26,7 @@ export default function MisProyectos({ navegar }) {
   const personaId = usePersonaDelEquipo(data);
   const { mios, otros } = useMemo(() => misProyectos(data, personaId, hoy), [data, personaId, hoy]);
   const [tarea, setTarea] = useState(null);
+  const acciones = useAccionesDeFila(personaId);
   const otrosProductos = otros.reduce((n, g) => n + g.productos.length, 0);
 
   return (
@@ -50,29 +52,16 @@ export default function MisProyectos({ navegar }) {
                         {[ETAPA_ESTUDIO_LABEL[g.etapa], g.fechaFinal && `cierra el ${fmtCorto(g.fechaFinal)}${dias >= 0 ? `, en ${dias} ${dias === 1 ? 'día' : 'días'}` : ''}`].filter(Boolean).join(', ')}
                       </span>
                     </button>
-                    <ul className="mis-proyectos-suyo">
-                      {g.producto && (
-                        <li>
-                          <button type="button" className="hoy-fila" onClick={() => navegar?.(g.producto.ruta)}>
-                            <IconEntregable className="hoy-fila-icono" aria-hidden="true" />
-                            <span className="hoy-fila-texto"><span className="micro-label">Tu próximo producto</span><strong>{g.producto.nombre}</strong></span>
-                            <MarcaEstado tono={g.producto.tono} className="hoy-fila-plazo">{g.producto.texto}</MarcaEstado>
-                          </button>
-                        </li>
-                      )}
-                      {g.actividad && (
-                        <li>
-                          <button type="button" className="hoy-fila" onClick={() => setTarea(g.actividad.clave)}>
-                            {g.actividad.atraso
-                              ? <IconEstadoPorVencer className="hoy-fila-icono" aria-hidden="true" />
-                              : <IconEnCurso className="hoy-fila-icono" aria-hidden="true" />}
-                            <span className="hoy-fila-texto"><span className="micro-label">Tu próxima actividad</span><strong>{g.actividad.nombre}</strong></span>
-                            <MarcaEstado tono={g.actividad.atraso ? 'por-vencer' : 'pendiente'} className="hoy-fila-plazo">{conMayuscula(g.actividad.texto)}</MarcaEstado>
-                          </button>
-                        </li>
-                      )}
-                      {!g.producto && !g.actividad && <li className="hoy-vacio">Nada tuyo pendiente aquí.</li>}
-                    </ul>
+                    {g.tareas.length > 0
+                      ? (
+                        <ul className="filas-mi-dia">
+                          {g.tareas.slice(0, TOPE).map((x) => (
+                            <FilaMiDia key={x.clave} data={data} hoy={hoy} item={x} proyecto={g.proyecto} conProyecto={false} navegar={navegar} onTarea={setTarea} entregar acciones={acciones} />
+                          ))}
+                        </ul>
+                      )
+                      : <p className="hoy-vacio">Nada pendiente en este proyecto</p>}
+                    {g.tareas.length > TOPE && <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => navegar?.('/equipo/tu-espacio')}>Ver las {g.tareas.length} en Mi día</button>}
                   </li>
                 );
               })}

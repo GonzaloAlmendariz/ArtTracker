@@ -81,8 +81,21 @@ export function tableroFunciones(data) {
   };
 }
 
-// A quién se le puede dar una función: primero quien ya trabaja en el proyecto.
-export function candidatosDeFuncion(data, proyectoId, ocupados = []) {
+// En cuántos otros proyectos en marcha tiene alguien esa función: Map(id → n).
+export function vecesConFuncion(data, proyectoId, funcion) {
+  const veces = new Map();
+  for (const p of proyectosConCliente(proyectosOperativos(data.proyectos ?? []))) {
+    if (p.id === proyectoId) continue;
+    const suyos = asignacionesDe(data, p.id).filter((x) => x.responsabilidad === funcion && x.responsableId).map((x) => x.responsableId);
+    for (const id of new Set(suyos)) veces.set(id, (veces.get(id) ?? 0) + 1);
+  }
+  return veces;
+}
+
+// A quién se le puede dar una función: primero quien ya la tiene en otros
+// proyectos, y luego quien ya trabaja en este.
+export function candidatosDeFuncion(data, proyectoId, ocupados = [], funcion = null) {
+  const veces = funcion ? vecesConFuncion(data, proyectoId, funcion) : new Map();
   const fuera = new Set(ocupados);
   const cerca = new Set([
     ...asignacionesDe(data, proyectoId).map((x) => x.responsableId),
@@ -90,7 +103,7 @@ export function candidatosDeFuncion(data, proyectoId, ocupados = []) {
       .filter((a) => a.proyectoId === proyectoId && a.estado !== 'hecha').map((a) => a.responsableId),
   ]);
   return responsablesActivos(data).filter((p) => !fuera.has(p.id))
-    .sort((a, b) => cerca.has(b.id) - cerca.has(a.id) || a.nombre.localeCompare(b.nombre));
+    .sort((a, b) => veces.has(b.id) - veces.has(a.id) || cerca.has(b.id) - cerca.has(a.id) || (veces.get(b.id) ?? 0) - (veces.get(a.id) ?? 0) || a.nombre.localeCompare(b.nombre));
 }
 
 // Guarda solo lo que se cambió, sobre lo que haya en ese momento: si alguien

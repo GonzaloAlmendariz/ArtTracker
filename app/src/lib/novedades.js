@@ -22,10 +22,11 @@ import { entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeE
 import { pedidosDePlazo } from './pedidos-de-plazo.js';
 import { cicloDe, correccionEnviada } from './revision.js';
 import { rutaActividad, rutaProducto } from './que-te-toca.js';
+import { listasParaEmpezar } from './cadena-del-equipo.js';
 
 export const PARA_COORDINACION = 'coordinacion';
 export const TIPOS_NOVEDAD = Object.freeze([
-  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo', 'terminada', 'reunion',
+  'asignado', 'observaciones', 'visto_bueno', 'para_revisar', 'plazo', 'comentario', 'propuesta', 'drive', 'mencion', 'pregunta', 'recordatorio', 'correo', 'terminada', 'empezar', 'reunion',
 ]);
 export const MAX_TEXTO_NOVEDAD = 240;
 export const MAX_DETALLE_NOVEDAD = 280;
@@ -244,6 +245,15 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
     }
   }
 
+  // Se cerró lo que iba antes: quien sigue ya puede empezar.
+  for (const s of listasParaEmpezar(antes, despues)) {
+    sumarA(s.quienes, {
+      tipo: 'empezar', texto: `Ya puedes empezar "${recortar(s.nombre, 120)}"`, detalle: `Se cerró "${recortar(s.tras, 120)}"`,
+      proyectoId: s.proyectoId, proyecto: nombresProyecto.get(s.proyectoId),
+      ruta: rutaActividad(s.proyectoId, ...s.clave.split(':')), objetivo: { tipo: s.clave.split(':')[0], id: s.clave.slice(s.clave.indexOf(':') + 1) },
+    });
+  }
+
   // Un pedido de más plazo que no se aceptó: se le dice a quien lo hizo. El
   // aceptado ya le llega como cambio de fecha.
   const pedidosAntes = new Map(pedidosDePlazo(antes).map((p) => [p.pedidoId, p]));
@@ -316,6 +326,8 @@ export function novedadesQueSeRetiran(antes, despues) {
       if (act && !act.avisoListo && act.estado !== 'hecha' && act.devuelta?.en === a.devuelta?.en) fuera.push({ tipo: 'terminada', objetivo: { tipo: kind, id: a.id } });
     }
   }
+  // Se reabrió lo que iba antes: quien sigue todavía no puede empezar.
+  for (const s of listasParaEmpezar(despues, antes)) fuera.push({ tipo: 'empezar', para: s.quienes, objetivo: { tipo: s.clave.split(':')[0], id: s.clave.slice(s.clave.indexOf(':') + 1) } });
   const previas = porId(antes?.propuestas);
   for (const p of lista(despues?.propuestas)) {
     if (p?.retirada && previas.get(p.id) && !previas.get(p.id).retirada) fuera.push({ tipo: 'propuesta', objetivo: { tipo: 'propuesta', id: p.id } });

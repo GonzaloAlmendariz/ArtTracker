@@ -1,12 +1,11 @@
 // La ficha de una persona (?persona=ID en Equipo › Personas): quién es, cómo
 // viene su semana, en qué está y cuándo, lo que le toca y su horario. Arriba,
 // las caras del equipo para pasar de una a otra.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useIrA } from '../../app/ir-a.jsx';
-import { RitmoSemanal } from '../../components/graficos-trabajo.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
-import { Capsula, Destacado, Hueco } from '../../components/Piezas.jsx';
+import { CambioDeDias, Capsula, Destacado, Hueco } from '../../components/Piezas.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { horasHabituales } from '../../lib/availability.js';
 import { cuandoCorto } from '../../lib/chat-panel.js';
@@ -14,14 +13,20 @@ import { colorPintado } from '../../lib/colorProyecto.js';
 import { compromisosPorResponsable } from '../../lib/compromisos.js';
 import { addDays, contar, fmtCorto, hoyISO, lunesDe, RESPONSABILIDAD_LABEL } from '../../lib/domain.js';
 import { proximaEntregaDe, funcionesDePersona, semanasDePersona } from '../../lib/equipo-semanas.js';
-import { ritmoSemanal } from '../../lib/graficos-trabajo.js';
-import { IconAgregar, IconCopiar, IconEquipo } from '../../lib/icons.js';
+import { cambiosDeFecha, hechoDesdeElLunes } from '../../lib/ficha-persona.js';
+import { IconActividades, IconAgregar, IconCopiar, IconEntregable, IconEquipo } from '../../lib/icons.js';
 import { directos, jefeDirecto } from '../../lib/jerarquia.js';
 import { jornadaDe, textoJornada } from '../../lib/jornada.js';
-import { miDia, rutaPersona, rutaProducto } from '../../lib/que-te-toca.js';
+import { miDia, rutaActividad, rutaPersona, rutaProducto } from '../../lib/que-te-toca.js';
+import { CURVA_REACOMODO, movimientoReducido } from '../../lib/reacomodo.js';
+import CambiosDeFecha from './CambiosDeFecha.jsx';
 import ListaMiDia from './ListaMiDia.jsx';
 import { cargoDe, fmtDias, MarcaTu, MedidorDias } from './piezas-equipo.jsx';
+import QuienLaToma, { SobraBoton } from './QuienLaToma.jsx';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import SemanasPersona, { feriadosDeSemanas, Rombo, SEMANAS } from './SemanasPersona.jsx';
+import TrabajoLibre from './TrabajoLibre.jsx';
+import { alInicio, llegarCara, recordarCaras } from './viaje-ficha.js';
 import './ficha-persona.css';
 
 function Caras({ activos, persona, elegir }) {
@@ -32,8 +37,21 @@ function Caras({ activos, persona, elegir }) {
     const actual = tira?.querySelector('[aria-current="page"]');
     if (actual) tira.scrollLeft = actual.offsetLeft - (tira.clientWidth - actual.offsetWidth) / 2;
   }, [persona.id]);
+  // La marca se desliza hasta la elegida; la primera vez aparece en su sitio.
+  const [marca, setMarca] = useState(null);
+  useLayoutEffect(() => {
+    const actual = ref.current?.querySelector('[aria-current="page"]');
+    if (!actual) return undefined;
+    const medir = () => setMarca({ left: actual.offsetLeft, width: actual.offsetWidth });
+    medir();
+    const observa = new ResizeObserver(medir);
+    observa.observe(actual);
+    observa.observe(ref.current);
+    return () => observa.disconnect();
+  }, [persona.id]);
   return (
     <nav className="fic-caras" ref={ref} aria-label="Personas del equipo">
+      {marca && <i className="fic-marca" style={marca} aria-hidden="true" />}
       <button type="button" className="fic-cara fic-todos" onClick={() => elegir(null)}>
         <span className="fic-cara-todos"><IconEquipo aria-hidden="true" /></span><span>Todos</span>
       </button>
@@ -50,7 +68,56 @@ const Bloque = ({ titulo, children, className = '' }) => (
   <section className={`panel fic-bloque ${className}`.trim()} aria-label={titulo}><h2>{titulo}</h2>{children}</section>
 );
 
-export default function FichaPersona({ data, persona, activos, carga, perfil, elegir, onEditar }) {
+// Las barras del mismo proyecto se estiran desde donde las tenía la persona anterior.
+const barrasDe = (raiz) => new Map([...raiz.querySelectorAll('.sem[data-grande] .sem-renglon[data-proyecto]')]
+  .map((r) => [r.dataset.proyecto, [...r.querySelectorAll('.sem-barra')].map((b) => ({ left: b.style.left, width: b.style.width }))]));
+function estirarBarras(raiz, antes) {
+  for (const [proyecto, previas] of antes) {
+    const fila = raiz.querySelector(`.sem[data-grande] .sem-renglon[data-proyecto="${CSS.escape(proyecto)}"]`);
+    fila?.querySelectorAll('.sem-barra').forEach((barra, i) => {
+      if (!previas[i]) return;
+      barra.style.animation = 'none';
+      barra.animate([previas[i], { left: barra.style.left, width: barra.style.width }], { duration: 360, easing: CURVA_REACOMODO });
+    });
+  }
+}
+
+// Con las flechas del teclado, o deslizando sobre su cabecera, se pasa a la
+// persona de al lado.
+function usePasarDePersona(activos, persona, elegir) {
+  const vecina = (paso) => activos[activos.findIndex((p) => p.id === persona.id) + paso]?.id;
+  const ultima = useRef(null);
+  ultima.current = (paso) => { const id = vecina(paso); if (id) elegir(id); };
+  useEffect(() => {
+    const tecla = (e) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable], [role="radio"], [role="tab"], [role="menu"], dialog') || [...document.querySelectorAll('dialog[open], [role="menu"]')].some((x) => x.checkVisibility())) return;
+      e.preventDefault();
+      ultima.current(e.key === 'ArrowRight' ? 1 : -1);
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
+  const toque = useRef(null);
+  return {
+    onTouchStart: (e) => { toque.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; },
+    onTouchEnd: (e) => {
+      if (!toque.current) return;
+      const x = e.changedTouches[0].clientX - toque.current.x;
+      const y = e.changedTouches[0].clientY - toque.current.y;
+      toque.current = null;
+      if (Math.abs(x) > 56 && Math.abs(x) > 2 * Math.abs(y)) ultima.current(x < 0 ? 1 : -1);
+    },
+  };
+}
+
+export default function FichaPersona({ data, persona, activos, carga, perfil, elegir, onEditar, mutate = null, acciones = null }) {
+  // La pregunta de quién toma una actividad es de esta persona: al pasar a otra, se cierra.
+  const [tomaDe, setTomaDe] = useState(null);
+  const [previa, setPrevia] = useState(null);
+  const preguntando = tomaDe === persona.id;
+  const montada = useMontadoAlSalir(preguntando, 200);
+  const cerrarToma = () => setTomaDe(null);
   const hoy = hoyISO();
   const irA = useIrA();
   const toast = useToast();
@@ -60,7 +127,8 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
   const dia = useMemo(() => miDia(data, persona.id, hoy), [data, persona.id, hoy]);
   const entrega = useMemo(() => proximaEntregaDe(data, persona.id, hoy), [data, persona.id, hoy]);
   const funciones = useMemo(() => funcionesDePersona(data, persona.id), [data, persona.id]);
-  const ritmo = useMemo(() => ritmoSemanal(data, persona.id, hoy), [data, persona.id, hoy]);
+  const movidas = useMemo(() => cambiosDeFecha(data, persona.id, hoy), [data, persona.id, hoy]);
+  const hecho = useMemo(() => hechoDesdeElLunes(data, persona.id, hoy), [data, persona.id, hoy]);
   // Lo que quedó a su nombre en las notas.
   const pendientes = useMemo(() => compromisosPorResponsable(data).get(persona.id) ?? [], [data, persona.id]);
   const porId = new Map(activos.map((p) => [p.id, p]));
@@ -73,6 +141,30 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
   const excepciones = (data.disponibilidades ?? [])
     .filter((d) => d.responsableId === persona.id && d.semana >= lunes && d.horasDisponibles !== horas)
     .sort((a, b) => a.semana.localeCompare(b.semana));
+  const deslizar = usePasarDePersona(activos, persona, elegir);
+
+  // De qué lado entra: el de la persona a la que se pasa. Al llegar desde una
+  // tarjeta, la cara viaja y lo demás sube detrás.
+  const raiz = useRef(null);
+  const orden = activos.findIndex((p) => p.id === persona.id);
+  const [paso, setPaso] = useState({ id: persona.id, orden, hacia: '' });
+  if (paso.id !== persona.id) setPaso({ id: persona.id, orden, hacia: orden > paso.orden ? 'derecha' : 'izquierda' });
+  const barras = useRef(null);
+  const primera = useRef(true);
+  useLayoutEffect(() => {
+    const el = raiz.current;
+    if (barras.current && !movimientoReducido()) estirarBarras(el, barras.current);
+    else if (primera.current) {
+      alInicio(el);
+      if (llegarCara(persona.id, el.querySelector('.fic-quien > .avatar'))) setPaso((p) => ({ ...p, hacia: 'viaje' }));
+    }
+    primera.current = false;
+    return () => { barras.current = barrasDe(el); };
+  }, [persona.id]);
+  useLayoutEffect(() => {
+    const el = raiz.current;
+    return () => recordarCaras([[el.dataset.persona, el.querySelector('.fic-quien > .avatar')]]);
+  }, []);
   const copiarCorreo = async () => {
     try {
       await navigator.clipboard.writeText(persona.correo);
@@ -83,10 +175,11 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
   };
 
   return (
-    <div className="fic">
+    <div className="fic" ref={raiz} data-persona={persona.id}>
       <Caras activos={activos} persona={persona} elegir={elegir} />
-      <div className="fic-cuerpo" key={persona.id}>
-        <section className="panel fic-hero" aria-label={persona.nombre}>
+      <div className="fic-cuerpo"><div className="fic-hoja" key={persona.id} data-hacia={paso.hacia}>
+        <section className="panel fic-hero" aria-label={persona.nombre} {...deslizar}>
+          {acciones && <div className="fic-acciones">{acciones}</div>}
           <div className="fic-quien">
             <Avatar resp={persona} title="" />
             <div>
@@ -101,7 +194,7 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
             </div>
           </div>
           <div className="fic-cifras">
-            {carga && <div className="fic-cifra"><span>Esta semana</span><MedidorDias {...carga} /></div>}
+            {carga && <div className="fic-cifra"><span>Esta semana</span><MedidorDias {...carga} sobraBoton={mutate && ((texto) => <SobraBoton abierto={preguntando} onClick={() => setTomaDe(preguntando ? null : persona.id)}>{texto}</SobraBoton>)} /></div>}
             {entrega && (
               <button type="button" className="fic-cifra fic-cifra-entrega" onClick={() => ir(rutaProducto(entrega.proyecto.id, entrega.id))}>
                 <Destacado etiqueta={<><Rombo proyecto={entrega.proyecto} />Próxima entrega</>} valor={cuandoCorto(entrega.fecha, hoy)} />
@@ -113,13 +206,32 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
 
         <div className="fic-columnas">
           <div className="fic-principal">
-            {(linea.filas.length > 0 || linea.despues > 0 || linea.ausencias.length > 0) && <Bloque titulo="Próximas semanas"><SemanasPersona linea={linea} sombras={sombras} hoy={hoy} navegar={ir} /></Bloque>}
+            {(linea.filas.length > 0 || linea.despues > 0 || linea.ausencias.length > 0) && <Bloque titulo="Próximas semanas"><SemanasPersona linea={linea} sombras={sombras} hoy={hoy} navegar={ir} previa={previa} /><CambiosDeFecha cambios={movidas} navegar={ir} /></Bloque>}
+            {mutate && <TrabajoLibre data={data} persona={persona} hoy={hoy} libre={linea.filas.length === 0} mutate={mutate} />}
             {dia.total + dia.avisadas.length === 0 ? <Bloque titulo="Pendientes"><p className="fic-nada">Nada pendiente</p></Bloque> : <div className="hoy-lectura"><div className="mi-dia">
               <ListaMiDia data={data} dia={dia} hoy={hoy} navegar={ir} titulo={`Pendientes de ${persona.nombre}`} cuanto="Cantidad de pendientes"
                 cabeza={<h2 className="fic-titulo">Pendientes</h2>} />
             </div></div>}
           </div>
           <div className="fic-lado">
+            {montada && <QuienLaToma key={persona.id} data={data} persona={persona} semana={lunes} mutate={mutate} alPrever={setPrevia} onCerrar={cerrarToma} sale={!preguntando} />}
+            {hecho.length > 0 && (
+              <Bloque titulo="Terminado esta semana">
+                <ul className="fic-proyectos">
+                  {hecho.map((x) => {
+                    const Icono = x.tipo === 'version' ? IconEntregable : IconActividades;
+                    return (
+                      <li key={`${x.tipo}:${x.id}`}>
+                        <button type="button" className="fila-tinte" style={{ '--p-color': colorPintado(x.proyecto.color) }} onClick={() => ir(x.tipo === 'version' ? rutaProducto(x.proyecto.id, x.id) : rutaActividad(x.proyecto.id, x.tipo, x.id))}>
+                          <Icono className="fic-hecho" aria-hidden="true" />
+                          <span>{x.nombre}<small>{x.tipo === 'version' ? 'Enviado' : 'Terminado'} el {fmtCorto(x.dia)}, {x.proyecto.nombre}</small></span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Bloque>
+            )}
             {funciones.length > 0 && (
               <Bloque titulo="Funciones">
                 <ul className="fic-proyectos">
@@ -162,10 +274,9 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
                 </dl>
               </Bloque>
             )}
-            {ritmo?.total > 0 && <section className="panel fic-bloque"><RitmoSemanal ritmo={ritmo} quien={persona.nombre} titulo="Terminado por semana" /></section>}
           </div>
         </div>
-      </div>
+      </div></div>
     </div>
   );
 }
