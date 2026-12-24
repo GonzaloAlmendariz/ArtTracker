@@ -334,12 +334,12 @@ export default function Gantt({
   const previaCreador = construyendo ? ctor.vistaPrevia(destinoCreador, ctor.borrador.texto, ctor.borrador.dibujo) : null;
   // Dónde va la fila creadora de micros (si la hay): memorizado para que
   // escribir no recalcule todo el cronograma.
-  const claveMicro = construyendo && destinoCreador?.tipo === 'micro' ? `${destinoCreador.etapaId}:${destinoCreador.macroId}` : '';
-  const creadorMicroDe = useMemo(() => {
-    if (!claveMicro) return null;
-    const [etapaId, macroId] = claveMicro.split(':');
-    return { etapaId, macroId };
-  }, [claveMicro]);
+  // Las otras filas con algo escrito siguen a la vista.
+  const creadoresAbiertos = construyendo ? [destinoCreador, ...Object.values(ctor.guardados).map((f) => f.destino)].filter(Boolean).map(claveDestino).join('|') : '';
+  const creadores = useMemo(() => {
+    const claves = creadoresAbiertos ? creadoresAbiertos.split('|') : [];
+    return { abiertos: new Set(claves), microActiva: claves[0]?.startsWith('micro:') ? claves[0].split(':')[1] : null };
+  }, [creadoresAbiertos]);
 
   const desplazarCronograma = (event) => {
     if (event.target !== event.currentTarget || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -449,7 +449,7 @@ export default function Gantt({
   };
   // Al construir se ve todo: nivel de detalle, filas abiertas y sin filtros.
   const alternarConstruir = () => {
-    if (construyendo) { ctor.salir(); return; }
+    if (construyendo) { ctor.terminar(); return; }
     setNivel('detalle');
     setColapsadas(new Set());
     limpiarFiltros();
@@ -758,7 +758,7 @@ export default function Gantt({
           });
           filasDeMicros(m, `${eIndex + 1}.${mIndex + 1}`);
           // Construir: con Tab, la fila creadora baja a las micros de esta macro.
-          if (creadorMicroDe?.etapaId === e.id && creadorMicroDe.macroId === m.id) {
+          if (creadores.abiertos.has(claveDestino({ tipo: 'micro', etapaId: e.id, macroId: m.id }))) {
             filas.push({ kind: 'creador', id: `creador:micro:${m.id}`, proyectoId: p.id, pColor: pc, destino: { tipo: 'micro', etapaId: e.id, macroId: m.id, contexto: m.nombre } });
           }
           if (nivelFilas === 'detalle') {
@@ -772,7 +772,7 @@ export default function Gantt({
             }
           }
         }
-        if (construyendo && creadorMicroDe?.etapaId !== e.id) {
+        if (construyendo && (creadores.microActiva !== e.id || creadores.abiertos.has(claveDestino({ tipo: 'macro', etapaId: e.id })))) {
           filas.push({ kind: 'creador', id: `creador:macro:${e.id}`, proyectoId: p.id, pColor: pc, destino: { tipo: 'macro', etapaId: e.id, contexto: e.nombre } });
         }
       }
@@ -838,7 +838,7 @@ export default function Gantt({
       }
     }
     return { dias, meses, semanas, filas, col, desdeReal: desde, hastaReal: hasta };
-  }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, esDelFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente, construyendo, creadorMicroDe]);
+  }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, esDelFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente, construyendo, creadores]);
   modeloRef.current = modelo;
   const recorrido = useMemo(() => (nivel !== 'semanas' ? [] : recorridoPorSemanas(data, proyectosVisibles, {
     ocultarHechas,
@@ -2097,7 +2097,14 @@ export default function Gantt({
       {construyendo ? (
         <section className="gantt-construir-guia" id="gantt-construir-ayuda" aria-label="Pasos para armar el cronograma" aria-live="polite">
           {/* Una sola línea según lo que se está haciendo: teclas al escribir, ratón si no. */}
-          {ctor.escribiendo ? (<>
+          {ctor.porCerrar && ctor.sinAgregar.length > 0 ? (
+            <span className="gantt-sin-agregar" role="alert">
+              <b>{ctor.sinAgregar.length} sin agregar</b>
+              <button type="button" className="btn-cta" onClick={ctor.agregarTodas}>{ctor.sinAgregar.length === 1 ? 'Agregar' : `Agregar las ${ctor.sinAgregar.length}`}</button>
+              <button type="button" className="btn-ghost" onClick={ctor.salir}>Descartar</button>
+              <button type="button" className="btn-quiet" onClick={ctor.seguir}>Seguir construyendo</button>
+            </span>
+          ) : ctor.escribiendo ? (<>
             <span><kbd>Enter</kbd> crea</span>
             <span><kbd>Tab</kbd> la vuelve micro</span>
             <span><kbd>↑</kbd><kbd>↓</kbd> eligen la macro o la fase en paralelo</span>
@@ -2191,7 +2198,8 @@ export default function Gantt({
               if (f.kind === 'creador') {
                 const activa = Boolean(destinoCreador) && claveDestino(destinoCreador) === claveDestino(f.destino);
                 return <GanttCreadorFila key={f.id} destino={f.destino} pColor={f.pColor} activo={activa}
-                  texto={activa ? ctor.borrador.texto : ''}
+                  texto={activa ? ctor.borrador.texto : ctor.guardados[claveDestino(f.destino)]?.texto ?? ''}
+                  personas={ctor.personas} onElegirPersona={ctor.elegirPersona}
                   previa={activa ? previaCreador : null}
                   dibujando={ctor.dibujando}
                   enfocar={ctor.foco === claveDestino(f.destino)} onFocoAtendido={ctor.focoAtendido}

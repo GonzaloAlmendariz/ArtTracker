@@ -8,7 +8,7 @@ import * as mut from '../../lib/mutators.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import {
-  crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar, interpretarEntrada,
+  conPersonaElegida, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar, interpretarEntrada,
   motivoVinculoInvalido, moverAContinuacion, quitarVinculo, vincularEnCronograma, vinculoEnConflicto,
 } from '../../lib/constructor-cronograma.js';
 import { responsablePorFuncion } from '../../lib/funciones-plan.js';
@@ -23,10 +23,25 @@ export const claveDestino = (destino) => (destino.tipo === 'fase' ? 'fase'
 
 const COLECCIONES = ['macros', 'micros', 'proyectos'];
 const VACIO = { destino: null, texto: '', dibujo: null };
+const SIN_FILAS = { borrador: VACIO, guardados: {} };
+const ORDEN = { fase: 0, macro: 1, micro: 2 };
 
 export default function useConstructorCronograma({ data, proyecto, mutate, toast, hoy, habilitado, diaW, getDias, bodyRef }) {
   const [activo, setActivo] = useState(false);
-  const [borrador, setBorrador] = useState(VACIO);
+  // Cada fila conserva lo suyo: `borrador` es la que está en uso y `guardados`,
+  // las otras con algo escrito, por su clave.
+  const [{ borrador, guardados }, setFilas] = useState(SIN_FILAS);
+  const setBorrador = (cambio) => setFilas((f) => ({ ...f, borrador: typeof cambio === 'function' ? cambio(f.borrador) : cambio }));
+  const pasarA = (destino) => setFilas((f) => {
+    const clave = claveDestino(destino);
+    if (f.borrador.destino && claveDestino(f.borrador.destino) === clave) return { ...f, borrador: { ...f.borrador, destino } };
+    const resto = { ...f.guardados };
+    if (f.borrador.destino && f.borrador.texto.trim()) resto[claveDestino(f.borrador.destino)] = f.borrador;
+    const previo = resto[clave];
+    delete resto[clave];
+    return { borrador: previo ? { ...previo, destino } : { ...VACIO, destino }, guardados: resto };
+  });
+  const [porCerrar, setPorCerrar] = useState(false);
   const [foco, setFoco] = useState(null);
   const [dibujando, setDibujando] = useState(false);
   // Hay una fila «Nueva…» con el foco: la guía muestra las teclas.
@@ -40,49 +55,53 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
   }, [habilitado, activo]);
   useEffect(() => {
     setActivo(false);
-    setBorrador(VACIO);
+    setFilas(SIN_FILAS);
+    setPorCerrar(false);
   }, [proyecto?.id]);
 
   // Al entrar no se mueve el foco ni la vista: se empieza donde se haga clic.
   const entrar = useCallback(() => {
     setActivo(true);
-    setBorrador(VACIO);
+    setFilas(SIN_FILAS);
   }, []);
   const salir = useCallback(() => {
     setActivo(false);
-    setBorrador(VACIO);
+    setFilas(SIN_FILAS);
+    setPorCerrar(false);
     setUnion(null);
   }, []);
 
   // ---------- contexto de cada destino ----------
   const personas = responsablesActivos(data);
-  const macrosDeEtapa = (etapaId) => data.macros.filter((m) => m.proyectoId === proyecto?.id && m.etapaId === etapaId);
+  const macrosDeEtapa = (etapaId, d = data) => d.macros.filter((m) => m.proyectoId === proyecto?.id && m.etapaId === etapaId);
 
   // Lo que se crearía con lo escrito y lo dibujado: nombre, responsable y fechas.
   const feriados = feriadosSet(data);
-  const vistaPrevia = (destino, texto, dibujo) => {
-    if (!destino || !proyecto) return null;
+  // `datos`: el plan con lo que se agregó justo antes, al agregar varias juntas.
+  const vistaPrevia = (destino, texto, dibujo, datos = data) => {
+    const suyo = datos.proyectos.find((p) => p.id === proyecto?.id);
+    if (!destino || !suyo) return null;
     const entrada = interpretarEntrada(texto, personas);
     let fechas = null;
     let responsable = entrada.responsable;
     // Sin @nombre, quien tiene en el proyecto la función que dice el nombre.
-    if (destino.tipo !== 'fase') responsable ??= responsablePorFuncion(data, proyecto.id, entrada.nombre)?.persona ?? null;
+    if (destino.tipo !== 'fase') responsable ??= responsablePorFuncion(datos, suyo.id, entrada.nombre)?.persona ?? null;
     let alarga = null;
     let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado "${entrada.mencionSinPersona}"` : '';
     if (destino.tipo === 'fase') {
-      fechas = fechasNuevaFase({ etapas: proyecto.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null, feriados });
-      const companera = destino.paralelaA && !dibujo ? proyecto.etapas.find((etapa) => etapa.id === destino.paralelaA) : null;
+      fechas = fechasNuevaFase({ etapas: suyo.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null, feriados });
+      const companera = destino.paralelaA && !dibujo ? suyo.etapas.find((etapa) => etapa.id === destino.paralelaA) : null;
       if (companera) aviso = `En paralelo con "${companera.nombre}"`;
     } else if (destino.tipo === 'macro') {
-      const etapa = proyecto.etapas.find((item) => item.id === destino.etapaId);
-      fechas = fechasNuevaMacro({ etapa, macrosEtapa: macrosDeEtapa(destino.etapaId), duracion: entrada.duracion, dibujo, hoy, feriados });
+      const etapa = suyo.etapas.find((item) => item.id === destino.etapaId);
+      fechas = fechasNuevaMacro({ etapa, macrosEtapa: macrosDeEtapa(destino.etapaId, datos), duracion: entrada.duracion, dibujo, hoy, feriados });
     } else {
-      const macro = data.macros.find((item) => item.id === destino.macroId);
+      const macro = datos.macros.find((item) => item.id === destino.macroId);
       if (macro) {
-        fechas = fechasNuevaMicro({ macro, microsMacro: data.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo, hoy, feriados });
+        fechas = fechasNuevaMicro({ macro, microsMacro: datos.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo, hoy, feriados });
         responsable ??= data.responsables.find((r) => r.id === (macro.responsableIds?.[0] ?? macro.responsableId)) ?? null;
         if (fechas?.fin > macro.fin) {
-          const entregas = (proyecto.entregables ?? []).filter((item) => item.macroId === macro.id && !item.noAplica).length;
+          const entregas = (suyo.entregables ?? []).filter((item) => item.macroId === macro.id && !item.noAplica).length;
           alarga = { macroId: macro.id, desde: macro.fin, fin: fechas.fin, entregas };
         }
         aviso = [
@@ -97,27 +116,62 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
   };
 
   // ---------- escribir ----------
-  const activar = (destino) => {
-    setBorrador((actual) => (actual.destino && claveDestino(actual.destino) === claveDestino(destino)
-      ? actual : { ...VACIO, destino }));
+  const activar = pasarA;
+  const escribir = (texto) => { setPorCerrar(false); setBorrador((actual) => ({ ...actual, texto })); };
+  const elegirPersona = (id) => {
+    const persona = personas.find((p) => p.id === id);
+    if (persona) escribir(conPersonaElegida(borrador.texto, persona, personas));
   };
-  const escribir = (texto) => setBorrador((actual) => ({ ...actual, texto }));
   const limpiar = () => setBorrador((actual) => ({ ...actual, texto: '', dibujo: null }));
+  // Lo que se escribe va con quien lo lleva a otra fila, salvo que esa ya tenga algo.
   const cambiarDestino = (destino) => {
-    setBorrador((actual) => ({ ...actual, destino }));
+    if (guardados[claveDestino(destino)]) pasarA(destino);
+    else setBorrador((actual) => ({ ...actual, destino }));
     setFoco(claveDestino(destino));
   };
   const focoAtendido = () => setFoco(null);
 
+  const paraCrear = (destino, previa) => ({
+    tipo: destino.tipo, proyectoId: proyecto.id, etapaId: destino.etapaId ?? null, macroId: destino.macroId ?? null,
+    nombre: previa.nombre, responsableIds: previa.responsable && destino.tipo !== 'fase' ? [previa.responsable.id] : [],
+    fechas: previa.fechas,
+  });
+  // Lo escrito en todas las filas que todavía no se agregó.
+  const sinAgregar = [...Object.values(guardados), ...(borrador.destino && borrador.texto.trim() ? [borrador] : [])]
+    .sort((a, b) => ORDEN[a.destino.tipo] - ORDEN[b.destino.tipo]);
+  const terminar = () => { if (sinAgregar.length) setPorCerrar(true); else salir(); };
+  const agregarTodas = () => {
+    const listas = [];
+    const faltan = [];
+    const corridas = [];
+    let datos = data;
+    for (const fila of sinAgregar) {
+      const previa = vistaPrevia(fila.destino, fila.texto, fila.dibujo, datos);
+      if (!previa?.nombre || previa.mencionSinPersona) { faltan.push(fila); continue; }
+      const params = paraCrear(fila.destino, previa);
+      listas.push(params);
+      if (previa.alarga?.entregas) corridas.push(previa.alarga.fin);
+      datos = crearEnCronograma(params)(datos);
+    }
+    if (listas.length) {
+      aplicarConDeshacer({
+        toast, mutate, colecciones: COLECCIONES, uniqueID: 'gantt-construir',
+        cambio: (d) => listas.reduce((previo, params) => crearEnCronograma(params)(previo), d),
+        mensaje: `${listas.length === 1 ? `"${listas[0].nombre}" agregada` : `${listas.length} agregadas al cronograma`}${
+          corridas.length === 0 ? '' : corridas.length === 1 ? `. La entrega pasó al ${fmtCorto(corridas[0])}` : `. ${corridas.length} entregas cambiaron de fecha`}`,
+      });
+    }
+    if (!faltan.length) { salir(); return; }
+    setFilas({ borrador: faltan[0], guardados: Object.fromEntries(faltan.slice(1).map((f) => [claveDestino(f.destino), f])) });
+    setPorCerrar(false);
+    setFoco(claveDestino(faltan[0].destino));
+  };
+
   const crear = () => {
     const { destino, texto, dibujo } = borrador;
     const previa = vistaPrevia(destino, texto, dibujo);
-    if (!previa?.nombre) return false;
-    const params = {
-      tipo: destino.tipo, proyectoId: proyecto.id, etapaId: destino.etapaId ?? null, macroId: destino.macroId ?? null,
-      nombre: previa.nombre, responsableIds: previa.responsable && destino.tipo !== 'fase' ? [previa.responsable.id] : [],
-      fechas: previa.fechas,
-    };
+    if (!previa?.nombre || previa.mencionSinPersona) return false;
+    const params = paraCrear(destino, previa);
     const crearCon = (fechas) => (d) => {
       const siguiente = crearEnCronograma({ ...params, fechas })(d);
       if (siguiente === d) return d;
@@ -154,7 +208,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     creadoRef.current = null;
     if (creado.tipo === 'fase') {
       const destino = { tipo: 'macro', etapaId: creado.id };
-      setBorrador({ ...VACIO, destino });
+      pasarA(destino);
       setFoco(claveDestino(destino));
       return undefined;
     }
@@ -217,11 +271,8 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
       const actual = columna(x);
       return { inicio: dias[Math.min(origen, actual)], fin: dias[Math.max(origen, actual)] };
     };
-    setBorrador((previo) => ({
-      destino,
-      texto: previo.destino && claveDestino(previo.destino) === claveDestino(destino) ? previo.texto : '',
-      dibujo: rango(ev.clientX),
-    }));
+    pasarA(destino);
+    setBorrador((previo) => ({ ...previo, dibujo: rango(ev.clientX) }));
     setDibujando(true);
     const alMover = (e) => {
       if (Math.abs(e.clientX - inicioX) > 4) movido = true;
@@ -368,6 +419,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
 
   return {
     activo, entrar, salir, borrador, foco, focoAtendido, dibujando, union, recientes, escribiendo, setEscribiendo,
+    guardados, sinAgregar, porCerrar, seguir: () => setPorCerrar(false), terminar, agregarTodas, elegirPersona, personas,
     activar, escribir, limpiar, cambiarDestino, crear, vistaPrevia, macrosDeEtapa,
     iniciarDibujo, iniciarUnion, quitar, teclaEnBarra,
   };

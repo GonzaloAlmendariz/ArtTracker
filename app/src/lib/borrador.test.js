@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { diaDelBorrador, borrarBorrador, guardarBorrador, leerBorrador, tieneTexto } from './borrador.js';
+import { borradoresDe, diaDelBorrador, borrarBorrador, guardarBorrador, leerBorrador, tieneTexto } from './borrador.js';
 
 const almacen = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 
@@ -23,6 +23,15 @@ test('los campos que cuentan como texto se eligen: una fecha sola no es un borra
   assert.equal(tieneTexto({ a: ['', { b: 'x' }] }), true);
   const roto = { getItem: () => '{no es json', setItem: () => {}, removeItem: () => {} };
   assert.equal(leerBorrador('x', { almacen: roto }), null);
+});
+
+test('los borradores por día dicen qué días tienen algo escrito', () => {
+  const m = new Map();
+  const a = { get length() { return m.size; }, key: (i) => [...m.keys()][i], getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+  guardarBorrador('dia:2026-12-23', { texto: 'Pasa a mañana' }, { almacen: a });
+  guardarBorrador('dia:2026-12-22', { texto: 'Piloto' }, { almacen: a });
+  guardarBorrador('otro:2026-12-21', { texto: 'x' }, { almacen: a });
+  assert.deepEqual(borradoresDe('dia:', { campos: ['texto'], almacen: a }), ['2026-12-22', '2026-12-23']);
 });
 
 test('el borrador conserva el día en que se escribió', () => {

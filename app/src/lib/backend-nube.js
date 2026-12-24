@@ -478,8 +478,8 @@ export function crearBackendNube({
         }
       },
       estado() { return this.pedir('/api/chat'); },
-      mensajes(canal, { antes = null } = {}) {
-        const q = new URLSearchParams({ canal, ...(antes ? { antes } : {}) });
+      mensajes(canal, { antes = null, limite = null } = {}) {
+        const q = new URLSearchParams({ canal, ...(antes ? { antes } : {}), ...(limite ? { limite: String(limite) } : {}) });
         return this.pedir(`/api/chat/mensajes?${q}`);
       },
       // opciones: { respondeA: id del mensaje citado, urgente: true, marca, envio }.
@@ -490,7 +490,8 @@ export function crearBackendNube({
       // Pone o quita tu reacción (un emoji) en un mensaje.
       reaccionar(mensajeId, emoji) { return this.pedir('/api/chat/reaccion', { metodo: 'POST', cuerpo: { mensajeId, emoji } }); },
       avatar(rasgos) { return this.pedir('/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos } }); },
-      leido(canal) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal } }); },
+      // `hasta`: la hora del último mensaje mostrado. `vistos`: los que estuvieron a la vista.
+      leido(canal, { hasta = null, vistos = [] } = {}) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal, ...(hasta ? { hasta } : {}), vistos } }); },
       editar(id, texto) { return this.pedir('/api/chat/editar', { metodo: 'POST', cuerpo: { id, texto } }); },
       borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
       // «/tarea …»: el servidor deja el pendiente (o la propuesta del equipo)

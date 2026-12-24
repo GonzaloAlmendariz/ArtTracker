@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aplicarPlantilla, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar,
+  aplicarPlantilla, conPersonaElegida, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar,
   finHabil, interpretarEntrada, motivoVinculoInvalido, moverAContinuacion, moverFase, planDePlantilla, quitarVinculo,
   siguienteHabil, vincularEnCronograma, vinculoEnConflicto,
 } from './constructor-cronograma.js';
@@ -40,10 +40,12 @@ test('interpretarEntrada separa nombre, duración y responsable', () => {
   assert.equal(semanas.nombre, 'Redacción del informe');
   assert.deepEqual(semanas.duracion, { dias: 10, texto: '2 semanas' });
   assert.equal(semanas.responsable.id, 'r2');
-  // Un número solo no es duración, y una mención sin persona queda en el nombre.
+  // Un número solo no es duración, y una mención sin persona no estorba al nombre ni a la duración.
   assert.equal(interpretarEntrada('5', responsables).duracion, null);
-  const nadie = interpretarEntrada('Taller @pedro', responsables);
-  assert.equal(nadie.nombre, 'Taller @pedro');
+  const nadie = interpretarEntrada('Taller 3 días @pedro', responsables);
+  assert.equal(nadie.nombre, 'Taller');
+  assert.equal(nadie.duracion.dias, 3);
+  assert.equal(conPersonaElegida('Taller 3 días @pedro', responsables[1], responsables), `Taller 3 días @${responsables[1].nombre.split(' ')[0]}`);
   assert.equal(nadie.mencionSinPersona, 'pedro');
 });
 
