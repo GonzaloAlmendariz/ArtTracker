@@ -10,7 +10,8 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useToast } from '@astryxdesign/core/Toast';
-import { fmtLargo, hoyISO } from '../../lib/domain.js';
+import { calcularConflictosParaEvento } from '../../lib/calendar-conflicts.js';
+import { feriadoDe, fmtLargo, hoyISO } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { proyectosParaReunionParticular } from '../../lib/transcripcion.js';
@@ -20,6 +21,7 @@ import {
 import { marcaElegida, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
+import CrucesDeHorario from '../../components/CrucesDeHorario.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { IconAgregar, IconCerrar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
@@ -103,6 +105,7 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
   ));
 
   const agenda = puntosLimpios(puntos);
+  const conflictos = useMemo(() => calcularConflictosParaEvento(data, { id: evento?.id, titulo, fecha, horaInicio, horaFin, responsableIds }), [data, evento?.id, titulo, fecha, horaInicio, horaFin, responsableIds]);
   const horarioValido = Boolean(horaInicio && horaFin && horaFin > horaInicio);
   const tituloValido = titulo.trim().length > 0;
   const valido = tituloValido && Boolean(fecha) && horarioValido && Boolean(proyectoId) && agenda.length > 0;
@@ -216,6 +219,8 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
         {!horarioValido && (
           <small className="estatus-programar-alerta" role="alert">La hora de fin debe ser posterior al inicio.</small>
         )}
+
+        <CrucesDeHorario data={data} conflictos={conflictos} eventoId={evento?.id} feriado={feriadoDe(data, fecha)} />
 
         <div className="agendar-vinculo">
           <Selector

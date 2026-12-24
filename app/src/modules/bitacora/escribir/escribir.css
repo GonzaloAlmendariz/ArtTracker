@@ -62,6 +62,9 @@
 }
 
 /* En la reunión, los que ya tienen nota. */
+.np-proyecto[data-visto]:not([aria-pressed="true"]) { color: var(--text-faint); font-weight: 400; }
+.np-proyecto[data-visto]:not([aria-pressed="true"]) .icono-proyecto { opacity: .6; }
+.np-proyecto-visto { width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); animation: np-aparece-crece var(--dur-pop) var(--ease-arrive); }
 .np-proyecto-listo { width: var(--icon-standard); height: var(--icon-standard); color: var(--success); animation: np-aparece-crece var(--dur-pop) var(--ease-arrive); }
 
 /* En la reunión, antes del plan: lo que pasó y lo que viene. */
@@ -155,6 +158,24 @@
   animation: np-baja var(--dur-panel) var(--ease-inout) forwards;
 }
 .np-hoja-que-baja p { margin-block: 0; }
+
+/* En la reunión, la nota guardada va a la pestaña de su proyecto. */
+.np-viaja {
+  position: fixed; z-index: 60; max-height: calc(var(--row-tall) * 2); overflow: hidden; padding: var(--space-3) var(--space-4); pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--p-color) 34%, var(--border)); border-radius: var(--radius-panel); background: var(--surface); color: var(--text);
+  box-shadow: var(--shadow-e2); font-size: var(--text-body); line-height: 1.4;
+}
+/* Lo que ya tiene esa semana la persona a la que se le encarga algo. */
+.np-esa-semana, .np-esa-semana ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.np-esa-semana { margin-top: var(--space-2); animation: np-sube var(--dur-panel) var(--ease-out); }
+.np-esa-semana button { display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-control-compact); margin-left: calc(var(--space-2) * -1); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text-soft); font: inherit; font-size: var(--text-note); transition: background var(--dur-fast) var(--ease-std); }
+.np-esa-semana button:active { background: var(--boton-tono); }
+@media (hover: hover) { .np-esa-semana button:hover { background: var(--boton-tono); } }
+.np-esa-semana .avatar { width: var(--space-5); height: var(--space-5); }
+.np-esa-semana .lin-flecha { width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); transition: rotate var(--dur-base) var(--ease-out); }
+.np-esa-semana [aria-expanded="true"] .lin-flecha { rotate: 180deg; }
+.np-esa-semana .plegable ul { gap: var(--space-2); padding: var(--space-1) 0 var(--space-2); }
+.np-esa-semana .lin .lin-quienes { display: none; }
 
 /* En una columna no hay hilos: se dice bajo la nota qué cambió. */
 .np-leido { display: none; }
@@ -519,7 +540,7 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-fila .np-pista::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--np-x-hoy); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--brand-primary); }
 }
 @media (max-width: 767px) {
-  .np-proyecto, .np-falta button, .np-rapidas button { min-height: var(--toque-minimo); }
+  .np-esa-semana button, .np-proyecto, .np-falta button, .np-rapidas button { min-height: var(--toque-minimo); }
   .np-opcion, .np-calendario-dias button { min-height: var(--toque-minimo); }
   .np-menu[popover] { padding-inline: var(--space-3); }
   .app-shell .app-main :is(.np-marca, .np-plan :is(.np-falta-quien, .np-falta-cuando, .np-senal)) { min-height: 0; }

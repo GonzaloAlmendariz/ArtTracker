@@ -288,7 +288,7 @@ function SeccionReporte() {
 }
 
 export default function GestionArea({
-  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, reunion = null,
+  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, reunion = null, fecha = null,
   abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
@@ -310,7 +310,7 @@ export default function GestionArea({
 
   if (seccion === 'reuniones') {
     return (
-      <Reuniones navegar={navegar} reunion={reunion} proyectoId={proyectoId} cambiarParametro={cambiarParametro} />
+      <Reuniones navegar={navegar} reunion={reunion} fecha={fecha} proyectoId={proyectoId} cambiarParametro={cambiarParametro} />
     );
   }
 

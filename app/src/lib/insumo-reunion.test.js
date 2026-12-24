@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoDataset } from './demo-dataset.js';
-import { insumoDeReunion, insumoEnTexto, reunionQueToca, tituloDePaso, vieneHasta } from './insumo-reunion.js';
+import { acuerdosDeSesion, cifrasDeSesion, insumoDeReunion, insumoEnTexto, juntarRepetidos, sinPendientes, tituloDePaso, vieneHasta } from './insumo-reunion.js';
 import { pasarEntregableA, updMacro } from './mutators.js';
 import { agregarPunto, quitarPunto } from './puntos-de-reunion.js';
 
@@ -9,13 +9,6 @@ const HOY = '2026-12-22';
 const data = demoDataset({ hoy: HOY, conReunion: true });
 const id = (codigo) => data.proyectos.find((p) => p.codigo === codigo).id;
 const de = (insumo, codigo) => insumo.proyectos.find((p) => p.id === id(codigo));
-
-test('la reunión que toca es la de hoy o la próxima, según la serie o Ajustes', () => {
-  const sinSerie = { ...data, eventos: [] };
-  assert.equal(reunionQueToca(sinSerie, '2026-12-22').fecha, '2026-12-28');
-  assert.equal(reunionQueToca(sinSerie, '2026-12-28').fecha, '2026-12-28');
-  assert.equal(reunionQueToca(sinSerie, '2026-12-29').fecha, '2027-01-04');
-});
 
 test('de cada proyecto: qué pasó con su porqué, qué viene y qué falta conversar', () => {
   const insumo = insumoDeReunion(data, { hoy: HOY });
@@ -158,4 +151,36 @@ test('un punto se agrega y se quita sin llenar la bitácora de notas de una lín
   assert.equal(quitarPunto(temas(menos)[0])(menos).bitacora.length, data.bitacora.length);
   assert.equal(agregarPunto({ proyectoId: pid, texto: '  ' })(data), data);
   assert.equal(quitarPunto({ entradaId: data.bitacora[0].id, linea: 0 })(data), data);
+});
+
+test('lo que se repite con otro número y los mismos días se dice una vez', () => {
+  const fecha = (nombre, corrida = -1, mas = {}) => ({ que: 'fecha', nombre, corrida, de: '2027-01-08', a: '2027-01-07', ...mas });
+  const semanas = [1, 2, 3, 4].map((n) => fecha(`Reporte de avance del campo, semana ${n}`));
+  const [junta, otra] = juntarRepetidos([...semanas, fecha('Informe final')]);
+  assert.deepEqual([junta.que, junta.nombre, junta.corrida, junta.items.length, otra.nombre], ['juntas', 'Reporte de avance del campo, semanas 1 a 4', -1, 4, 'Informe final']);
+  assert.equal(juntarRepetidos([fecha('Entrega 1'), fecha('Entrega 3')])[0].nombre, 'Entregas 1 y 3');
+  assert.equal(juntarRepetidos([fecha('Entrega 1'), fecha('Entrega 2', 2)]).length, 2, 'con otros días no se junta');
+  assert.equal(juntarRepetidos([fecha('Entrega 1'), fecha('Entrega 2', -1, { motivo: 'Lo pidió el cliente' })]).length, 2, 'un motivo no se esconde');
+});
+
+test('un acuerdo corregido en la misma reunión se dice una vez, con el último dato', () => {
+  const plan = (que, de, a) => ({ que, kind: 'micro', id: 'm1', nombre: 'Avance del informe', ...(de ? { de } : {}), a });
+  const nota = (...cambios) => ({ id: `n${Math.random()}`, proyectoId: 'p', texto: 'x', plan: cambios });
+  const de = (...notas) => acuerdosDeSesion({ notas }, 'p');
+  assert.deepEqual(de(nota(plan('pendiente', '', '2027-01-04')), nota(plan('fecha', '2027-01-04', '2027-01-06'))).map((c) => [c.que, c.de, c.a]), [['pendiente', undefined, '2027-01-06']]);
+  assert.deepEqual(de(nota(plan('fecha', '2027-01-04', '2027-01-06')), nota(plan('fecha', '2027-01-06', '2027-01-08'))).map((c) => [c.de, c.a]), [['2027-01-04', '2027-01-08']]);
+  assert.equal(de(nota(plan('fecha', '2027-01-04', '2027-01-06')), nota(plan('fecha', '2027-01-06', '2027-01-04'))).length, 0, 'volver a la fecha de antes no es un cambio');
+});
+
+test('primero lo atrasado o por conversar, después lo que se entrega y al final lo demás', () => {
+  const { proyectos } = insumoDeReunion(data, { hoy: HOY });
+  const lugares = proyectos.map((p) => p.lugar);
+  assert.deepEqual(lugares, [...lugares].sort());
+  for (const p of proyectos.filter((x) => x.puntos.length)) assert.equal(p.lugar, 0);
+  for (const p of proyectos.filter(sinPendientes)) assert.ok(!p.puntos.length && !p.paso.length);
+});
+
+test('las cifras de una reunión: sus acuerdos y los encargos que siguen abiertos', () => {
+  const nota = data.bitacora.find((n) => n.reunionId === 'reunion-demo' && n.proyectoId === id('SAT-2026'));
+  assert.deepEqual(cifrasDeSesion(data, { notas: [nota], proyectoIds: [nota.proyectoId] }), { acuerdos: 3, abiertos: 1 });
 });

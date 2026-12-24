@@ -1,3 +1,4 @@
+import CrucesDeHorario from '../../components/CrucesDeHorario.jsx';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCalendar } from '../../components/InvitacionGoogle.jsx';
 import { cancelarEnGoogleCalendar } from '../../lib/google-calendar.js';
@@ -607,16 +608,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
         <div><strong>No se pudo enviar la invitación</strong><span>{errorGoogle}</span>
           <button type="button" className="btn-ghost" onClick={() => enviar({ sinGoogle: true })}>Guardar sin invitación</button></div>
       </div>}
-      {conflictosPrevistos.length > 0 && <div className="cal-form-conflict" role="status">
-        <IconAlerta aria-hidden="true" />
-        <div><strong>{conflictosPrevistos.length === 1 ? 'Este horario tiene un cruce' : `Este horario tiene ${conflictosPrevistos.length} cruces`}</strong>
-          <ul>{[...new Set(conflictosPrevistos.slice(0, 3).map((conflicto) => {
-            const otra = conflicto.eventos.find((item) => item.eventId !== (form.id || '__arttracker_draft__'));
-            const responsable = data.responsables.find((item) => item.id === conflicto.responsableId);
-            return `${responsable?.nombre ?? 'Responsable'} ya está en "${otra?.title ?? 'otro evento'}"`;
-          }))].map((texto) => <li key={texto}>{texto}</li>)}</ul>
-        </div>
-      </div>}
+      <CrucesDeHorario data={data} conflictos={conflictosPrevistos} eventoId={form.id} />
       <div className="cal-form-actions">
         <AvisoFaltante id="faltante-evento" accion={form.id ? 'guardar' : 'crear el evento'} faltantes={faltantes} />
         <button type="button" className="btn-ghost" onClick={onCancelar}>Cancelar</button>

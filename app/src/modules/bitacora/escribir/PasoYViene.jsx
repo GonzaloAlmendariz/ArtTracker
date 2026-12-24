@@ -6,13 +6,14 @@
 import { useState } from 'react';
 import { GrupoDeLineas, LineaConFecha, LineaDeCambio, seDice } from '../../../components/LineasDeProyecto.jsx';
 import { ViewSwitch } from '../../../components/ui.jsx';
+import { juntarRepetidos } from '../../../lib/insumo-reunion.js';
 import { useEnTelefono } from '../../../lib/use-en-telefono.js';
 
 export default function PasoYViene({ semana, porId, accionDe = null }) {
   const enTelefono = useEnTelefono();
   const [cual, setCual] = useState('paso');
   const partes = [
-    { id: 'paso', titulo: semana.titulo, vacio: 'Sin cambios', items: semana.paso.filter(seDice), dibujar: (c, i) => <LineaDeCambio key={i} c={c} porId={porId} accion={accionDe?.(c)} /> },
+    { id: 'paso', titulo: semana.titulo, vacio: 'Sin cambios', items: (accionDe ? semana.paso : juntarRepetidos(semana.paso)).filter(seDice), dibujar: (c, i) => <LineaDeCambio key={i} c={c} porId={porId} accion={accionDe?.(c)} /> },
     { id: 'viene', titulo: 'Lo que viene', vacio: 'Nada con fecha', items: semana.viene, dibujar: (e) => <LineaConFecha key={e.id} e={e} porId={porId} conHoy={semana.esHoy !== false} /> },
   ];
   const lista = (p, titulo) => <GrupoDeLineas key={p.id} titulo={titulo} Titulo="h2" vacio={p.vacio} desliza={p.titulo} items={p.items} dibujar={p.dibujar} />;

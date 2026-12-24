@@ -4,8 +4,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { hoyISO } from '../lib/domain.js';
 import { conDia, deIso } from '../lib/notas-plan/dias.js';
-import { IconActual, IconAgregar, IconCerrar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconSecCalendario, IconSecEntregables, IconSeleccionar } from '../lib/icons.js';
+import { IconActual, IconAgregar, IconCerrar, IconDesplegar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconSecCalendario, IconSecEntregables, IconSeleccionar } from '../lib/icons.js';
 import { conSigno, detalleDePunto, ICONO_DE_PUNTO, rotuloDeCambio } from '../modules/bitacora/escribir/rotulos.jsx';
+import Plegable from './Plegable.jsx';
 import { Avatar, IconButton } from './ui.jsx';
 import './lineas-de-proyecto.css';
 
@@ -30,6 +31,7 @@ function rotulo(c) {
     };
     // Lo que avisó cada persona de sus tareas.
     case 'reportado': return { Icono: ICONO_DE_AVANCE[c.avance] ?? IconNovedadComentario, que: c.nombre, tono: TONO_DE_AVANCE[c.avance], estado: c.dato, detalle: c.a ? [`Pasa al ${dia(c.a)}`] : null };
+    case 'juntas': return { Icono: IconSecCalendario, que: c.nombre };
     case 'nota': return { Icono: IconNovedadComentario, que: c.texto };
     case 'decision': return { ...rotuloDeCambio(c), que: c.texto ?? c.nombre };
     default: {
@@ -44,6 +46,22 @@ const Caras = ({ quienes, porId }) => {
   const suyas = (quienes ?? []).map(porId).filter(Boolean).slice(0, 2);
   return suyas.length > 0 && <span className="lin-quienes">{suyas.map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>;
 };
+
+// Varias que se movieron los mismos días (`juntarRepetidos`): al tocarla salen
+// una por una.
+export function LineaJunta({ c, porId }) {
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <li className="lin-junta">
+      <button type="button" className="lin" data-que="fecha" aria-expanded={abierta} onClick={() => setAbierta(!abierta)}>
+        <IconSecCalendario aria-hidden="true" />
+        <span className="lin-que">{c.nombre} <em data-cambio={c.corrida > 0 ? 'tarde' : 'antes'}>{conSigno(c.corrida)}</em></span>
+        <IconDesplegar className="lin-flecha" aria-hidden="true" />
+      </button>
+      <Plegable abierto={abierta}><ul>{c.items.map((x, i) => <LineaDeCambio key={i} c={x} porId={porId} />)}</ul></Plegable>
+    </li>
+  );
+}
 
 // `accion`: { escrita, conTab, alTocar }, para escribir la línea en el reporte.
 // Escrita, lleva un visto y sin `alTocar` ya no se toca.
@@ -60,6 +78,7 @@ export function LineaDeCambio({ c, porId, accion = null }) {
   }, [conTab]);
   const r = rotulo(c);
   if (!r) return null;
+  if (c.que === 'juntas') return <LineaJunta c={c} porId={porId} />;
   const { Icono } = r;
   const detalle = [...(r.detalle ?? []), c.motivo].filter(Boolean);
   return (
@@ -159,13 +178,14 @@ export function GrupoDeLineas({ titulo, Titulo = 'h4', vacio = null, items, dibu
     );
   }
   // Esconder una sola línea ocupa lo mismo que mostrarla.
-  const corta = items.length > aLaVista + 1 && !todo;
+  const corta = items.length > aLaVista + 1;
   const visibles = corta ? items.slice(0, aLaVista) : items;
   return (
     <div className="lin-grupo" data-vacio={items.length || children ? undefined : ''}>
       {titulo && <Titulo>{titulo}</Titulo>}
       {items.length > 0 ? <ul>{visibles.map(dibujar)}</ul> : vacio && <p className="lin-nada">{vacio}</p>}
-      {(corta || todo) && <button type="button" className="lin-accion" aria-expanded={todo} onClick={() => setTodo(!todo)}>{todo ? 'Ver menos' : `${items.length - visibles.length} más`}</button>}
+      {items.length > aLaVista + 1 && <Plegable abierto={todo} className="lin-mas"><ul>{items.slice(aLaVista).map((x, i) => dibujar(x, aLaVista + i))}</ul></Plegable>}
+      {corta && <button type="button" className="lin-accion" aria-expanded={todo} onClick={() => setTodo(!todo)}>{todo ? 'Ver menos' : `${items.length - visibles.length} más`}</button>}
       {children}
     </div>
   );

@@ -11,14 +11,16 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import Indicadores from '../../components/Indicadores.jsx';
 import { GrupoDeLineas, LineaConFecha, LineaDeCambio, LineaDePunto, seDice } from '../../components/LineasDeProyecto.jsx';
-import { Avatar, IconButton } from '../../components/ui.jsx';
+import Reacomodo from '../../components/Reacomodo.jsx';
+import { Avatar, EmptyState, IconButton } from '../../components/ui.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import {
   IconAbrir, IconActual, IconAgregar, IconCalendario, IconCompartir, IconCopiar, IconEditar, IconImprimir,
 } from '../../lib/icons.js';
-import { insumoEnTexto, tituloDePaso } from '../../lib/insumo-reunion.js';
+import { insumoEnTexto, juntarRepetidos, sinPendientes, tituloDePaso } from '../../lib/insumo-reunion.js';
 import { conDia, corta, deIso, enDias } from '../../lib/notas-plan/dias.js';
 import { agregarPunto, quitarPunto } from '../../lib/puntos-de-reunion.js';
+import { movimientoReducido } from '../../lib/reacomodo.js';
 import { etiquetaProgramacion } from '../../lib/reunion-estatus.js';
 import { conSigno, detalleDePunto } from '../bitacora/escribir/rotulos.jsx';
 import './insumo.css';
@@ -29,16 +31,40 @@ const enTelefono = () => Boolean(window.matchMedia?.('(pointer: coarse)').matche
 
 function AgregarPunto({ nombre, alAgregar }) {
   const [texto, setTexto] = useState(null);
+  const [cierra, setCierra] = useState(false);
   const boton = useRef(null);
-  const cerrar = () => { setTexto(null); requestAnimationFrame(() => boton.current?.focus()); };
+  const quitar = () => { setCierra(false); setTexto(null); };
+  // Se va igual que llegó.
+  const irse = () => { if (movimientoReducido()) quitar(); else setCierra(true); };
+  const cerrar = () => { quitar(); requestAnimationFrame(() => boton.current?.focus()); };
   if (texto === null) return <button ref={boton} type="button" className="lin-accion ins-agregar" aria-label={`Agregar un punto de ${nombre}`} onClick={() => setTexto('')}><IconAgregar aria-hidden="true" />Agregar punto</button>;
   return (
-    <form className="ins-nuevo" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) { alAgregar(texto); setTexto(''); } else cerrar(); }}>
+    <form className="ins-nuevo" data-cierra={cierra || undefined} onAnimationEnd={(e) => { if (cierra && e.target === e.currentTarget) quitar(); }} onSubmit={(e) => { e.preventDefault(); if (texto.trim()) { alAgregar(texto); setTexto(''); } else cerrar(); }}>
       {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
       <input autoFocus type="text" value={texto} maxLength={240} enterKeyHint="done" aria-label={`Punto de ${nombre}`} placeholder="Tema por conversar"
-        onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } }} onBlur={() => { if (!texto.trim()) setTexto(null); }} />
+        onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } }} onBlur={() => { if (!texto.trim()) irse(); }} />
       <button type="submit" className="btn-ghost" disabled={!texto.trim()} onMouseDown={(e) => e.preventDefault()}>Agregar</button>
     </form>
+  );
+}
+
+// Lo que hay que conversar de un proyecto. Al quitar un punto, la fila sale y las
+// demás suben.
+function PorConversar({ fila, porId, alAgregar, alQuitar }) {
+  const caja = useRef(null);
+  const quitar = (p, boton) => {
+    const linea = boton?.closest('.lin');
+    if (!linea || movimientoReducido()) { alQuitar(p); return; }
+    linea.animate([{ opacity: 1 }, { opacity: 0, translate: '0 8px' }], { duration: 200, easing: 'cubic-bezier(.2,0,0,1)', fill: 'forwards' }).finished.then(() => alQuitar(p), () => alQuitar(p));
+  };
+  return (
+    <div ref={caja}>
+      <Reacomodo raiz={caja} piezas=".lin, .lin-accion" clave={fila.puntos.map((p) => p.id).join()} />
+      <GrupoDeLineas titulo={fila.puntos.length > 0 ? 'Por conversar' : null} Titulo="h5" items={fila.puntos}
+        dibujar={(p) => <LineaDePunto key={p.id} p={p} porId={porId} alQuitar={p.que === 'tema' ? (e) => quitar(p, e?.currentTarget) : null} />}>
+        <AgregarPunto nombre={fila.proyecto.nombre} alAgregar={alAgregar} />
+      </GrupoDeLineas>
+    </div>
   );
 }
 
@@ -72,8 +98,13 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
   });
   const quitar = (p) => aplicarConDeshacer({ toast, mutate, colecciones: ['bitacora'], uniqueID: 'punto-de-reunion', mensaje: 'Punto quitado', cambio: quitarPunto(p) });
   const paso = tituloDePaso(insumo);
+  const hayProyectos = insumo.proyectos.length > 0;
   // La reunión de hoy ya se puede ir anotando.
   const esHoy = insumo.fecha === hoy || Boolean(insumo.deHoy);
+  // Los que no tienen nada que contar van juntos al final, y se abren al tocarlos.
+  const [mostrados, setMostrados] = useState(() => new Set());
+  const libres = insumo.proyectos.filter((p) => sinPendientes(p) && !mostrados.has(p.id));
+  const filas = insumo.proyectos.filter((p) => !libres.includes(p));
   const cuantos = (f) => insumo.proyectos.reduce((n, p) => n + f(p), 0);
   const del = (...que) => (p) => p.paso.filter((c) => que.includes(c.que)).length;
   return (
@@ -84,8 +115,8 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
           <span className="ins-acciones">
             {/* La serie semanal se programa una vez; se ajusta en el Calendario. */}
             {serie && <IconButton label={`${etiquetaProgramacion(serie)}. Abrir en el calendario`} tooltip="Abrir en el calendario" Icon={IconCalendario} onClick={() => navegar?.(`/calendario/calendario?evento=${encodeURIComponent(serie.id)}`)} />}
-            <button type="button" className="btn-ghost" onClick={llevar}>{comparte ? <IconCompartir aria-hidden="true" /> : <IconCopiar aria-hidden="true" />}{comparte ? 'Compartir' : 'Copiar'}</button>
-            <button type="button" className="btn-ghost" onClick={() => window.print()}><IconImprimir aria-hidden="true" />Imprimir</button>
+            {hayProyectos && <button type="button" className="btn-ghost" onClick={llevar}>{comparte ? <IconCompartir aria-hidden="true" /> : <IconCopiar aria-hidden="true" />}{comparte ? 'Compartir' : 'Copiar'}</button>}
+            {hayProyectos && <button type="button" className="btn-ghost" onClick={() => window.print()}><IconImprimir aria-hidden="true" />Imprimir</button>}
           </span>
         </header>
         <Indicadores label="Resumen de la semana" items={[
@@ -96,11 +127,11 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
           { etiqueta: 'Por conversar', valor: cuantos((p) => p.puntos.length) },
           { etiqueta: 'Acuerdos', valor: cuantos((p) => p.acuerdos.length) },
         ].filter((x) => x.valor > 0)} />
-        {insumo.proyectos.length === 0 && <p className="reu-vacio">No hay proyectos en marcha</p>}
-        {insumo.proyectos.length > 0 && (
+        {!hayProyectos && <EmptyState title="No hay proyectos en marcha" actions={<button type="button" className="btn-cta" onClick={() => navegar?.('/proyectos?nuevo=1')}><IconAgregar aria-hidden="true" />Nuevo proyecto</button>} />}
+        {hayProyectos && (
           <div className="ins-tabla">
             <div className="ins-titulos" aria-hidden="true"><span>Proyecto</span><span>{paso}</span><span>Lo que viene</span><span>Acuerdos</span></div>
-            {insumo.proyectos.map((fila) => (
+            {filas.map((fila) => (
               <article key={fila.id} className="ins-proyecto" style={conColor(fila.proyecto)} aria-labelledby={`ins-${fila.id}`}>
                 <div className="ins-cabeza">
                   <h3 id={`ins-${fila.id}`}>
@@ -111,7 +142,7 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
                   </h3>
                   <Termina fila={fila} />
                 </div>
-                <GrupoDeLineas titulo={paso} vacio="Sin cambios" items={fila.paso.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />} />
+                <GrupoDeLineas titulo={paso} vacio="Sin cambios" items={juntarRepetidos(fila.paso).filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />} />
                 <GrupoDeLineas titulo="Lo que viene" vacio="Sin entregas con fecha" aLaVista={4} items={fila.viene} dibujar={(e) => <LineaConFecha key={e.id} e={e} porId={porId} />} />
                 <div className="ins-acuerdos">
                   {(esHoy || fila.acuerdos.length > 0) && (
@@ -119,12 +150,24 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
                       {esHoy && <button type="button" className="lin-accion" aria-label={`Anotar un acuerdo de ${fila.proyecto.nombre}`} onClick={() => alAbrir(fila.id)}><IconEditar aria-hidden="true" />Anotar acuerdo</button>}
                     </GrupoDeLineas>
                   )}
-                  <GrupoDeLineas titulo={fila.puntos.length > 0 ? 'Por conversar' : null} Titulo="h5" items={fila.puntos} dibujar={(p) => <LineaDePunto key={p.id} p={p} porId={porId} alQuitar={p.que === 'tema' ? () => quitar(p) : null} />}>
-                    <AgregarPunto nombre={fila.proyecto.nombre} alAgregar={(texto) => agregar(fila.id, texto)} />
-                  </GrupoDeLineas>
+                  <PorConversar fila={fila} porId={porId} alAgregar={(texto) => agregar(fila.id, texto)} alQuitar={quitar} />
                 </div>
               </article>
             ))}
+            {libres.length > 0 && (
+              <div className="ins-libres">
+                <h3>Sin pendientes</h3>
+                <ul>
+                  {libres.map(({ id, proyecto }) => (
+                    <li key={id}>
+                      <button type="button" style={conColor(proyecto)} aria-label={`Mostrar ${proyecto.nombre}`} onClick={() => setMostrados((s) => new Set(s).add(id))}>
+                        <IconoProyecto proyecto={proyecto} size="compacto" /><span>{proyecto.nombre}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -161,7 +204,7 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
 const enPapel = (c) => [
   {
     fecha: c.a && `Del ${corta(deIso(c.de))} al ${corta(deIso(c.a))}`, inicio: c.a && `Empieza el ${corta(deIso(c.a))}`,
-    hecha: 'Terminado', entregado: 'Entregado', llego: 'Recibido', decision: 'Acuerdo',
+    juntas: c.que === 'juntas' && `${enDias(c.corrida)} ${c.corrida > 0 ? 'después' : 'antes'}`, hecha: 'Terminado', entregado: 'Entregado', llego: 'Recibido', decision: 'Acuerdo',
     vencida: c.que === 'vencida' && `${c.fase ?? 'Atrasado'}, era para el ${dia(c.fecha)}`,
     encargo: c.hecho ? 'Terminado' : c.fecha && `Para el ${dia(c.fecha)}`,
   }[c.que], c.motivo,
@@ -181,7 +224,7 @@ function InsumoImpreso({ insumo, porId, paso }) {
             {p.termina != null && <p>Termina el {conDia(p.termina)}{p.corrida ? ` (${conSigno(p.corrida)})` : ''}{p.sePasa ? `, se pasa ${enDias(p.sePasa)} de la fecha final` : ''}</p>}
           </header>
           <div>
-            {p.paso.length > 0 && <div><h3>{paso}</h3><ul>{p.paso.map((c, i) => linea(i, null, c.texto ?? c.nombre, enPapel(c)))}</ul></div>}
+            {p.paso.length > 0 && <div><h3>{paso}</h3><ul>{juntarRepetidos(p.paso).map((c, i) => linea(i, null, c.texto ?? c.nombre, enPapel(c)))}</ul></div>}
             {p.viene.length > 0 && <div><h3>Lo que viene</h3><ul>{p.viene.map((e) => linea(e.id, dia(e.fecha), e.nombre, [e.fase, e.corrida && conSigno(e.corrida), e.dependeDe && `Depende de ${e.dependeDe}`].filter(Boolean).join(', ')))}</ul></div>}
             {p.puntos.length > 0 && <div><h3>Por conversar</h3><ul>{p.puntos.map((x) => linea(x.id, null, `${x.quien ? `${porId(x.quien)?.nombre ?? ''}: ` : ''}${x.texto}`, detalleDePunto(x).join('. ')))}</ul></div>}
           </div>

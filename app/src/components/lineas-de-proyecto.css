@@ -30,6 +30,15 @@
 .lin em { font-style: normal; font-size: var(--text-caption); font-weight: 600; white-space: nowrap; }
 .lin em[data-cambio="tarde"] { color: var(--warn-fg); }
 .lin em[data-cambio="antes"] { color: var(--success-fg); }
+/* Varias iguales en una línea, que se abre. */
+.lin-junta { min-width: 0; }
+.lin-junta > button { width: calc(100% + var(--space-4)); margin: calc(var(--space-1) * -1) calc(var(--space-2) * -1); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); font: inherit; font-size: var(--text-note); line-height: 1.4; text-align: left; transition: background var(--dur-fast) var(--ease-std); }
+.lin-junta > button:active { background: var(--boton-tono); }
+@media (hover: hover) { .lin-junta > button:hover { background: var(--boton-tono); } }
+.lin-junta .lin-flecha { color: var(--text-faint); transition: rotate var(--dur-base) var(--ease-out); }
+.lin-junta > [aria-expanded="true"] .lin-flecha { rotate: 180deg; }
+.lin-junta .plegable ul { padding: var(--space-2) 0 0 var(--space-5); }
+.lin-grupo .lin-mas ul { padding-top: var(--space-2); }
 .lin-nada { margin: 0; color: var(--text-faint); font-size: var(--text-note); line-height: 1.4; }
 
 /* Una línea que se toca para escribirla en el reporte: el botón cubre la fila. */
@@ -79,5 +88,6 @@
 /* Con el dedo el botón crece hacia afuera: la línea mide lo mismo que las otras. */
 @media (pointer: coarse) {
   .lin-accion { min-height: var(--toque-minimo); }
+  .lin-junta > button { min-height: var(--toque-minimo); align-content: center; }
   .lin > button { margin-block: calc((var(--space-5) - var(--toque-minimo)) / 2); }
 }

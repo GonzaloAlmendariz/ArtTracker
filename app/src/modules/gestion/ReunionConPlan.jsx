@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { PageHeader } from '../../components/ui.jsx';
-import { hoyISO, uid } from '../../lib/domain.js';
+import { addDays, hoyISO, uid } from '../../lib/domain.js';
 import { abrirCronograma, anunciarReunion, AVISO_SIN_VENTANA } from '../../lib/entre-ventanas.js';
 import { IconVentana } from '../../lib/icons.js';
 import { insumoDeReunion, tituloDePaso, vieneHasta } from '../../lib/insumo-reunion.js';
@@ -16,10 +16,28 @@ import { conDia, deIso } from '../../lib/notas-plan/dias.js';
 import { reunionEnCurso } from '../../lib/notas-plan/reunion.js';
 import EscribirConPlan from '../bitacora/escribir/EscribirConPlan.jsx';
 
-// `sesionId`: 'nueva' o la reunión que se retoma.
-export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial = null, alGuardar, alTerminar: salir }) {
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+// Cuánto hay que quedarse en un proyecto para darlo por visto.
+const PARA_DARLO_POR_VISTO = 5000;
+// Una reunión de hace un par de días todavía se anota con su resumen.
+const DIAS_CON_RESUMEN = 2;
+
+// Lo que ya se recorrió y en qué orden: dura lo que dura la reunión y sigue
+// igual si se recarga la página.
+function recorridoDe(id) {
+  try { return JSON.parse(sessionStorage.getItem(`arttracker:recorrido:${id}`)) ?? {}; } catch { return {}; }
+}
+function recordarRecorrido(id, recorrido) {
+  try { sessionStorage.setItem(`arttracker:recorrido:${id}`, JSON.stringify(recorrido)); } catch { /* Sin espacio: se vuelve a contar. */ }
+}
+
+// `sesionId`: 'nueva' o la reunión que se retoma. `fechaInicial`: la de una
+// reunión pasada que se anota ahora.
+export default function ReunionConPlan({ data, mutate, sesionId, fechaInicial = null, proyectoInicial = null, alGuardar, alTerminar: salir }) {
   const [id] = useState(() => (sesionId === 'nueva' ? uid('reu') : sesionId));
-  const sesion = useMemo(() => reunionEnCurso(data, { id, hoy: hoyISO() }), [data, id]);
+  const hoy = hoyISO();
+  const [suFecha] = useState(() => (ISO.test(fechaInicial ?? '') && fechaInicial <= hoy ? fechaInicial : hoy));
+  const sesion = useMemo(() => reunionEnCurso(data, { id, hoy: suFecha }), [data, id, suFecha]);
   // "Terminar" guarda antes lo que se está escribiendo. Si falta confirmar algo o
   // no se pudo guardar, la reunión sigue abierta para verlo.
   const escritura = useRef(null);
@@ -28,13 +46,31 @@ export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial
   }, [salir]);
   // El resumen y lo que hay que conversar son de la reunión de hoy; a una pasada
   // solo se le agregan notas.
-  const hoy = hoyISO();
-  const insumo = useMemo(() => (sesion.fecha === hoy ? insumoDeReunion(data, { hoy, fecha: hoy }) : null), [data, hoy, sesion.fecha]);
+  const conResumen = sesion.fecha >= addDays(hoy, -DIAS_CON_RESUMEN);
+  const insumo = useMemo(() => (conResumen ? insumoDeReunion(data, { hoy, fecha: sesion.fecha }) : null), [data, hoy, conResumen, sesion.fecha]);
   const [mirado, alMirar] = useState(proyectoInicial);
+  // Primero lo que necesita conversación. El orden se fija al empezar: las
+  // pestañas no se mueven durante la reunión.
+  const [recorrido, setRecorrido] = useState(() => {
+    const previo = recorridoDe(id);
+    return { orden: previo.orden ?? (insumo?.proyectos ?? []).map((p) => p.id), vistos: previo.vistos ?? [] };
+  });
+  useEffect(() => { recordarRecorrido(id, recorrido); }, [id, recorrido]);
+  const alVer = useCallback((pid) => setRecorrido((r) => (!pid || r.vistos.includes(pid) ? r : { ...r, vistos: [...r.vistos, pid] })), []);
+  useEffect(() => {
+    if (!mirado) return undefined;
+    const espera = window.setTimeout(() => alVer(mirado), PARA_DARLO_POR_VISTO);
+    return () => window.clearTimeout(espera);
+  }, [mirado, alVer]);
+  const vistos = useMemo(() => new Set([...recorrido.vistos, ...sesion.conNota]), [recorrido.vistos, sesion.conNota]);
+  const cuantosVistos = sesion.enMarcha.filter((pid) => vistos.has(pid)).length;
   const reunion = useMemo(() => {
+    const lugar = new Map(recorrido.orden.map((pid, i) => [pid, i]));
+    const enSuOrden = (ids) => ids.toSorted((a, b) => (lugar.get(a) ?? 99) - (lugar.get(b) ?? 99));
     const filas = new Map((insumo?.proyectos ?? []).map((p) => [p.id, p]));
     return {
-      ...sesion, alMirar,
+      ...sesion, alMirar, alVer, vistos,
+      orden: enSuOrden(sesion.orden), enMarcha: enSuOrden(sesion.enMarcha),
       puntosDe: (pid) => filas.get(pid)?.puntos ?? [],
       semanaDe: (pid) => {
         const fila = filas.get(pid);
@@ -42,7 +78,7 @@ export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial
       },
       alGuardar: () => alGuardar(id), alTerminar: () => alTerminar(id),
     };
-  }, [sesion, insumo, id, alGuardar, alTerminar]);
+  }, [sesion, insumo, id, alGuardar, alTerminar, alVer, vistos, recorrido.orden]);
   // Lo primero que se guarda puede venir de la otra ventana.
   const guardada = sesion.conNota.size > 0;
   useEffect(() => { if (guardada && sesionId === 'nueva') alGuardar(id); }, [guardada, sesionId, alGuardar, id]);
@@ -72,6 +108,9 @@ export default function ReunionConPlan({ data, mutate, sesionId, proyectoInicial
         title={`Reunión del ${conDia(deIso(sesion.fecha))}`}
         action={(
           <>
+            {conResumen && sesion.enMarcha.length > 1 && (
+              <span className="reu-vistos tnum" role="status">Vistos <b>{cuantosVistos} de {sesion.enMarcha.length}</b></span>
+            )}
             {mirado && (
               <button type="button" className="btn-ghost reu-al-lado" title="Abrir el cronograma en otra ventana" onClick={alLado}>
                 <IconVentana aria-hidden="true" /> Cronograma

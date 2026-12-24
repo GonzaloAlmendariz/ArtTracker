@@ -398,6 +398,7 @@ function GestionAreaRoute() {
     entradaId={sp.get('entrada')}
     eventoId={sp.get('evento')}
     reunion={sp.get('reunion')}
+    fecha={sp.get('fecha')}
     abrirProyecto={C.abrirProyecto}
     navegar={C.navegar}
   />;

@@ -953,7 +953,16 @@ export function responsableIdsOperativosProyecto(proyecto) {
 
 // Expande una serie editable sin duplicarla en persistencia. El tope evita que
 // un dato importado con una fecha extrema bloquee el render o una exportación.
+// `excepciones`: { fecha: otra fecha | null }, el día de la serie que se pasó a
+// otro o que se saltó.
 export function fechasDeEvento(evento, limite = 120) {
+  const fechas = fechasDeSerie(evento, limite);
+  const cambios = evento?.excepciones;
+  if (!cambios || fechas.length < 2) return fechas;
+  return [...new Set(fechas.map((f) => (f in cambios ? cambios[f] : f)).filter(Boolean))].sort();
+}
+
+function fechasDeSerie(evento, limite) {
   if (!evento?.fecha) return [];
   const recurrencia = RECURRENCIAS_EVENTO.includes(evento.recurrencia)
     ? evento.recurrencia : 'ninguna';

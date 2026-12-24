@@ -25,7 +25,7 @@ import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { hoyISO } from '../../../lib/domain.js';
 import { conAlgoEscrito, conEncabezados, encabezadoDe, loSuelto } from '../../../lib/reporte-del-dia.js';
 import { extrasEnTexto, registrarExtras } from '../../../lib/registro-reporte.js';
-import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconRiesgo, IconSecCalendario, IconSecEsperas, IconTeclaPersona } from '../../../lib/icons.js';
+import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconRiesgo, IconSecCalendario, IconSecEsperas, IconTeclaPersona, IconSeparador } from '../../../lib/icons.js';
 import { aIso, conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { alCorrerBarra } from '../../../lib/notas-plan/edicion.js';
 import { cambiosAlCorregir, lecturasAlCorregir } from '../../../lib/notas-plan/corregir.js';
@@ -52,6 +52,7 @@ import PasoYViene from './PasoYViene.jsx';
 import { DeQueProyecto, ProyectosDelDia, pasoALaVista, ReporteGuardado } from './DiaEntero.jsx';
 import { ListaDeCambios, rotulosDeLectura, tonoDe } from './rotulos.jsx';
 import { aceptarLoQueSigue, agregarAlFinal, asentar, cajaDe, conAnclas, decirDeCual, escribirEnSuParte, irAFrase, lecturaDe, ponerLinea, reemplazar } from './lectura-en-editor.js';
+import LoDeEsaSemana from './LoDeEsaSemana.jsx';
 import { useLoGris, useNotaViva, vuelaALaHoja } from './useNotaViva.js';
 import './escribir.css';
 
@@ -70,6 +71,28 @@ const ICONO_RAPIDA = { pend: IconHecha, espera: IconSecEsperas, hecho: IconHecha
 const conTeclado = () => Boolean(window.matchMedia?.('(pointer: fine)').matches);
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
+// En la reunión, la nota guardada se recoge hacia la pestaña de su proyecto,
+// donde aparece el visto.
+function viajaASuProyecto(hoja, pestana, proyecto) {
+  if (quieto() || !hoja || !pestana) return;
+  const [a, b] = [hoja.getBoundingClientRect(), pestana.getBoundingClientRect()];
+  const copia = document.createElement('div');
+  copia.className = 'np-viaja';
+  copia.setAttribute('aria-hidden', 'true');
+  copia.textContent = hoja.textContent;
+  copia.style.setProperty('--p-color', colorPintado(proyecto?.color ?? 'var(--primary)'));
+  Object.assign(copia.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px` });
+  document.body.append(copia);
+  const alto = copia.offsetHeight;
+  const mueve = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - alto / 2}px)`;
+  copia.animate([
+    { opacity: 1, transform: 'none' },
+    { opacity: 1, offset: 0.75 },
+    { opacity: 0, transform: `${mueve} scale(${Math.min(1, b.width / a.width).toFixed(3)}, .2)` },
+  ], { duration: 480, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'forwards' });
+  window.setTimeout(() => copia.remove(), 480);
+}
+
 // `reunion`: lo que da `reunionEnCurso` (lib/notas-plan/reunion.js) más
 // `semanaDe(pid)`, lo que pasó y lo que viene; `puntosDe(pid)`, lo que hay que
 // conversar; `alMirar(pid)`, `alGuardar` y `alTerminar`.
@@ -86,7 +109,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
   // Lo que quedó sin guardar se lee con el día en que se escribió: "mañana"
   // sigue siendo el mismo día aunque se abra después.
-  const hoy = deIso(reporte?.fecha ?? edicion?.nota.fecha ?? (recuperado && diaDelBorrador(recuperado)) ?? hoyISO());
+  const hoy = deIso(reporte?.fecha ?? edicion?.nota.fecha ?? (recuperado && diaDelBorrador(recuperado)) ?? reunion?.fecha ?? hoyISO());
   const taller = useMemo(() => crearTaller(data, { hoy, yoId: data.ajustes?.miResponsableId ?? null }), [data, hoy]);
   // En la reunión, los proyectos van en el orden en que se recorren.
   const proyectos = useMemo(() => {
@@ -165,6 +188,17 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (!fila) return;
     const [a, b] = [suya.getBoundingClientRect(), fila.getBoundingClientRect()];
     fila.scrollTo({ left: fila.scrollLeft + a.left - b.left - (b.width - a.width) / 2, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [pid]);
+  // En la reunión, el siguiente entra desde el lado hacia el que se avanza.
+  const anterior = useRef(pid);
+  useLayoutEffect(() => {
+    const [de, a] = [anterior.current, pid].map((id) => (reunion ? reunion.orden.indexOf(id) : -1));
+    anterior.current = pid;
+    if (de < 0 || a < 0 || de === a || quieto()) return;
+    for (const lado of raiz.current?.querySelectorAll('.np-izquierda, .np-derecha') ?? []) {
+      lado.animate([{ opacity: 0.3, transform: `translateX(${a > de ? 20 : -20}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pid]);
   const mirando = reunion?.alMirar;
   useEffect(() => { mirando?.(pid ?? null); }, [mirando, pid]);
@@ -454,7 +488,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // escribía; sin él, sigue el que falta.
   const guardarHacia = (hacia) => {
     if (!editor) return;
-    if (!texto.trim()) { if (reunion) { setSaltados((s) => new Set(s).add(pid)); seguir(); } return; }
+    if (!texto.trim()) { if (reunion) { reunion.alVer?.(pid); setSaltados((s) => new Set(s).add(pid)); seguir(); } return; }
     const doc = editor.getJSON();
     const { documento, anclas } = lecturaDe(editor);
     const entera = comoSeLeyo(leerNota(taller, documento.texto, { base, anclas, temas: puente.temas, fijas: fijasDe(documento), aparte: puente.aparte, aclarar: true }));
@@ -469,7 +503,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       return;
     }
     const antes = { texto, base, anclas };
-    if (!quieto() && hoja.current) {
+    if (reunion) viajaASuProyecto(editor.view.dom, pestanas.current?.querySelector(`[data-proyecto="${CSS.escape(r.notas[0].proyectoId)}"]`), proyecto);
+    else if (!quieto() && hoja.current) {
       const copia = document.createElement('div');
       copia.className = 'np-hoja-que-baja editor-rico-superficie bitacora-contenido';
       copia.setAttribute('aria-hidden', 'true');
@@ -629,6 +664,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const delDia = reporte && pid ? reporte.filas.find((f) => f.id === pid) : null;
   const semana = delDia ? { titulo: reporte.titulo, esHoy: reporte.esHoy, ...delDia } : reunion?.semanaDe?.(pid) ?? null;
   const conNota = (reunion ?? reporte)?.conNota;
+  const soloVisto = (id) => Boolean(reunion?.vistos?.has(id)) && !conNota.has(id) && id !== pid;
   // Con puntos por conversar, las frases de ejemplo repetirían lo mismo.
   const parteVacia = edicion ? false : reporte ? !nota || !conAlgoEscrito(nota, pid) : !hayTexto;
   const rapidas = !parteVacia || !obra || puntos.length ? [] : obra.completar.rapidas(obra.plan);
@@ -643,6 +679,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const cifrasVistas = cifras && { ...cifras, enEspera: cifras.enEspera - (filas.length - filasVistas.length) };
   const tratar = (p) => { if (!tratado(p)) escribir(`${p.texto}${/[.!?:]$/.test(p.texto) ? ' ' : ': '}`); editor?.view.focus(); };
   const leidas = activas.filter(juntoAlFoco).flatMap((x) => rotulosDeLectura(x.op, plan, obra.base).map((r) => ({ ...r, clave: `${x.clave}${r.aparte ?? ''}` })));
+  const encargos = activas.filter((x) => x.op.o === 'pend' && x.op.v && juntoAlFoco(x))
+    .flatMap((x) => [].concat(x.op.r ?? []).map((n) => ({ personaId: nombreAId.get(n), fecha: aIso(x.op.v) }))).filter((e) => e.personaId);
   const otroSinTexto = !reporte && hayTexto && nota && pid !== leido.donde && !nota.partes.some((p) => p.pid === pid);
   return (
     <>
@@ -655,12 +693,13 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
           <div ref={pestanas} className="np-proyectos" role="group" aria-label="Proyecto" style={{ '--np-cuentas-libres': Math.max(0, 2 - taller.proyectos.filter(({ id }) => cuantas(id) > 0).length) }}>
             {reporte && <button type="button" className="np-proyecto" aria-pressed={!pid} style={{ '--p-color': 'var(--primary)' }} onClick={() => mirar(null)}><span>Todos</span></button>}
             {proyectos.map(({ id, proyecto: p }) => (
-              <button key={id} type="button" className="np-proyecto" aria-pressed={id === pid} title={p.nombre} data-listo={conNota?.has(id) || undefined} onClick={() => mirar(id)}
+              <button key={id} type="button" className="np-proyecto" data-proyecto={id} aria-pressed={id === pid} title={p.nombre} data-listo={conNota?.has(id) || undefined} data-visto={soloVisto(id) || undefined} onClick={() => mirar(id)}
                 style={{ '--p-color': colorPintado(p.color ?? 'var(--primary)') }}>
                 <IconoProyecto proyecto={p} size="compacto" />
                 <span>{p.codigo || p.nombre}</span>
                 {cuantas(id) > 0 ? <b key={cuantas(id)} className="tnum">{cuantas(id)}</b>
                   : conNota?.has(id) && <IconActual className="np-proyecto-listo" role="img" aria-label="Con nota" />}
+                {soloVisto(id) && !cuantas(id) && <IconSeparador className="np-proyecto-visto" role="img" aria-label="Visto, sin acuerdos" />}
               </button>
             ))}
           </div>
@@ -698,6 +737,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                 )}
               </div>
               <div className="np-leido"><ListaDeCambios rotulos={leidas} porNombre={porNombre} /></div>
+              {!reporte && !tecleando && <LoDeEsaSemana data={data} encargos={encargos} porId={porId} />}
               {preguntas.length > 0 && (
                 <PorConfirmar preguntas={preguntas} faltan={dudas.length} elegida={elegidaAhora} conTab={conTab} conFrase={repasando || suyas.length > 1}
                   base={(id) => taller.de(id).base} mas={taller.mas} porNombre={porNombre} alMarcar={(x, n) => setMarcada({ clave: x.clave, n })} alElegir={contestar} alVerOtras={verOtras} />

@@ -9,10 +9,10 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { fmtCorto, hoyISO } from '../../lib/domain.js';
+import { addDays, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { actaComoTexto, sesionesDeReunion } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
-import { alternarCompromiso } from '../../lib/bitacora-format.js';
+import { alternarCompromiso, textoPlano } from '../../lib/bitacora-format.js';
 import { compromisosDeEntrada } from '../../lib/compromisos.js';
 import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
@@ -24,9 +24,12 @@ import {
   IconAgregar, IconCalendario, IconCopiar, IconDesplegar, IconEditar, IconNuevoEvento, IconSecReuniones, IconVideollamada,
 } from '../../lib/icons.js';
 import { eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
-import { insumoDeReunion } from '../../lib/insumo-reunion.js';
+import { acuerdosDeSesion, cifrasDeSesion, insumoDeReunion } from '../../lib/insumo-reunion.js';
+import { cambiarReunion, reunionEnFeriado, reunionSinNotas } from '../../lib/reunion-semanal.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
-import { ListaDeCambios, rotuloDeCambio } from '../bitacora/escribir/rotulos.jsx';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { GrupoDeLineas, LineaDeCambio, seDice } from '../../components/LineasDeProyecto.jsx';
+import Plegable from '../../components/Plegable.jsx';
 import Insumo from './Insumo.jsx';
 import ReunionConPlan from './ReunionConPlan.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
@@ -43,6 +46,7 @@ const conColor = (proyecto) => ({ '--p-color': colorPintado(proyecto?.color ?? '
 const diaDe = (iso, hoy) => `${conDia(deIso(iso))}${iso.slice(0, 4) === hoy.slice(0, 4) ? '' : ` ${iso.slice(0, 4)}`}`;
 
 // Cuándo cae una reunión agendada, dicho como se diría: hoy, mañana o el día.
+const DESDE_CUANTAS_SE_BUSCA = 10;
 const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 function diaRelativo(fecha) {
   const hoy = hoyISO();
@@ -53,14 +57,72 @@ function diaRelativo(fecha) {
   return DIAS_SEMANA[new Date(`${fecha}T12:00:00`).getDay()];
 }
 
-function Sesion({ sesion, abierta, alAbrir, hoy, proyecto, persona, alCopiar, alSeguir, alEditar, alAlternar }) {
+// Una reunión agendada: cuándo, de qué trata, quiénes van y "Abrir".
+function Agendada({ evento, data, hoy, alEditar, alAbrir }) {
+  const p = data.proyectos.find((x) => x.id === evento.proyectoId);
+  const { contraparte, vinculo: clase, agenda } = evento.reunionParticular;
+  const vinculo = etiquetaDeVinculo(data, evento);
+  const equipo = (evento.responsableIds ?? []).map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean);
+  const paso = evento.fecha < hoy;
+  return (
+    <li style={conColor(p)}>
+      <span className="reu-agendada-que">
+        <span className="reu-agendada-cuando tnum">
+          {paso ? <b>Sin notas</b> : `${diaRelativo(evento.fecha)} `}{fmtCorto(evento.fecha)}{evento.horaInicio ? `, ${evento.horaInicio} a ${evento.horaFin}` : ''}
+        </span>
+        <strong>{evento.titulo}</strong>
+        <small>
+          {p && <span><IconoProyecto proyecto={p} size="micro" />{p.nombre}</span>}
+          {contraparte && <span>Con {contraparte}</span>}
+          {vinculo && <span>{clase?.clase === 'entregable' ? 'Entregable' : 'Compromiso'}: {vinculo}</span>}
+          {agenda.length > 0 && <span>{agenda.length} {agenda.length === 1 ? 'tema' : 'temas'}</span>}
+        </small>
+      </span>
+      <span className="reu-agendada-acciones">
+        {equipo.map((item) => <Avatar key={item.id} resp={item} title={item.nombre} />)}
+        <IconButton label={`Editar la agenda de ${evento.titulo}`} tooltip="Editar" Icon={IconEditar} onClick={() => alEditar(evento)} />
+        <button type="button" className="btn-ghost" onClick={() => alAbrir(evento)}><IconVideollamada aria-hidden="true" />Abrir</button>
+      </span>
+    </li>
+  );
+}
+
+// Un aviso de la reunión semanal, con lo que se puede hacer.
+const Aviso = ({ Icono, children, acciones }) => (
+  <li className="reu-aviso">
+    <span className="reu-aviso-que"><Icono aria-hidden="true" /><span>{children}</span></span>
+    <span className="reu-aviso-acciones">
+      {acciones.filter(Boolean).map((a) => <button key={a.texto} type="button" className="btn-ghost" onClick={a.alTocar}>{a.texto}</button>)}
+    </span>
+  </li>
+);
+
+// Con acuerdos arriba, lo que se escribió se abre aparte: diría lo mismo dos veces.
+function TextoDeLaNota({ plegado, children }) {
+  const [abierto, setAbierto] = useState(false);
+  if (!plegado) return children;
+  return (
+    <div className="reu-nota-escrita">
+      <button type="button" className="lin-accion" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>Texto de la nota<IconDesplegar aria-hidden="true" /></button>
+      <Plegable abierto={abierto}>{children}</Plegable>
+    </div>
+  );
+}
+
+function Sesion({ sesion, data, abierta, alAbrir, hoy, proyecto, persona, alCopiar, alSeguir, alEditar, alAlternar }) {
   const particular = sesion.tipo === 'particular';
+  const cifras = cifrasDeSesion(data, sesion);
+  const porId = (id) => (id ? persona(id) : null) ?? null;
   return (
     <article className="reu-sesion" data-abierta={abierta || undefined}>
       <button type="button" className="reu-sesion-cabeza" aria-expanded={abierta} onClick={alAbrir}>
         <span className="reu-sesion-que">
           <strong className="tnum">{diaDe(sesion.fecha, hoy)}</strong>
           {particular && <span>{sesion.titulo}</span>}
+        </span>
+        <span className="reu-cifras tnum">
+          {cifras.acuerdos > 0 && <span>Acuerdos <b>{cifras.acuerdos}</b></span>}
+          {cifras.abiertos > 0 && <span data-tono="warn">Abiertos <b>{cifras.abiertos}</b></span>}
         </span>
         <span className="reu-sesion-proyectos">
           {sesion.proyectoIds.map((id) => proyecto(id)).filter(Boolean).map((p) => (
@@ -69,23 +131,29 @@ function Sesion({ sesion, abierta, alAbrir, hoy, proyecto, persona, alCopiar, al
         </span>
         <IconDesplegar className="reu-sesion-flecha" aria-hidden="true" />
       </button>
-      {abierta && (
+      <Plegable abierto={abierta}>
         <div className="reu-sesion-cuerpo">
-          {sesion.notas.map((nota) => {
-            const p = proyecto(nota.proyectoId);
-            // Una nota de otro flujo, o de un proyecto ya cerrado, se lee pero no se toca.
-            const editable = mut.entradaBitacoraEditable(nota) && proyectoOperativo(p);
-            const autor = persona(nota.autorId);
+          {sesion.proyectoIds.map((pid) => {
+            const p = proyecto(pid);
+            const acuerdos = acuerdosDeSesion(sesion, pid).filter((c) => c.que !== 'nota' && seDice(c));
             return (
-              <section key={nota.id} className="reu-nota" style={conColor(p)} aria-label={`Nota de ${p?.nombre ?? 'proyecto'}`}>
-                <header>
-                  {p && <IconoProyecto proyecto={p} size="compacto" />}
-                  <h3>{p?.nombre ?? 'Proyecto no disponible'}</h3>
-                  {editable && <IconButton label={`Editar nota de ${p?.nombre ?? 'este proyecto'}`} tooltip="Editar" Icon={IconEditar} onClick={(e) => alEditar(nota, e.currentTarget)} />}
-                  {autor && <Avatar resp={autor} title={autor.nombre} />}
-                </header>
-                <BitacoraFormattedContent texto={nota.texto} onToggleTarea={editable ? (indice) => alAlternar(nota, indice) : null} />
-                <ListaDeCambios rotulos={(nota.plan ?? []).filter((c) => !c.arrastre).map((c, i) => ({ ...rotuloDeCambio(c), clave: i })).filter((r) => r.Icono)} />
+              <section key={pid} className="reu-nota" style={conColor(p)} aria-label={`Notas de ${p?.nombre ?? 'proyecto'}`}>
+                <h3>{p && <IconoProyecto proyecto={p} size="compacto" />}<span>{p?.nombre ?? 'Proyecto no disponible'}</span></h3>
+                {acuerdos.length > 0 && <GrupoDeLineas items={acuerdos} aLaVista={8} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />} />}
+                <TextoDeLaNota plegado={acuerdos.length > 0}>
+                {sesion.notas.filter((n) => n.proyectoId === pid).map((nota) => {
+                  // Una nota de otro flujo, o de un proyecto ya cerrado, se lee pero no se toca.
+                  const editable = mut.entradaBitacoraEditable(nota) && proyectoOperativo(p);
+                  const autor = porId(nota.autorId);
+                  return (
+                    <div key={nota.id} className="reu-nota-texto">
+                      <BitacoraFormattedContent texto={nota.texto} onToggleTarea={editable ? (indice) => alAlternar(nota, indice) : null} />
+                      {autor && <Avatar resp={autor} title={autor.nombre} />}
+                      {editable && <IconButton label={`Editar nota de ${p?.nombre ?? 'este proyecto'}`} tooltip="Editar" Icon={IconEditar} onClick={(e) => alEditar(nota, e.currentTarget)} />}
+                    </div>
+                  );
+                })}
+                </TextoDeLaNota>
               </section>
             );
           })}
@@ -96,13 +164,13 @@ function Sesion({ sesion, abierta, alAbrir, hoy, proyecto, persona, alCopiar, al
             <button type="button" className="btn-quiet" onClick={alCopiar}><IconCopiar aria-hidden="true" />Copiar acta</button>
           </footer>
         </div>
-      )}
+      </Plegable>
     </article>
   );
 }
 
 // `reunion`: 'nueva' o la reunión que se retoma (?reunion=); abre el recorrido.
-export default function Reuniones({ navegar, reunion = null, proyectoId = null, cambiarParametro }) {
+export default function Reuniones({ navegar, reunion = null, proyectoId = null, fecha = null, cambiarParametro }) {
   const { data, mutate, guardarAhora, novedades } = useStore();
   const toast = useToast();
   // Una reunión abierta en el panel aparte se vuelve a mostrar, no se abre otra.
@@ -127,6 +195,22 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   const insumo = useMemo(() => insumoDeReunion(data, { hoy }), [data, hoy]);
   // La reunión de hoy se sigue.
   const { deHoy } = insumo;
+  // Las de hoy y mañana van arriba; las demás, después del insumo.
+  const manana = addDays(hoy, 1);
+  const cerca = agendadas.filter((e) => e.fecha === hoy || e.fecha === manana);
+  const despues = agendadas.filter((e) => !cerca.includes(e));
+  const feriado = !deHoy && insumo.proyectos.length > 0 ? reunionEnFeriado(data, insumo) : null;
+  const sinNotas = useMemo(() => (insumo.proyectos.length > 0 ? reunionSinNotas(data, hoy) : null), [data, hoy, insumo]);
+  const cambiar = ({ original }, fecha, mensaje) => aplicarConDeshacer({ toast, mutate, mensaje, uniqueID: 'reunion-semanal', colecciones: ['eventos', 'ajustes'], cambio: cambiarReunion({ original, fecha }) });
+  // Desde diez reuniones se pueden buscar por lo que se dijo o el proyecto.
+  const [buscado, setBuscado] = useState('');
+  const encontradas = useMemo(() => {
+    const plano = (t) => String(t ?? '').toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '');
+    const q = plano(buscado).trim();
+    if (!q) return sesiones;
+    const nombreDe = (id) => data.proyectos.find((p) => p.id === id)?.nombre;
+    return sesiones.filter((s) => plano([s.titulo, conDia(deIso(s.fecha)), ...s.proyectoIds.map(nombreDe), ...s.notas.map((n) => textoPlano(n.texto))].join(' ')).includes(q));
+  }, [buscado, sesiones, data.proyectos]);
 
   // Cerrar un compromiso desde el acta: se lee la sesión y se marca lo cumplido.
   const efectoAlCumplir = useEfectoAlCumplir();
@@ -147,7 +231,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   const proyecto = (id) => data.proyectos.find((item) => item.id === id);
   const persona = (id) => data.responsables.find((item) => item.id === id);
 
-  const abrirReunion = (id, pid = null) => navegar(`/gestion-area/reuniones?reunion=${encodeURIComponent(id)}${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`);
+  const abrirReunion = (id, pid = null, fecha = null) => navegar(`/gestion-area/reuniones?reunion=${encodeURIComponent(id)}${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}${fecha ? `&fecha=${fecha}` : ''}`);
   // Con la primera nota la reunión ya existe: al recargar se sigue en ella.
   const alGuardar = useCallback((id) => cambiarParametro?.('reunion', id), [cambiarParametro]);
   const alTerminar = useCallback((id) => {
@@ -157,7 +241,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
     Promise.resolve(guardarAhora?.()).then(() => novedades?.reunionTerminada?.(id)).catch(() => {});
   }, [navegar, guardarAhora, novedades]);
   if (reunion) {
-    return <ReunionConPlan data={data} mutate={mutate} sesionId={reunion} proyectoInicial={proyectoId} alGuardar={alGuardar} alTerminar={alTerminar} />;
+    return <ReunionConPlan data={data} mutate={mutate} sesionId={reunion} fechaInicial={fecha} proyectoInicial={proyectoId} alGuardar={alGuardar} alTerminar={alTerminar} />;
   }
 
   return (
@@ -179,55 +263,57 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
                 ]}
               />
             </span>
-            <button ref={empezarRef} type="button" className="btn-cta" onClick={() => abrirReunion(deHoy?.id ?? 'nueva')}>
-              <IconSecReuniones aria-hidden="true" />{deHoy ? 'Seguir la reunión' : 'Empezar reunión'}
-            </button>
+            {insumo.proyectos.length > 0 && (
+              <button ref={empezarRef} type="button" className="btn-cta" onClick={() => abrirReunion(deHoy?.id ?? 'nueva')}>
+                <IconSecReuniones aria-hidden="true" />{deHoy ? 'Seguir la reunión' : 'Empezar reunión'}
+              </button>
+            )}
           </>
         )}
       />
 
       <div className="page-frame-body es-workbench reu-cuerpo">
+        {(cerca.length > 0 || feriado || sinNotas) && (
+          <section className="panel reu-panel reu-avisos" aria-label="Reuniones de hoy y mañana">
+            <ul className="reu-agendadas">
+              {feriado && (
+                <Aviso Icono={IconCalendario} acciones={[
+                  feriado.otro && { texto: `Pasar al ${conDia(deIso(feriado.otro))}`, alTocar: () => cambiar(feriado, feriado.otro, `Reunión pasada al ${conDia(deIso(feriado.otro))}`) },
+                  { texto: 'Saltar esta semana', alTocar: () => cambiar(feriado, null, `Reunión del ${conDia(deIso(feriado.fecha))} saltada`) },
+                ]}>
+                  La reunión cae en feriado, el {conDia(deIso(feriado.fecha))}{feriado.nombre && feriado.nombre !== 'Feriado' ? ` (${feriado.nombre})` : ''}
+                </Aviso>
+              )}
+              {sinNotas && (
+                <Aviso Icono={IconSecReuniones} acciones={[
+                  { texto: 'Anotarla', alTocar: () => abrirReunion('nueva', null, sinNotas.fecha) },
+                  { texto: 'No hubo', alTocar: () => cambiar(sinNotas, null, `Sin reunión el ${conDia(deIso(sinNotas.fecha))}`) },
+                ]}>
+                  Reunión del {conDia(deIso(sinNotas.fecha))}, sin notas
+                </Aviso>
+              )}
+              {cerca.map((evento) => <Agendada key={evento.id} evento={evento} data={data} hoy={hoy} alEditar={setAgendando} alAbrir={setEnCurso} />)}
+            </ul>
+          </section>
+        )}
         <Insumo data={data} mutate={mutate} insumo={insumo} hoy={hoy} serie={serie} navegar={navegar} alAbrir={(pid) => abrirReunion(deHoy?.id ?? 'nueva', pid)} />
         <div className="reu-otras">
-          {agendadas.length > 0 && (
+          {despues.length > 0 && (
             <section className="panel reu-panel" aria-labelledby="reu-agendadas">
               <header className="reu-panel-cabeza"><h2 id="reu-agendadas">Agendadas</h2></header>
               <ul className="reu-agendadas">
-                {agendadas.map((evento) => {
-                  const p = proyecto(evento.proyectoId);
-                  const { contraparte, vinculo: clase, agenda } = evento.reunionParticular;
-                  const vinculo = etiquetaDeVinculo(data, evento);
-                  const equipo = (evento.responsableIds ?? []).map(persona).filter(Boolean);
-                  return (
-                    <li key={evento.id} style={conColor(p)}>
-                      <span className="reu-agendada-que">
-                        <span className="reu-agendada-cuando tnum" data-paso={evento.fecha < hoy || undefined}>
-                          {evento.fecha < hoy ? 'Falta registrarla, ' : `${diaRelativo(evento.fecha)} `}{fmtCorto(evento.fecha)}{evento.horaInicio ? `, ${evento.horaInicio} a ${evento.horaFin}` : ''}
-                        </span>
-                        <strong>{evento.titulo}</strong>
-                        <small>
-                          {p && <span><IconoProyecto proyecto={p} size="micro" />{p.nombre}</span>}
-                          {contraparte && <span>Con {contraparte}</span>}
-                          {vinculo && <span>{clase?.clase === 'entregable' ? 'Entregable' : 'Compromiso'}: {vinculo}</span>}
-                          {agenda.length > 0 && <span>{agenda.length} {agenda.length === 1 ? 'tema' : 'temas'}</span>}
-                        </small>
-                      </span>
-                      <span className="reu-agendada-acciones">
-                        {equipo.map((item) => <Avatar key={item.id} resp={item} title={item.nombre} />)}
-                        <IconButton label={`Editar la agenda de ${evento.titulo}`} tooltip="Editar" Icon={IconEditar} onClick={() => setAgendando(evento)} />
-                        <button type="button" className="btn-ghost" onClick={() => setEnCurso(evento)}><IconVideollamada aria-hidden="true" />Abrir</button>
-                      </span>
-                    </li>
-                  );
-                })}
+                {despues.map((evento) => <Agendada key={evento.id} evento={evento} data={data} hoy={hoy} alEditar={setAgendando} alAbrir={setEnCurso} />)}
               </ul>
             </section>
           )}
           <section className="panel reu-panel" aria-labelledby="reu-anteriores">
-            <header className="reu-panel-cabeza"><h2 id="reu-anteriores">Reuniones anteriores</h2></header>
+            <header className="reu-panel-cabeza"><h2 id="reu-anteriores">Reuniones anteriores</h2>
+              {sesiones.length >= DESDE_CUANTAS_SE_BUSCA && <input type="search" className="input reu-buscar" value={buscado} aria-label="Buscar en las reuniones anteriores" placeholder="Buscar" onChange={(e) => setBuscado(e.target.value)} />}
+            </header>
             {sesiones.length === 0 && <p className="reu-vacio">Todavía no hay reuniones</p>}
-            {sesiones.map((sesion) => (
-              <Sesion key={sesion.id} sesion={sesion} hoy={hoy} abierta={abierta === sesion.id} alAbrir={() => setAbierta(abierta === sesion.id ? null : sesion.id)}
+            {buscado.trim() && encontradas.length === 0 && <p className="reu-vacio">Sin resultados</p>}
+            {encontradas.map((sesion) => (
+              <Sesion key={sesion.id} data={data} sesion={sesion} hoy={hoy} abierta={abierta === sesion.id} alAbrir={() => setAbierta(abierta === sesion.id ? null : sesion.id)}
                 proyecto={proyecto} persona={persona} alCopiar={() => copiarActa(sesion)} alSeguir={() => abrirReunion(sesion.id)}
                 alEditar={(nota, boton) => { lapizRef.current = boton; setEditandoNota(nota); }} alAlternar={alternarTarea} />
             ))}
