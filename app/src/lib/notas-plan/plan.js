@@ -15,6 +15,14 @@
 // menos el informe") cada una se corre eso desde su fecha del plan.
 import { crearCalendario, diasDeSemana, pasoDesde, pasoHasta } from './dias.js';
 
+// Lo abierto que ya venció, sin repetir los pasos de una actividad vencida.
+export function vencidasDe(plan, hoy, menos = []) {
+  const suya = (t) => t.madre ?? t.id;
+  const fuera = new Set(menos.map((id) => { const t = plan.t.find((y) => y.id === id); return t ? suya(t) : id; }));
+  const vencida = (t) => !t.hecho && !t.conHora && t.b < hoy;
+  return plan.t.filter((t) => vencida(t) && !fuera.has(suya(t)) && !(t.madre && plan.t.some((m) => m.id === t.madre && vencida(m))));
+}
+
 export function crearPlan({ hoy, esHabil }) {
   const { mas, dif, sig } = crearCalendario(esHabil);
 
@@ -141,6 +149,21 @@ export function crearPlan({ hoy, esHabil }) {
       for (const x of pasos) lleva(x, k, n, por);
     };
 
+    // "Todo se corre una semana" mueve lo que falta: lo empezado conserva su
+    // inicio, y lo vencido, su fecha (se pregunta aparte; ver vencidasDe).
+    const llevaLoQueFalta = (y, k, n) => {
+      if (y.b < hoy) return;
+      // Adelantar no deja nada en días que ya pasaron.
+      const faltan = pasosDe(y).filter((x) => x.b >= hoy);
+      const pasos = faltan.filter((x) => k > 0 || mas(x.a, k) >= hoy);
+      // La actividad no termina antes que un paso que se queda en su día.
+      const quedan = faltan.filter((x) => !pasos.includes(x)).map((x) => x.b);
+      if (k < 0 && (y.a >= hoy || y.unDia || esPaso(y)) && mas(y.a, k) < hoy) return;
+      if (y.a >= hoy || y.unDia || esPaso(y)) lleva(y, k, n, null);
+      else conMovimiento(y, n, null, () => { y.b = Math.max(y.a, hoy, mas(y.b, k), ...quedan); });
+      for (const x of pasos) lleva(x, k, n, null);
+    };
+
     // Lo que va a la par y termina después cambia su cierre, no su inicio; con
     // `borde`, hasta dónde llegaba la que se movió.
     const llevaDesde = (y, k, n, por, borde) => {
@@ -200,7 +223,18 @@ export function crearPlan({ hoy, esHabil }) {
         if (o.porConfirmar && t) t.porConfirmar = true;
         const fuera = new Set((o.menos ?? []).flatMap((id) => { const x = s.t.find((y) => y.id === id); return x ? [deCual.get(id), ...(o.conLoQueSigue ? loQueSigue(x).map((y) => y.id) : [])] : []; }));
         const cuales = o.v === 'todos' ? s.t.filter((y) => deCual.get(y.id) === y.id && !y.hecho && !y.conHora) : t ? loQueSigue(t, o.todo) : [];
-        for (const y of cuales) if (!nombradas.has(y.id) && !fuera.has(y.id)) llevaConPasos(y, o.k, n, o.v === 'todos' ? null : t.id);
+        for (const y of cuales) {
+          if (nombradas.has(y.id) || fuera.has(y.id)) continue;
+          if (o.v === 'todos') llevaLoQueFalta(y, o.k, n);
+          else llevaConPasos(y, o.k, n, t.id);
+        }
+      }
+      // Lo vencido, cuando se confirma que también se mueve.
+      else if (o.o === 'vencidas') {
+        for (const y of s.t.filter((x) => o.cuales.includes(x.id))) {
+          if (o.porConfirmar) { y.porConfirmar = true; y.h.push({ n }); }
+          llevaConPasos(y, o.k, n, null);
+        }
       }
       // "Va del 4 al 20": cambian su inicio y su final. Los pasos que quedarían
       // antes del nuevo inicio se corren hasta él.

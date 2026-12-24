@@ -146,7 +146,8 @@ export function preguntaDe(x, { texto, capsulas, lecturas, plan, antesDe = [], h
     // Y "la entrega" a secas es la que sale ese día.
     const aSecas = dichas.every((w) => PASO.test(w));
     const justo = op.o === 'fin' && t.b !== op.v ? abiertas(plan).filter((y) => y.id !== t.id && y.b === op.v && (aSecas ? !y.madre : conPalabras(dichas)(y)) && !(REVISION.test(nor(y.n)) && !/revis/.test(oracion))) : [];
-    if (justo.length) { duda = true; opciones.unshift(...justo.map((y) => conT(y.id))); }
+    // Con su nombre completo, la nombrada sigue primero.
+    if (justo.length) { duda = true; const otras = justo.map((y) => conT(y.id)); if (exacta) suma(...otras); else opciones.unshift(...otras); }
   }
   // "La supervisión no, el campo se corre dos días": se nombra más de una.
   const llanaEntera = nor(texto.slice(x.ini, x.fin));

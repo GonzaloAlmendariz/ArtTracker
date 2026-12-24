@@ -76,7 +76,7 @@ export function plazoDelCliente([a, b], ctx, anteriores = []) {
 
   // "Yo le mando la propuesta el 12", dicho antes del plazo.
   const manda = z.slice(a, tiene.i).match(MANDO);
-  const corte = z.slice(a, tiene.i).match(/\s*,?\s*(?:\s(?:y|entonces|por\s+lo\s+que|asi\s+que|donde|pero)\s+)?(?:(?:ell[oa]s|el\s+cliente|(?:la|el)\s+[a-zñ]+|[a-zñ]+)\s+)?(?:que\s+)?$/);
+  const corte = z.slice(a, tiene.i).match(/(?<!\s)\s*,?\s*(?:\s(?:y|entonces|por\s+lo\s+que|asi\s+que|donde|pero)\s+)?(?:(?:ell[oa]s|el\s+cliente|(?:la|el)\s+[a-zñ]+|[a-zñ]+)\s+)?(?:que\s+)?$/);
   const finEnvio = a + corte.index;
   const dias0 = piezas.filter((x) => x.k === 'fec' && x.o >= a && x.fin <= finEnvio && Number.isFinite(x.v) && !x.f?.pas);
   const mio = manda && dias0.length === 1 && !gente.some((x) => x.o < a + manda.index && equipo.includes(x.v)) ? { i: a + manda.index, l: manda[0].length, fecha: dias0[0] } : null;

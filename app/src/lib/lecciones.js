@@ -7,6 +7,17 @@ import { conservarDesconocidos } from './campos-desconocidos.js';
 
 export const TIPOS_LECCION = Object.freeze(['repetir', 'mejorar']);
 export const TIPO_LECCION_LABEL = Object.freeze({ repetir: 'Funcionó bien', mejorar: 'Por mejorar' });
+// En una nota, el tipo va en el título de la línea: "Lección por mejorar: …". Sin
+// él, lo que la frase cuenta dice cuál es más probable.
+export const LINEA_DE_LECCION = /^\s*(?:[-*•]\s+)?(?:\*\*)?Lecci[oó]n(?: aprendida)?(?:\s+(que funcion[oó] bien|por mejorar))?:(?:\*\*)?\s*(.+)$/i;
+export const TIPO_EN_LA_LINEA = Object.freeze({ repetir: 'que funcionó bien', mejorar: 'por mejorar' });
+const SALIO_MAL = /\bno\s+(?:nos\s+|les\s+)?(?:funcion|sirvi|ayud|alcanz|resultó)|\bfalt|\bfall|\bmejorar|\bevitar|\bdemor|\btarde\b|\bdeb(?:imos|emos|ería)|\bpróxima vez/i;
+const SALIO_BIEN = /\b(?:funcion(?:ó|aron|o)|sirvi(?:ó|eron)|ayud(?:ó|aron)|result(?:ó|aron)\s+(?:muy\s+)?(?:bien|útil)|sali(?:ó|eron)\s+(?:muy\s+)?bien|(?:buena|gran)\s+idea|repetir)/i;
+export function tipoDeLeccionDicha(titulo, texto) {
+  if (titulo) return /mejorar/i.test(titulo) ? 'mejorar' : 'repetir';
+  return SALIO_BIEN.test(texto) && !SALIO_MAL.test(texto) ? 'repetir' : 'mejorar';
+}
+
 // Rótulo del segundo bloque según el tipo: qué conviene repetir o qué cambiar.
 export const APRENDIZAJE_LABEL = Object.freeze({ repetir: 'Práctica por repetir', mejorar: 'Cambio propuesto' });
 

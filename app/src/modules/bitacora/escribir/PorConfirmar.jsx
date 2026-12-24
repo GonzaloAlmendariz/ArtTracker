@@ -6,6 +6,9 @@ import { rotuloDeOpcion } from './rotulos.jsx';
 
 const limpia = (frase) => frase.trim().replace(/^y\s+/i, '').replace(/[\s,;.]+$/, '');
 
+// Lo que no se pregunta de una actividad: no hay otra que elegir.
+const SIN_OTRA = new Set(['leccion', 'vencidas']);
+
 // `conFrase`: con varias, cada una dice de qué frase sale.
 export default function PorConfirmar({ preguntas, faltan, elegida, conTab, conFrase, base, mas, porNombre, alMarcar, alElegir, alVerOtras }) {
   return (
@@ -15,7 +18,7 @@ export default function PorConfirmar({ preguntas, faltan, elegida, conTab, conFr
         const frase = limpia(x.frase);
         const salidas = (
           <span className="np-pregunta-mas">
-            <button type="button" className="np-pregunta-otra" onClick={(e) => alVerOtras(x, e.currentTarget)}>Otra<IconDesplegar aria-hidden="true" /></button>
+            {!SIN_OTRA.has(x.op.c.o) && <button type="button" className="np-pregunta-otra" onClick={(e) => alVerOtras(x, e.currentTarget)}>Otra<IconDesplegar aria-hidden="true" /></button>}
             <IconButton label="Dejar solo como texto" Icon={IconCerrar} onClick={() => alElegir(x, null)} />
           </span>
         );
@@ -32,7 +35,7 @@ export default function PorConfirmar({ preguntas, faltan, elegida, conTab, conFr
               if (!r) return null;
               const marcada = primera && i === elegida;
               return (
-                <button key={`${op.t}${op.v ?? op.k ?? ''}`} type="button" data-marcada={marcada || undefined}
+                <button key={`${op.t}${op.v ?? op.k ?? op.tipo ?? ''}`} type="button" data-marcada={marcada || undefined}
                   onPointerEnter={(e) => { if (primera && e.pointerType === 'mouse') alMarcar(x, i); }} onClick={() => alElegir(x, op)}>
                   <r.Icono aria-hidden="true" />
                   <span className="np-pregunta-que">{r.que}</span>
