@@ -8,7 +8,7 @@ import * as mut from '../../lib/mutators.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import {
-  conPersonaElegida, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, interpretarEntrada,
+  conPersonaElegida, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar, interpretarEntrada,
   motivoVinculoInvalido, moverAContinuacion, quitarVinculo, vincularEnCronograma, vinculoEnConflicto,
 } from '../../lib/constructor-cronograma.js';
 import { responsablePorFuncion } from '../../lib/funciones-plan.js';
@@ -87,6 +87,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     // Sin @nombre, quien tiene en el proyecto la función que dice el nombre; un
     // paso, la persona de su actividad o, si es revisar o enviar, quien coordina.
     if (destino.tipo !== 'fase') responsable ??= responsablePorFuncion(datos, suyo.id, entrada.nombre, { macroId: destino.macroId ?? null })?.persona ?? null;
+    let alarga = null;
     let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado "${entrada.mencionSinPersona}"` : '';
     if (destino.tipo === 'fase') {
       fechas = fechasNuevaFase({ etapas: suyo.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null, feriados });
@@ -100,12 +101,19 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
       if (macro) {
         fechas = fechasNuevaMicro({ macro, microsMacro: datos.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo, hoy, feriados });
         responsable ??= data.responsables.find((r) => r.id === (macro.responsableIds?.[0] ?? macro.responsableId)) ?? null;
-        if (fechas?.recortada) aviso = 'Una micro dura hasta 4 días hábiles';
-        else if (fechas && (fechas.inicio < macro.inicio || fechas.fin > macro.fin)) aviso = `La macro "${macro.nombre}" se alargará`;
+        if (fechas?.fin > macro.fin) {
+          const entregas = (suyo.entregables ?? []).filter((item) => item.macroId === macro.id && !item.noAplica).length;
+          alarga = { macroId: macro.id, desde: macro.fin, fin: fechas.fin, entregas };
+        }
+        aviso = [
+          fechas?.recortada ? 'Una micro dura hasta 4 días hábiles' : aviso,
+          alarga ? `La macro${alarga.entregas ? (alarga.entregas === 1 ? ' y su entrega pasan' : ' y sus entregas pasan') : ' pasa'} al ${fmtCorto(fechas.fin)}`
+            : fechas && fechas.inicio < macro.inicio ? `La macro empezará el ${fmtCorto(fechas.inicio)}` : '',
+        ].filter(Boolean).join('. ');
       }
     }
     if (!fechas) return null;
-    return { ...entrada, responsable, fechas, aviso, dibujado: Boolean(dibujo), habiles: diasHabiles(fechas.inicio, fechas.fin, destino.tipo === 'micro' ? null : feriados) };
+    return { ...entrada, responsable, fechas, aviso, alarga, dibujado: Boolean(dibujo), habiles: diasHabiles(fechas.inicio, fechas.fin, destino.tipo === 'micro' ? null : feriados) };
   };
 
   // ---------- escribir ----------
@@ -136,19 +144,22 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
   const agregarTodas = () => {
     const listas = [];
     const faltan = [];
+    const corridas = [];
     let datos = data;
     for (const fila of sinAgregar) {
       const previa = vistaPrevia(fila.destino, fila.texto, fila.dibujo, datos);
       if (!previa?.nombre || previa.mencionSinPersona) { faltan.push(fila); continue; }
       const params = paraCrear(fila.destino, previa);
       listas.push(params);
+      if (previa.alarga?.entregas) corridas.push(previa.alarga.fin);
       datos = crearEnCronograma(params)(datos);
     }
     if (listas.length) {
       aplicarConDeshacer({
         toast, mutate, colecciones: COLECCIONES, uniqueID: 'gantt-construir',
         cambio: (d) => listas.reduce((previo, params) => crearEnCronograma(params)(previo), d),
-        mensaje: listas.length === 1 ? `"${listas[0].nombre}" agregada` : `${listas.length} agregadas al cronograma`,
+        mensaje: `${listas.length === 1 ? `"${listas[0].nombre}" agregada` : `${listas.length} agregadas al cronograma`}${
+          corridas.length === 0 ? '' : corridas.length === 1 ? `. La entrega pasó al ${fmtCorto(corridas[0])}` : `. ${corridas.length} entregas cambiaron de fecha`}`,
       });
     }
     if (!faltan.length) { salir(); return; }
@@ -162,8 +173,8 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     const previa = vistaPrevia(destino, texto, dibujo);
     if (!previa?.nombre || previa.mencionSinPersona) return false;
     const params = paraCrear(destino, previa);
-    const crearYRecordar = (d) => {
-      const siguiente = crearEnCronograma(params)(d);
+    const crearCon = (fechas) => (d) => {
+      const siguiente = crearEnCronograma({ ...params, fechas })(d);
       if (siguiente === d) return d;
       if (destino.tipo === 'fase') {
         creadoRef.current = { tipo: 'fase', id: siguiente.proyectos.find((p) => p.id === proyecto.id)?.etapas.at(-1)?.id };
@@ -174,10 +185,18 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
       return siguiente;
     };
     const tipoTexto = destino.tipo === 'fase' ? 'Fase' : destino.tipo === 'macro' ? 'Macro' : 'Micro';
-    aplicarConDeshacer({
-      toast, mutate, cambio: crearYRecordar, colecciones: COLECCIONES, uniqueID: 'gantt-construir',
-      mensaje: `${tipoTexto} "${previa.nombre}" creada del ${fmtCorto(previa.fechas.inicio)} al ${fmtCorto(previa.fechas.fin)}`,
+    const crearla = (fechas, extra = '', acciones = []) => aplicarConDeshacer({
+      toast, mutate, cambio: crearCon(fechas), colecciones: COLECCIONES, uniqueID: 'gantt-construir', acciones,
+      mensaje: `${tipoTexto} "${previa.nombre}" creada del ${fmtCorto(fechas.inicio)} al ${fmtCorto(fechas.fin)}${extra}`,
     });
+    // Una entrega puede ser una fecha pactada: si la micro la corre, se dice y
+    // se ofrece dejarla donde estaba.
+    const { alarga } = previa;
+    const macro = alarga?.entregas ? data.macros.find((item) => item.id === alarga.macroId) : null;
+    const creada = crearla(previa.fechas, macro ? `. La entrega pasó al ${fmtCorto(alarga.fin)}` : '', macro ? [{
+      label: `Dejar la entrega el ${fmtCorto(alarga.desde)}`,
+      onClick: () => { mutate(creada.deshacer); crearla(fechasSinAlargar(macro, previa.fechas.dias)); },
+    }] : []);
     setBorrador((actual) => ({ ...actual, texto: '', dibujo: null }));
     return true;
   };

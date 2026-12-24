@@ -5,7 +5,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
-import { FASES_IMPORTACION, analizarLibroCronograma, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, normalizarTexto, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
+import { FASES_IMPORTACION, analizarLibroCronograma, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, personaDelExcel, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
 import CambiosDelExcel from './CambiosDelExcel.jsx';
 import { conciliarConElExcel, conLoLeido } from '../../lib/schedule-import-conciliar.js';
 import OrdenarImportacion from './OrdenarImportacion.jsx';
@@ -42,17 +42,9 @@ function fileSize(bytes) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function samePerson(raw, person) {
-  const responsibility = normalizarTexto(raw);
-  const name = normalizarTexto(person.nombre);
-  if (!responsibility || !name) return false;
-  const tokens = name.split(' ').filter((token) => token.length >= 4);
-  return tokens.length > 0 && tokens.every((token) => responsibility.includes(token));
-}
-
 function defaultMappings(plan, data) {
   return Object.fromEntries([...new Set(plan.activities.map((item) => item.responsibleRaw).filter(Boolean))]
-    .map((raw) => [raw, data.responsables.find((person) => samePerson(raw, person))?.id ?? '']));
+    .map((raw) => [raw, personaDelExcel(raw, data.responsables)?.id ?? '']));
 }
 
 function StepRail({ step }) {

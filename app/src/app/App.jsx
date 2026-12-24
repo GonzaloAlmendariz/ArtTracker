@@ -952,7 +952,6 @@ function Shell({ tema, onCambiarTema }) {
       />}
       {/* Los <select> abren el menú de la app, no el del sistema. */}
       <MenuDeSeleccion />
-      <VolverA />
       <main className="app-main" id="contenido" tabIndex={-1}>
         {!soloCronograma && <BarraSuperior
           proyectos={objetoProyectos}
@@ -967,6 +966,7 @@ function Shell({ tema, onCambiarTema }) {
           grupoActivoId={grupoActual?.id ?? null}
           iconosGrupo={ICONO_GRUPO}
         />}
+        <VolverA />
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. El aviso de
             acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
