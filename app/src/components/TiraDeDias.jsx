@@ -42,7 +42,7 @@ export default function TiraDeDias({ celdas, elegida = null, onElegir, colorDe, 
           data-tono={c.valor ? c.tono : undefined}
           onClick={() => onElegir(elegida === c.id ? null : c.id)}
         >
-          <span className="tira-dia-valor tnum"><CifraViva valor={c.valor} /></span>
+          <span className="tira-dia-valor tnum">{c.valor ? <CifraViva valor={c.valor} /> : <i className="tira-dia-punto" aria-hidden="true" />}</span>
           <span className="tira-dia-nombre">{c.etiqueta}</span>
           <span className="tira-dia-marcas" aria-hidden="true">
             {c.proyectos.slice(0, MAX_MARCAS).map((id) => <i key={id} style={{ '--p-color': colorPintado(colorDe(id) ?? 'var(--primary)') }} />)}

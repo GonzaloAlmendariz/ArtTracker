@@ -7,7 +7,7 @@ import { addDays, ESTADO_LABEL, esfuerzoDeActividadPersona, fmtCorto, fmtDiaSema
 import { textoEspera } from '../lib/esperas.js';
 import { IconAlerta, IconEnCurso, IconEstadoEspera, IconHecha, IconPendiente } from '../lib/icons.js';
 import { SIGUIENTE_ESTADO } from '../lib/mutators.js';
-import { rutaActividad } from '../lib/que-te-toca.js';
+import { rutaActividad, rutaProducto } from '../lib/que-te-toca.js';
 import IconoProyecto from './IconoProyecto.jsx';
 import { EsfuerzoNivel } from './ui.jsx';
 import './carril-semana.css';
@@ -71,19 +71,35 @@ function Actividad({ c, persona, saliendo, onEstado }) {
   );
 }
 
+// Una entrega: el rombo en su día y el nombre al lado que tiene sitio.
+function Entrega({ e, proyecto }) {
+  const irA = useIrA();
+  return (
+    <li className="carril-act carril-entrega" data-lado={e.lado}>
+      <span className="carril-rombo" style={{ gridColumn: e.columna + 1 }} aria-hidden="true"><i /></span>
+      <span className="carril-afuera" style={{ gridColumn: e.lado === 'despues' ? `${e.columna + 2} / -1` : `1 / ${e.columna + 1}` }}>
+        <button type="button" className="carril-nombre" onClick={() => irA(rutaProducto(proyecto.id, e.id))} title={`Abrir la entrega de ${proyecto.nombre}`} aria-label={`Entrega: ${e.nombre}, ${fmtLargo(e.fecha)}`}>
+          <span>{e.nombre}</span><small>Entrega</small>
+        </button>
+      </span>
+    </li>
+  );
+}
+
 export default function CarrilSemana({ grupos, persona, dias, onEstado, saliendo }) {
   return (
     <div className="carril" data-marca={onEstado ? '' : undefined}>
       <div className="carril-fondo" aria-hidden="true">
         {DIAS.map((i) => <i key={i} data-hoy={dias[i]?.esHoy ? '' : undefined} data-feriado={dias[i]?.feriado ? '' : undefined} />)}
       </div>
-      {grupos.map(({ proyecto, carriles }) => (
+      {grupos.map(({ proyecto, carriles, entregas = [] }) => (
         <section key={proyecto.id} style={{ '--p-color': colorPintado(proyecto.color) }} aria-label={proyecto.nombre}>
           <h4><IconoProyecto proyecto={proyecto} size="micro" /> <span>{proyecto.nombre}</span></h4>
           <ul>
             {carriles.map((c) => (
               <Actividad key={`${c.kind}-${c.a.id}`} c={c} persona={persona} onEstado={onEstado} saliendo={saliendo?.(c)} />
             ))}
+            {entregas.map((e) => <Entrega key={e.id} e={e} proyecto={proyecto} />)}
           </ul>
         </section>
       ))}

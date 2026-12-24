@@ -61,6 +61,16 @@ button.fun-persona { cursor: pointer; }
 .fun-elegir-herramienta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 .fun-elegir-herramienta input { width: 100%; min-width: 0; min-height: var(--h-cta); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--text); font-size: var(--text-note); }
 
+/* Se va con el mismo gesto con que entró. */
+.fun-puesta[data-sale] { animation: pieza-se-va 200ms var(--ease-std) forwards; }
+@keyframes pieza-se-va { to { opacity: 0; transform: scale(.9); } }
+.fun-opcion small { display: block; color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
+/* Editar y pasar pendientes comparten ventana: el contenido se desliza. */
+.fun-paso { display: contents; }
+.fun-paso[data-sentido] > * { animation: fun-paso 260ms var(--ease-asienta); --fun-desde: 28px; }
+.fun-paso[data-sentido="vuelve"] > * { --fun-desde: -28px; }
+@keyframes fun-paso { from { opacity: 0; transform: translateX(var(--fun-desde)); } }
+
 /* Pasar los pendientes: de quién a quién, y qué pasa. */
 .fun-relevos, .fun-relevos section { display: grid; gap: var(--space-4); }
 .fun-relevos section { gap: var(--space-2); }
@@ -86,4 +96,20 @@ button.fun-persona { cursor: pointer; }
   .fun-elegir-herramienta :is(input, button) { min-height: var(--toque-minimo); }
   .fun-elegir-herramienta input { font-size: 16px; }
 }
+.fun-pendientes label small small, .fun-pendientes label > span > small { display: block; }
+.fun-pendiente { display: grid; grid-template-columns: minmax(0, 1fr) var(--h-cta); align-items: center; }
+.fun-pendiente > label:only-child { grid-column: 1; }
+.app-shell .fun-abrir, .fun-abrir { justify-content: center; width: 100%; min-height: 44px; padding: 0; }
+.fun-abrir svg { width: var(--icon-standard); height: var(--icon-standard); transition: transform var(--dur-base) var(--ease-std); }
+.fun-abrir[aria-expanded="true"] svg { transform: rotate(180deg); }
+.fun-pliegue { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 240ms var(--ease-asienta), opacity 200ms var(--ease-std); }
+.fun-pliegue > ul { min-height: 0; margin: 0; padding: 0 var(--h-cta) 0 30px; overflow: hidden; list-style: none; }
+.fun-pliegue[data-sale] { grid-template-rows: 0fr; opacity: 0; }
+@starting-style { .fun-pliegue { grid-template-rows: 0fr; opacity: 0; } }
+.fun-carga { padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.fun-carga ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.fun-carga li { display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-note); }
+.fun-carga li strong { color: var(--text); }
+.fun-carga li[data-de-mas] strong { color: var(--danger-fg); }
+@media (prefers-reduced-motion: reduce) { .fun-paso > *, .fun-puesta[data-sale] { animation: none; } .fun-pliegue, .fun-abrir svg { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .fun-puesta { animation: none; } .fun-persona, .fun-opcion { transition: none; } }

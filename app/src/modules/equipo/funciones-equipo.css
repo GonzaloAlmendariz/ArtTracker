@@ -41,6 +41,11 @@
    celda a más del doble de alto. */
 .fun-fila dd { display: flex; flex-direction: column; gap: var(--space-1); }
 .fun-tablero :is(.fun-persona, .hueco) { width: 100%; min-height: var(--h-cta); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1); border-radius: var(--radius-control); }
+.fun-fila dd { position: relative; }
+.fun-cara { display: block; animation: fun-cara-entra 240ms var(--ease-asienta); }
+.fun-cara[data-sale] { position: absolute; z-index: 1; inset: calc(var(--i) * (var(--h-cta) + var(--space-1))) 0 auto; animation: fun-cara-sale 240ms var(--ease-std) forwards; }
+@keyframes fun-cara-entra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fun-cara-sale { to { opacity: 0; transform: translateY(-8px); } }
 .fun-tablero .hueco { padding-inline: var(--space-3); }
 .fun-tablero .hueco[data-tono="warn"] { border-color: color-mix(in srgb, var(--warn) 45%, var(--surface)); background: var(--warn-bg); color: var(--warn-fg); }
 .fun-tablero .hueco[data-tono="warn"] > svg { color: inherit; }
@@ -68,5 +73,6 @@
   .fun-fila { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
   .fun-fila dl { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fun-tablero :is(.fun-persona, .hueco) { min-height: var(--toque-minimo); }
+  .app-shell .fun-fila .fun-lapiz { width: var(--toque-minimo); height: var(--toque-minimo); }
 }
-@media (prefers-reduced-motion: reduce) { .fun-tarjeta, .fun-fila { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fun-tarjeta, .fun-fila { transition: none; } .fun-cara { animation: none; } }

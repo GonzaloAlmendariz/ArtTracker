@@ -6,11 +6,12 @@ import { Cifras, PageHeader, ViewSwitch } from '../../components/ui.jsx';
 import {
   analizarPlanCapacidad, capacidadDisponibleDias, capacidadEfectivaPorSemana,
 } from '../../lib/capacity-planning.js';
-import { celdaPorMirar, filasDeCarga, semanasDeCarga } from '../../lib/carga-semanas.js';
+import { celdaPorMirar, filasDeCarga, medidaDeFila, porCarga, semanasDeCarga } from '../../lib/carga-semanas.js';
 import {
   addDays, AJUSTES_CARGA_DEFAULT, feriadosSet, hoyISO, lunesDe, responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
 import { actividadesAbiertasDe, sinTerminarDe } from '../../lib/equipo-semanas.js';
+import { IconOrdenar } from '../../lib/icons.js';
 import { ISOTIPO_MONO } from '../../lib/marca.js';
 import * as mut from '../../lib/mutators.js';
 import { useStore } from '../../lib/store.jsx';
@@ -41,6 +42,7 @@ export default function Carga({
   const guardar = (cambios) => (onParametros ? onParametros(cambios) : setLocal((x) => ({ ...x, ...cambios })));
   const [porDefecto] = useState(horizonteInicial);
   const horizonte = HORIZONTES.includes(Number(elegido.semanas)) ? Number(elegido.semanas) : porDefecto;
+  const [ordenado, setOrdenado] = useState(false);
   const [editandoNiveles, setEditandoNiveles] = useState(false);
   const elegida = elegido.persona ? { personaId: elegido.persona, semana: elegido.semana } : null;
   const lateral = useRef(null);
@@ -161,10 +163,11 @@ export default function Carga({
         ) : (
           <div className="carga-tablero">
             <CargaPorSemana
-              columnas={equipo.columnas} proyectos={equipo.proyectos} tope={equipo.tope} filas={filas}
+              columnas={equipo.columnas} proyectos={equipo.proyectos} tope={equipo.tope} filas={ordenado ? porCarga(filas, medidaDeFila) : filas} orden={String(ordenado)}
               seleccion={seleccion} onElegir={elegir}
               onElegirSemana={(semana) => elegir(celdaPorMirar(filas, semana))}
-              acciones={(
+              acciones={(<>
+                <button type="button" className="btn-quiet" aria-pressed={ordenado} aria-label="Ordenar por carga" onClick={() => setOrdenado((v) => !v)}><IconOrdenar aria-hidden="true" /> Por carga</button>
                 <div className="seg-switch" role="group" aria-label="Cuántas semanas">
                   {HORIZONTES.map((h) => (
                     <button key={h} type="button" className={h === horizonte ? 'is-active' : ''} aria-pressed={h === horizonte} onClick={() => guardar({ semanas: String(h) })}>
@@ -172,7 +175,7 @@ export default function Carga({
                     </button>
                   ))}
                 </div>
-              )}
+              </>)}
             />
             <section className="carga-lateral" ref={lateral} aria-label={modo === 'aliviar' ? 'Reducir sobrecarga' : 'Detalle'}>
               <ViewSwitch value={modo} onChange={setModo} options={MODOS} label="Detalle o cambios sugeridos" />
@@ -180,7 +183,7 @@ export default function Carga({
                 ? <AjustesSugeridos plan={planCapacidad} datos={datosFiltrados} sinCarga={sinCarga} mutate={mutate} />
                 : fila && (
                   <DetalleCarga data={datosFiltrados} persona={fila.persona} celda={fila.celdas.find((c) => c.semana === seleccion.semana)}
-                    ajustes={datosFiltrados.ajustesCarga ?? AJUSTES_CARGA_DEFAULT} onNiveles={() => setEditandoNiveles(true)} />
+                    ajustes={datosFiltrados.ajustesCarga ?? AJUSTES_CARGA_DEFAULT} onNiveles={() => setEditandoNiveles(true)} todo={data} mutate={mutate} />
                 )}
             </section>
           </div>
