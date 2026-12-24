@@ -13,7 +13,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import AppDateField from './AppDateField.jsx';
+import { PedirPlazo } from './PedirPlazo.jsx';
+import RespuestaDeTarea from './RespuestaDeTarea.jsx';
 import PautaRevision from './PautaRevision.jsx';
 import { ElegirArchivo } from './ArchivosDrive.jsx';
 import SubirArchivos from './SubirArchivos.jsx';
@@ -21,13 +22,14 @@ import { useStoreOpcional } from '../lib/store.jsx';
 import { entregableCerrado, fmtLargo } from '../lib/domain.js';
 import { esVistaDelEquipo, pedirYo } from '../lib/como-equipo.js';
 import { autorDeSesion } from '../lib/mutators.js';
+import { pedidoALaVista } from '../lib/pedidos-de-plazo.js';
 import { avisoDeEntrega, productoEsDe } from '../lib/que-te-toca.js';
 import { rondaAbierta } from '../lib/revision.js';
 import { borrarEnvio, cambiarEnvio, leerEnvio, suscribirEnvios } from '../lib/envios-en-curso.js';
 import { envioRetirable } from '../lib/revision-equipo.js';
 import { participaEn } from '../lib/operaciones/equipo.js';
 import { pautaDeEntregable, pautaMarcada } from '../lib/pautas-revision.js';
-import { IconEstadoPorVencer as IconReloj, IconHecha, IconPendiente } from '../lib/icons.js';
+import { IconEstadoPorVencer as IconReloj, IconEstadoVencido, IconHecha, IconPendiente } from '../lib/icons.js';
 import './acciones-del-equipo.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -73,8 +75,6 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const [ocupado, setOcupado] = useState(null);
   const [error, setError] = useState('');
   const [hecho, setHecho] = useState('');
-  const [fecha, setFecha] = useState(null);
-  const [motivo, setMotivo] = useState('');
   // «Entregar» en Mi día llega con ?enviar=1: el formulario ya abierto y a la vista.
   const [parametros, setParametros] = useSearchParams();
   const caja = useRef(null);
@@ -105,6 +105,12 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   // El saludo y la despedida se leen aparte; los puntos, uno por uno.
   const lectura = porCorregir ? leerDevolucion(porCorregir) : null;
   const aviso = avisoDeEntrega(entregable, hoy);
+  // Antes de enviar una corrección se ve lo que falta (23 dic). No impide enviar.
+  const porMarcar = lectura ? lectura.puntos.filter((p) => !p.resuelta && !p.atendida).length : 0;
+  const falta = porCorregir ? [
+    !adjuntos.length && !archivo && !subiendo && 'Sin archivos',
+    !nota.trim() && 'Sin descripción',
+  ].filter(Boolean) : [];
   const pauta = pautaDeEntregable(data, entregable);
   const args = { proyectoId: proyecto.id, entregableId: entregable.id };
 
@@ -134,12 +140,10 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     : 'Versión enviada. Coordinación la verá en su bandeja.')
     .then((ok) => { if (ok) { borrarEnvio(claveEnvio); } });
   const retirar = () => correr('retirar', [{ op: 'equipo.retirar_envio', args }], 'Envío retirado. Puedes volver a enviarlo cuando esté listo.');
-  const pedirPlazo = () => {
-    if (!fecha) { setError('Elige la fecha que necesitas.'); return; }
-    if (!motivo.trim()) { setError('Escribe en una línea por qué hace falta más plazo.'); return; }
-    correr('plazo', [{ op: 'equipo.pedir_plazo', args: { ...args, fecha, motivo: motivo.trim() } }],
-      `Pedido enviado: coordinación decide si pasa al ${fmtLargo(fecha)}.`).then((ok) => { if (ok) { setFecha(null); setMotivo(''); } });
-  };
+  const pedido = pedidoALaVista(data, personaId, 'entregable', entregable.id, hoy);
+  const pedirPlazo = ({ fecha, motivo }) => correr('plazo', [{ op: 'equipo.pedir_plazo', args: { ...args, fecha, ...(motivo ? { motivo } : {}) } }],
+    `Pedido enviado: coordinación decide si pasa al ${fmtLargo(fecha)}.`);
+  const retirarPedido = () => correr('retirar-pedido', [{ op: 'equipo.retirar_pedido', args: { pedidoId: pedido.pedidoId } }], 'Pedido retirado.');
   // Un punto puede reunir varias observaciones guardadas: se marcan juntas,
   // solo las que cambian.
   const marcar = (punto) => {
@@ -161,6 +165,8 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
           <IconReloj aria-hidden="true" />{aviso.texto}
         </p>
       )}
+
+      {pedido && !cerrado && <RespuestaDeTarea data={data} pedido={pedido} fecha={entregable.fecha} hoy={hoy} />}
 
       {porCorregir && !enEspera && (
         <div className="acciones-equipo-observaciones">
@@ -208,7 +214,11 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
             <Button label="Retirar envío" variant="secondary" size="sm" isLoading={ocupado === 'retirar'}
               isDisabled={ocupado !== null} onClick={retirar} />
           )}
-          {!cerrado && !enEspera && (
+          {pedido?.estado === 'pendiente' && !cerrado && (
+            <Button label="Retirar pedido" variant="ghost" size="sm" className="con-cuerpo" isLoading={ocupado === 'retirar-pedido'}
+              isDisabled={ocupado !== null} onClick={retirarPedido} />
+          )}
+          {!cerrado && !enEspera && pedido?.estado !== 'pendiente' && (
             <Button label="Pedir más plazo" variant="ghost" size="sm" className="con-cuerpo" isDisabled={ocupado !== null}
               onClick={() => { setAbierto('plazo'); setError(''); setHecho(''); }} />
           )}
@@ -225,25 +235,23 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
           <SubirArchivos proyecto={proyecto} entregable={entregable} envio={envio} cambiar={cambiar} />
           <ElegirArchivo proyecto={proyecto} entregable={entregable} data={data} value={archivo} onChange={(v) => cambiar({ archivo: v })} label="O un archivo que ya está en Drive" />
           <PautaRevision puntos={pauta} marcados={marcados} onChange={(v) => cambiar((e) => ({ marcados: typeof v === 'function' ? v(e.marcados) : v }))} />
+          {falta.length > 0 && (
+            <ul className="acciones-equipo-falta" aria-label="Falta antes de enviar">
+              {falta.map((texto) => <li key={texto}><IconEstadoVencido aria-hidden="true" />{texto}</li>)}
+            </ul>
+          )}
           <p className="acciones-equipo-ayuda">Mientras coordinación no empiece a revisarla, puedes retirarla.</p>
           <div className="acciones-equipo-botones">
-            <Button label={subiendo ? 'Subiendo archivos…' : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo} onClick={enviar} />
+            <Button label={subiendo ? 'Subiendo archivos…' : porMarcar ? `Enviar con ${porMarcar === 1 ? '1 observación' : `${porMarcar} observaciones`} por corregir` : 'Enviar versión'} variant="primary" size="sm" isLoading={ocupado === 'enviar'} isDisabled={ocupado !== null || subiendo} onClick={enviar} />
             <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
           </div>
         </div>
       )}
 
       {abierto === 'plazo' && (
-        <div className="acciones-equipo-formulario" role="group" aria-label="Pedir más plazo">
-          <AppDateField label="Nueva fecha" value={fecha ?? ''} onChange={setFecha} min={hoy} permiteVaciar={false}
-            ayuda={entregable.fecha ? `La fecha actual es el ${fmtLargo(entregable.fecha)}.` : null} />
-          <TextArea label="Motivo" placeholder="Por ejemplo: el cliente cambió el cuestionario" value={motivo} rows={2} onChange={setMotivo} />
-          <p className="acciones-equipo-ayuda">Llega a coordinación, que lo acepta o no. La fecha no cambia hasta entonces.</p>
-          <div className="acciones-equipo-botones">
-            <Button label="Enviar pedido" variant="primary" size="sm" isLoading={ocupado === 'plazo'} isDisabled={ocupado !== null} onClick={pedirPlazo} />
-            <Button label="Cancelar" variant="ghost" size="sm" isDisabled={ocupado !== null} onClick={() => setAbierto(null)} />
-          </div>
-        </div>
+        <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado === 'plazo'}
+          pieza={{ tipo: 'entregable', id: entregable.id, fecha: entregable.fecha ?? null }}
+          onEnviar={pedirPlazo} onCancelar={() => setAbierto(null)} />
       )}
 
       {error && <p className="acciones-equipo-aviso" role="alert">{error}</p>}

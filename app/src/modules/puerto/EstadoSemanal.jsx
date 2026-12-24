@@ -6,6 +6,9 @@ import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Avatar, Cifras, EmptyState, ViewRegion, ViewSwitch } from '../../components/ui.jsx';
+import AvisoDiaDeReunion from '../../components/AvisoDiaDeReunion.jsx';
+import { MarcaEstado } from '../../components/Estado.jsx';
+import PasoDePeriodo from '../../components/PasoDePeriodo.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { fmtCorto } from '../../lib/domain.js';
 import { estadoSemanal, estadoSemanalEnTexto } from '../../lib/estado-semanal.js';
@@ -17,14 +20,15 @@ import './estado-semanal.css';
 
 const Mas = ({ n, uno, varios }) => (n > 0 ? <li className="semanal-mas">y {n} {n === 1 ? uno : varios}</li> : null);
 
-function FilaEstudio({ fila, conTrabado, personaDe, onAbrir, onEntrega }) {
+function FilaEstudio({ fila, anterior, conTrabado, personaDe, onAbrir, onEntrega }) {
   return (
     <li className="semanal-fila">
       <button type="button" className="semanal-fila-cabeza" onClick={onAbrir} title={`Abrir ${fila.nombre}`}>
         <ProyectoIdentidad proyecto={fila} size="micro" mostrarCodigo={false} />
-        <span className="semanal-salud" data-tono={fila.salud.tono}>{fila.salud.texto}</span>
+        {/* De una semana pasada no se guarda el estado: solo lo que cambió. */}
+        {!anterior && <span className="semanal-salud" data-tono={fila.salud.tono}>{fila.salud.texto}</span>}
       </button>
-      <div className="semanal-bloque" data-vacio={!fila.entregas.length || undefined}>
+      {!anterior && <div className="semanal-bloque" data-vacio={!fila.entregas.length || undefined}>
         <h4 className="micro-label">Se entrega</h4>
         {fila.entregas.length ? (
           <ul className="semanal-entregas">
@@ -32,7 +36,7 @@ function FilaEstudio({ fila, conTrabado, personaDe, onAbrir, onEntrega }) {
               <li key={e.id}>
                 <button type="button" className="fila-tinte" onClick={() => onEntrega(e.id)}>
                   <span className="semanal-dia tnum" data-vencida={e.vencida || undefined}>{e.dia}</span>
-                  <span>{e.nombre}</span>
+                  <span>{e.nombre}{e.enRevision && ' '}{e.enRevision && <MarcaEstado tono="revision" className="semanal-en-revision">En revisión</MarcaEstado>}</span>
                   <span className="semanal-quien">{e.responsableIds.map(personaDe).filter(Boolean).slice(0, 2).map((p) => <Avatar key={p.id} resp={p} title={p.nombre} />)}</span>
                 </button>
               </li>
@@ -40,7 +44,7 @@ function FilaEstudio({ fila, conTrabado, personaDe, onAbrir, onEntrega }) {
             <Mas n={fila.entregasMas} uno="entrega más" varios="entregas más" />
           </ul>
         ) : <p className="semanal-nada">Sin entregas</p>}
-      </div>
+      </div>}
       <div className="semanal-bloque" data-vacio={!fila.cambios.length || undefined}>
         <h4 className="micro-label">Cambió en la semana</h4>
         {fila.cambios.length ? (
@@ -54,7 +58,7 @@ function FilaEstudio({ fila, conTrabado, personaDe, onAbrir, onEntrega }) {
       {conTrabado && (
         <div className="semanal-bloque" data-vacio={!fila.trabado.length || undefined}>
           {fila.trabado.length > 0 && <>
-            <h4 className="semanal-salud" data-tono="atento"><IconSecEsperas aria-hidden="true" />Trabado</h4>
+            <h4 className="semanal-salud" data-tono="atento"><IconSecEsperas aria-hidden="true" />En espera</h4>
             <ul>
               {fila.trabado.map((t) => <li key={t}>{t}</li>)}
               <Mas n={fila.trabadoMas} uno="más" varios="más" />
@@ -113,10 +117,11 @@ function RespuestasEquipo({ equipo }) {
 export default function EstadoSemanal({ data, abrirProyecto }) {
   const toast = useToast();
   const [tipo, setTipo] = useState('todos');
-  const estado = useMemo(() => estadoSemanal(data, { tipoCliente: tipo === 'todos' ? null : tipo }), [data, tipo]);
+  const [anterior, setAnterior] = useState(false);
+  const estado = useMemo(() => estadoSemanal(data, { tipoCliente: tipo === 'todos' ? null : tipo, anterior }), [data, tipo, anterior]);
   const sinRespuestas = estado.filas.some((f) => f.equipo) && estado.filas.every((f) => !f.equipo?.respuestas.length);
   const irA = useIrA();
-  const conTrabado = estado.trabados > 0;
+  const conTrabado = !estado.anterior && estado.trabados > 0;
   const personaDe = (id) => data.responsables.find((p) => p.id === id);
   const copiar = async () => {
     try {
@@ -133,14 +138,17 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
       description={[
         estado.pregunta?.texto ? `${estado.pregunta.texto}.` : null,
         // Una vez para todos y no en cada estudio (18 dic).
-        sinRespuestas ? 'Nadie del equipo respondió todavía.' : null,
+        sinRespuestas ? (estado.anterior ? 'Sin respuestas del equipo.' : 'Nadie del equipo respondió todavía.') : null,
       ].filter(Boolean).join(' ') || undefined}
       meta={<Cifras items={[
         estado.filas.length > 0 && { valor: estado.filas.length, etiqueta: estado.filas.length === 1 ? 'estudio' : 'estudios' },
-        estado.trabados > 0 && { valor: estado.trabados, etiqueta: 'con algo trabado' },
+        conTrabado && { valor: estado.trabados, etiqueta: 'en espera' },
       ].filter(Boolean)} />}
       actions={(
         <>
+          {(estado.hayAnterior || anterior) && (
+            <Button label={anterior ? 'Semana actual' : 'Semana anterior'} variant="secondary" size="sm" onClick={() => setAnterior((v) => !v)} />
+          )}
           {estado.tipos.length > 1 && (
             <ViewSwitch
               label="Tipo de cliente"
@@ -154,14 +162,16 @@ export default function EstadoSemanal({ data, abrirProyecto }) {
         </>
       )}
     >
+      {!estado.anterior && <AvisoDiaDeReunion reunion={estado.reunion} />}
+      <PasoDePeriodo raiz=".view-region.semanal" piezas=".semanal-tabla" titulo=".semanal h2" vista="semana" periodo={estado.reunion.fecha} />
       {estado.filas.length ? (
-        <div className="semanal-tabla" data-trabado={conTrabado || undefined}>
+        <div className="semanal-tabla" data-trabado={conTrabado || undefined} data-anterior={estado.anterior || undefined}>
           <div className="semanal-fila semanal-titulos" aria-hidden="true">
-            <span>Proyecto</span><span>Se entrega</span><span>Cambió desde el {fmtCorto(estado.desde)}</span>{conTrabado && <span>Trabado</span>}
+            <span>Proyecto</span>{!estado.anterior && <span>Se entrega</span>}<span>{estado.anterior ? `Cambió del ${fmtCorto(estado.desde)} al ${fmtCorto(estado.reunion.fecha)}` : `Cambió desde el ${fmtCorto(estado.desde)}`}</span>{conTrabado && <span>En espera</span>}
           </div>
           <ul className="semanal-lista">
             {estado.filas.map((fila) => (
-              <FilaEstudio key={fila.proyectoId} fila={fila} conTrabado={conTrabado} personaDe={personaDe}
+              <FilaEstudio key={fila.proyectoId} fila={fila} anterior={estado.anterior} conTrabado={conTrabado} personaDe={personaDe}
                 onAbrir={() => abrirProyecto?.(fila.proyectoId)}
                 onEntrega={(id) => irA(`/proyectos/${encodeURIComponent(fila.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(id)}`)} />
             ))}

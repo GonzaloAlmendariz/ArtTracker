@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { horaDeMomento, momentoDeTexto, textoMomento, vencioAhora } from './momento-dia.js';
+import { enSuMadrugada, horaDeMomento, momentoDeTexto, textoMomento, vencioAhora } from './momento-dia.js';
 import { addMicro, updMicro } from './mutators.js';
 import { calcularAtenciones } from './attention.js';
 import { textoPlazoTarea, textoPlazoEquipo } from './reporte-equipo.js';
 import { compromisosDeEntrada } from './compromisos.js';
 import { lineasDeHistorial } from './historial-actividad.js';
+import { contextoCompleto } from './operaciones/reloj.js';
+import { lecturaDePlazo } from './ciclo-a-la-vista.js';
+import { hoyISO } from './domain.js';
 
 // Lima es UTC-5: las 12:30 de Lima son las 17:30 UTC.
 const enLima = (fecha, hora) => new Date(`${fecha}T${hora}:00-05:00`);
@@ -82,4 +85,17 @@ test('fuera del horario laboral: de 6:30 p. m. a 6:00 a. m. en Lima', async () =
   );
   assert.equal(diaDeTrabajo('2026-12-22T10:59:00Z'), '2026-12-21');
   assert.equal(diaDeTrabajo('2026-12-22T11:00:00Z'), '2026-12-22');
+});
+
+test('la madrugada sigue siendo el día anterior hasta las 6:00 a. m.', () => {
+  assert.equal(hoyISO(enLima('2026-12-25', '01:30')), '2026-12-25', 'un instante dado se lee por su fecha');
+  assert.equal(enSuMadrugada('2026-12-24', enLima('2026-12-25', '01:30')), true);
+  assert.equal(enSuMadrugada('2026-12-24', enLima('2026-12-25', '06:00')), false);
+  assert.equal(enSuMadrugada('2026-12-24', enLima('2026-12-24', '23:00')), false);
+  // «Hasta el mediodía» del 24 ya pasó a la 1:30 a. m. del 25.
+  assert.equal(vencioAhora({ fecha: '2026-12-24', momento: 'mediodia', hoy: '2026-12-24', ahora: enLima('2026-12-25', '01:30') }), true);
+  assert.equal(contextoCompleto({ ahora: enLima('2026-12-25', '05:59').toISOString() }).hoy, '2026-12-24');
+  assert.equal(contextoCompleto({ ahora: enLima('2026-12-25', '06:00').toISOString() }).hoy, '2026-12-25');
+  assert.equal(lecturaDePlazo('2026-12-24', '2026-12-24', enLima('2026-12-25', '01:30')).resto, 'Hasta las 6:00 a. m.');
+  assert.equal(lecturaDePlazo('2026-12-24', '2026-12-24', enLima('2026-12-24', '20:00')).resto, null);
 });

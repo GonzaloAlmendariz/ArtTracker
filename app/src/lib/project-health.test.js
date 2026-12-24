@@ -68,14 +68,14 @@ test('registra una desviación de línea base sin confundirla con ausencia de ev
 test('atribuye presión de capacidad al proyecto que participa en el pico', () => {
   const data = base();
   data.macros.push({
-    id: 'm-1', proyectoId: 'p-1', nombre: 'Campo', inicio: '2026-07-20', fin: '2026-07-24',
+    id: 'm-1', proyectoId: 'p-1', nombre: 'Campo', inicio: '2026-07-13', fin: '2026-07-17',
     estado: 'pendiente', responsableId: 'r-1',
   });
   data.micros.push({
-    id: 'mi-1', proyectoId: 'p-1', nombre: 'Control', fecha: '2026-07-21', dias: 3,
+    id: 'mi-1', proyectoId: 'p-1', nombre: 'Control', fecha: '2026-07-14', dias: 3,
     estado: 'pendiente', responsableId: 'r-1',
   });
-  const salud = evaluarSaludProyecto(data, 'p-1', '2026-07-18');
+  const salud = evaluarSaludProyecto(data, 'p-1', '2026-07-11');
   assert.equal(salud.capacidad.maxExceso, 3);
   assert.equal(salud.factores.find((item) => item.id === 'capacidad')?.penalizacion, 6);
 });

@@ -1,0 +1,10 @@
+/* Pedir más plazo (PedirPlazo.jsx) y la respuesta que se lee en la fila. */
+.pedir-plazo { display: grid; gap: var(--space-2); min-width: 0; padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.pedir-plazo-dias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.pedir-plazo-dias > .plazo-devolucion-atajo { justify-content: center; text-align: center; }
+.respuesta-tarea { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; margin-top: var(--space-1); color: var(--text); font-size: var(--text-note); font-weight: 400; line-height: 1.4; }
+.respuesta-tarea > .avatar { flex: none; width: 22px; height: 22px; font-size: 10px; }
+.respuesta-tarea > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); margin-top: 2px; color: var(--text-soft); }
+.respuesta-tarea-texto { min-width: 0; overflow-wrap: anywhere; }
+.respuesta-tarea-texto > b { font-weight: 600; }
+.respuesta-tarea-texto > time { color: var(--text-soft); font-size: var(--text-caption); }

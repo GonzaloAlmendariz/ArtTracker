@@ -1,4 +1,4 @@
-import { addDays, esFinDeSemana } from './domain.js';
+import { addDays, esDiaHabil } from './domain.js';
 
 export const PLANES_RECUPERACION = Object.freeze({
   bloqueos: {
@@ -44,7 +44,7 @@ export function fechaRevisionPlan(factorId, fecha) {
   let pendientes = plan.diasRevision;
   while (pendientes > 0) {
     cursor = addDays(cursor, 1);
-    if (!esFinDeSemana(cursor)) pendientes -= 1;
+    if (esDiaHabil(cursor)) pendientes -= 1;
   }
   return cursor;
 }

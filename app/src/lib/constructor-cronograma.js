@@ -1,7 +1,7 @@
 // Constructor del cronograma (modo «Construir» del Gantt): lo que se escribe,
 // se dibuja o se une sobre el cronograma pasa por aquí antes de llegar a los
 // mutadores. Sin React: fechas, lectura de lo escrito, plantillas y vínculos.
-import { addDays, diffDays, esFinDeSemana, rangoMicro, MAX_DIAS_MICRO } from './domain.js';
+import { addDays, diffDays, esDiaHabil, feriadosSet, primerDiaHabil, rangoMicro, MAX_DIAS_MICRO } from './domain.js';
 import { fechaParaNuevaMicro } from './sugerencias-plan.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 import {
@@ -15,24 +15,22 @@ export const DIAS_MACRO_SUGERIDOS = 5;
 export const DIAS_FASE_SUGERIDOS = 10;
 
 // ---------- días hábiles ----------
-export const siguienteHabil = (iso) => {
-  let dia = iso;
-  while (esFinDeSemana(dia)) dia = addDays(dia, 1);
-  return dia;
-};
+// `feriados`: los del equipo (feriadosSet). Sin él cuentan los nacionales. Con
+// `null` no se saltan: así mide su duración una micro (rangoMicro).
+export const siguienteHabil = primerDiaHabil;
 // Último día de un tramo de `dias` días hábiles que empieza en `inicio`.
-export const finHabil = (inicio, dias) => {
-  let fin = siguienteHabil(inicio);
+export const finHabil = (inicio, dias, feriados) => {
+  let fin = siguienteHabil(inicio, feriados);
   let restantes = Math.max(1, dias) - 1;
   while (restantes > 0) {
     fin = addDays(fin, 1);
-    if (!esFinDeSemana(fin)) restantes -= 1;
+    if (esDiaHabil(fin, feriados)) restantes -= 1;
   }
   return fin;
 };
-export const diasHabiles = (inicio, fin) => {
+export const diasHabiles = (inicio, fin, feriados) => {
   let total = 0;
-  for (let dia = inicio; dia <= fin; dia = addDays(dia, 1)) if (!esFinDeSemana(dia)) total += 1;
+  for (let dia = inicio; dia <= fin; dia = addDays(dia, 1)) if (esDiaHabil(dia, feriados)) total += 1;
   return Math.max(1, total);
 };
 const finDeActividad = (kind, actividad) => (kind === 'macro' ? actividad.fin : rangoMicro(actividad).fin);
@@ -84,37 +82,37 @@ export function interpretarEntrada(texto, responsables = []) {
 // `dibujo` = { inicio, fin? }: lo marcado sobre los días. Sin fin, el inicio
 // queda fijo y la duración sale de lo escrito o de la sugerencia.
 // Con `hoy`, lo sugerido nunca empieza en un día que ya pasó.
-export function fechasNuevaMacro({ etapa, macrosEtapa = [], duracion = null, dibujo = null, hoy = null }) {
+export function fechasNuevaMacro({ etapa, macrosEtapa = [], duracion = null, dibujo = null, hoy = null, feriados }) {
   if (dibujo?.inicio && dibujo?.fin && !duracion) return { inicio: dibujo.inicio, fin: dibujo.fin };
   const ultimoFin = macrosEtapa.map((macro) => macro.fin).filter(Boolean).sort().pop();
   let base = ultimoFin ? addDays(ultimoFin, 1) : etapa?.inicio;
   if (base && hoy && base < hoy) base = hoy;
   if (!dibujo?.inicio && !base) return null;
-  const inicio = dibujo?.inicio ?? siguienteHabil(base);
-  return { inicio, fin: finHabil(inicio, duracion?.dias ?? DIAS_MACRO_SUGERIDOS) };
+  const inicio = dibujo?.inicio ?? siguienteHabil(base, feriados);
+  return { inicio, fin: finHabil(inicio, duracion?.dias ?? DIAS_MACRO_SUGERIDOS, feriados) };
 }
 
-export function fechasNuevaMicro({ macro, microsMacro = [], duracion = null, dibujo = null, hoy = null }) {
-  const propuesta = dibujo?.inicio ?? fechaParaNuevaMicro(macro, microsMacro, hoy) ?? macro?.inicio;
+export function fechasNuevaMicro({ macro, microsMacro = [], duracion = null, dibujo = null, hoy = null, feriados }) {
+  const propuesta = dibujo?.inicio ?? fechaParaNuevaMicro(macro, microsMacro, hoy, feriados) ?? macro?.inicio;
   if (!propuesta) return null;
-  const fecha = siguienteHabil(propuesta);
-  const pedidos = duracion?.dias ?? (dibujo?.fin ? diasHabiles(fecha, dibujo.fin) : 1);
+  const fecha = siguienteHabil(propuesta, dibujo?.inicio ? null : feriados);
+  const pedidos = duracion?.dias ?? (dibujo?.fin ? diasHabiles(fecha, dibujo.fin, null) : 1);
   const dias = Math.min(MAX_DIAS_MICRO, Math.max(1, pedidos));
-  return { fecha, dias, inicio: fecha, fin: finHabil(fecha, dias), recortada: pedidos > MAX_DIAS_MICRO };
+  return { fecha, dias, inicio: fecha, fin: finHabil(fecha, dias, null), recortada: pedidos > MAX_DIAS_MICRO };
 }
 
 // `paralelaA`: la fase con la que empieza a la vez (las fases pueden ir en
 // paralelo); sin ella, empieza al terminar la última.
-export function fechasNuevaFase({ etapas = [], duracion = null, dibujo = null, hoy, paralelaA = null }) {
+export function fechasNuevaFase({ etapas = [], duracion = null, dibujo = null, hoy, paralelaA = null, feriados }) {
   if (dibujo?.inicio && dibujo?.fin && !duracion) return { inicio: dibujo.inicio, fin: dibujo.fin };
   const companera = paralelaA ? etapas.find((etapa) => etapa.id === paralelaA) : null;
   if (companera && !dibujo?.inicio) {
-    return { inicio: companera.inicio, fin: duracion ? finHabil(companera.inicio, duracion.dias) : companera.fin };
+    return { inicio: companera.inicio, fin: duracion ? finHabil(companera.inicio, duracion.dias, feriados) : companera.fin };
   }
   const ultimoFin = etapas.map((etapa) => etapa.fin).filter(Boolean).sort().pop();
   const despues = ultimoFin ? addDays(ultimoFin, 1) : hoy;
-  const inicio = dibujo?.inicio ?? siguienteHabil(hoy && despues < hoy ? hoy : despues);
-  return { inicio, fin: finHabil(inicio, duracion?.dias ?? DIAS_FASE_SUGERIDOS) };
+  const inicio = dibujo?.inicio ?? siguienteHabil(hoy && despues < hoy ? hoy : despues, feriados);
+  return { inicio, fin: finHabil(inicio, duracion?.dias ?? DIAS_FASE_SUGERIDOS, feriados) };
 }
 
 // ---------- crear ----------
@@ -153,7 +151,7 @@ export const crearEnCronograma = ({ tipo, proyectoId, etapaId = null, macroId = 
 };
 
 // Mueve una fase entera con sus macros y micros `dias` días (las micros que
-// caen en fin de semana pasan al lunes). Sirve para ponerla en paralelo.
+// caen en un día que no se trabaja pasan al siguiente). Sirve para ponerla en paralelo.
 export const moverFase = (proyectoId, etapaId, dias) => (d) => {
   const etapa = d.proyectos.find((p) => p.id === proyectoId)?.etapas?.find((item) => item.id === etapaId);
   if (!etapa || !dias) return d;
@@ -162,7 +160,7 @@ export const moverFase = (proyectoId, etapaId, dias) => (d) => {
   for (const macro of d.macros.filter((m) => m.proyectoId === proyectoId && m.etapaId === etapaId)) {
     siguiente = updMacro(macro.id, { inicio: addDays(macro.inicio, dias), fin: addDays(macro.fin, dias) }, nota)(siguiente);
     for (const micro of d.micros.filter((mi) => mi.macroId === macro.id)) {
-      siguiente = updMicro(micro.id, { fecha: siguienteHabil(addDays(micro.fecha, dias)) }, nota)(siguiente);
+      siguiente = updMicro(micro.id, { fecha: siguienteHabil(addDays(micro.fecha, dias), feriadosSet(d)) }, nota)(siguiente);
     }
   }
   return siguiente;
@@ -219,14 +217,14 @@ export const moverAContinuacion = ({ origen, destino }) => (d) => {
   const a = actividadDe(d, origen);
   const b = actividadDe(d, destino);
   if (!a || !b) return d;
-  const inicio = siguienteHabil(addDays(finDeActividad(origen.kind, a), 1));
+  const inicio = siguienteHabil(addDays(finDeActividad(origen.kind, a), 1), feriadosSet(d));
   if (destino.kind === 'macro') {
     const fin = addDays(b.fin, diffDays(b.inicio, inicio));
     const movida = updMacro(b.id, { inicio, fin })(d);
     return b.etapaId ? extenderFase(b.proyectoId, b.etapaId, inicio, fin)(movida) : movida;
   }
   const movida = updMicro(b.id, { fecha: inicio })(d);
-  return b.macroId ? extenderMacro(b.macroId, inicio, finHabil(inicio, b.dias ?? 1))(movida) : movida;
+  return b.macroId ? extenderMacro(b.macroId, inicio, finHabil(inicio, b.dias ?? 1, null))(movida) : movida;
 };
 
 // ---------- plantillas ----------
@@ -283,25 +281,25 @@ export const PLANTILLAS_CRONOGRAMA = Object.freeze([
 // duración se acorta en la misma proporción (los eventos siguen de un día).
 // `plantillaId` puede ser también la plantilla misma (p. ej. una plantilla de
 // ciclo convertida por lib/plantillas-ciclo.js).
-export function planDePlantilla(plantillaId, inicio, { hasta = null } = {}) {
+export function planDePlantilla(plantillaId, inicio, { hasta = null, feriados } = {}) {
   const plantilla = plantillaId && typeof plantillaId === 'object'
     ? plantillaId : PLANTILLAS_CRONOGRAMA.find((item) => item.id === plantillaId);
   if (!plantilla || !inicio) return null;
-  const completo = calcularPlantilla(plantilla, inicio, 1);
+  const completo = calcularPlantilla(plantilla, inicio, 1, feriados);
   if (!hasta || hasta >= completo.fin || hasta < completo.inicio) return completo;
-  const factor = diasHabiles(completo.inicio, hasta) / diasHabiles(completo.inicio, completo.fin);
-  return { ...calcularPlantilla(plantilla, inicio, factor), encajado: true };
+  const factor = diasHabiles(completo.inicio, hasta, feriados) / diasHabiles(completo.inicio, completo.fin, feriados);
+  return { ...calcularPlantilla(plantilla, inicio, factor, feriados), encajado: true };
 }
 
-function calcularPlantilla(plantilla, inicio, factor) {
+function calcularPlantilla(plantilla, inicio, factor, feriados) {
   const duracion = (dias) => Math.max(1, Math.floor(dias * factor));
-  let cursor = siguienteHabil(inicio);
+  let cursor = siguienteHabil(inicio, feriados);
   let anterior = null;
   const fases = plantilla.fases.map((fase, f) => {
     if (!fase.macros) {
-      const fin = finHabil(cursor, duracion(fase.dias));
+      const fin = finHabil(cursor, duracion(fase.dias), feriados);
       const resultado = { nombre: fase.nombre, inicio: cursor, fin, macros: [] };
-      cursor = siguienteHabil(addDays(fin, 1));
+      cursor = siguienteHabil(addDays(fin, 1), feriados);
       return resultado;
     }
     const macros = [];
@@ -311,11 +309,11 @@ function calcularPlantilla(plantilla, inicio, factor) {
         macros.push({ ...macro, indice, inicio: anterior.inicio, fin: anterior.fin, despuesDe: anterior.despuesDe });
         return;
       }
-      const fin = finHabil(cursor, macro.evento ? 1 : duracion(macro.dias));
+      const fin = finHabil(cursor, macro.evento ? 1 : duracion(macro.dias), feriados);
       const resultado = { ...macro, indice, inicio: cursor, fin, despuesDe: anterior?.indice ?? null };
       macros.push(resultado);
       anterior = resultado;
-      cursor = siguienteHabil(addDays(fin, 1));
+      cursor = siguienteHabil(addDays(fin, 1), feriados);
     });
     return {
       nombre: fase.nombre,
@@ -352,7 +350,7 @@ export function entregablesDeMacro(macro) {
 // Las macros de una plantilla de ciclo traen además su carpeta de Drive, su
 // enlace y `esperaA`: el paso cuyo entregable debe estar aprobado antes.
 export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, inicio, hasta = null, responsableIds = [], sinEntregables = [] }) => (d) => {
-  const plan = planDePlantilla(plantilla ?? plantillaId, inicio, { hasta });
+  const plan = planDePlantilla(plantilla ?? plantillaId, inicio, { hasta, feriados: feriadosSet(d) });
   if (!plan) return d;
   const quitar = new Set(sinEntregables);
   let siguiente = d;

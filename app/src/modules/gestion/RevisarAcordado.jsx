@@ -8,7 +8,7 @@
 import { useMemo } from 'react';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Switch } from '@astryxdesign/core/Switch';
-import { addDays, ESFUERZO_NORMAL, fmtCorto, hoyISO } from '../../lib/domain.js';
+import { addDays, ESFUERZO_NORMAL, feriadosSet, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { diasEntre } from '../../lib/schedule-baseline.js';
 import { contextoDePropuesta } from '../../lib/acordado.js';
 import { DESTINOS_DE_LINEA } from '../../lib/marcas-de-nota.js';
@@ -302,7 +302,7 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false, onEfecto 
 export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {}, onEfecto = null, todasMarcadas = false, onAlternarTodas = null, sinTitulo = false }) {
   const hoy = hoyISO();
   const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo' && persona.estado !== 'retirado');
-  const feriados = useMemo(() => new Set((data.feriados ?? []).map((f) => f.fecha)), [data.feriados]);
+  const feriados = useMemo(() => feriadosSet(data), [data]);
   const aPlan = propuestas.filter((p) => marcadas.has(p.id) && p.nombre.trim());
   const micros = aPlan.filter((p) => p.tipo === 'micro').length;
   const movidas = aPlan.filter((p) => p.tipo === 'mover').length;

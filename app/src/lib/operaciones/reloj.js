@@ -12,6 +12,10 @@ export function diaEnZona(instante = new Date(), zona = ZONA_NEGOCIO) {
   return `${valor('year')}-${valor('month')}-${valor('day')}`;
 }
 
+// El día de trabajo cambia a las 6:00 a. m. (hoyISO, lib/domain.js): a la
+// 1:00 a. m., mover algo «para hoy» no es moverlo al pasado.
+const SEIS_HORAS = 6 * 3600000;
+
 export function contextoCompleto(ctx = {}) {
   const instante = ctx.ahora ? new Date(ctx.ahora) : new Date();
   return {
@@ -19,6 +23,6 @@ export function contextoCompleto(ctx = {}) {
     autor: null,
     ...ctx,
     ahora: instante.toISOString(),
-    hoy: ctx.hoy ?? diaEnZona(instante, ctx.zona ?? ZONA_NEGOCIO),
+    hoy: ctx.hoy ?? diaEnZona(new Date(instante.getTime() - SEIS_HORAS), ctx.zona ?? ZONA_NEGOCIO),
   };
 }

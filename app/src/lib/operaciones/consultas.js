@@ -13,6 +13,7 @@ import { proyectoFinalizado } from '../project-lifecycle.js';
 import { CAMPOS_RONDA, redactarSnapshot } from '../web-snapshot.js';
 import { quitarSecretos } from '../secretos.js';
 import { espacioPublico } from '../espacio.js';
+import { pedidosDePlazo } from '../pedidos-de-plazo.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const quitarVacios = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)));
@@ -304,7 +305,8 @@ const rondaEquipo = (r) => {
 
 // Marcas que el equipo necesita para leer su trabajo igual que coordinación
 // (tanda 6, «Qué te toca hoy»): «ya no aplica» solo con su fecha (sin el
-// motivo) y «espera a otro» solo como hecho, sin de quién ni qué.
+// motivo) y «espera a otro» con el nombre de quién, sin qué se espera. Lo que
+// sigue abierto hasta que se cumpla algo sí dice qué: es su condición de cierre.
 const marcaNoAplica = (limpio, original) => (original?.noAplica
   ? { ...limpio, noAplica: quitarVacios({ en: original.noAplica.en ?? null }) }
   : limpio);
@@ -324,13 +326,20 @@ const marcasDeActividad = (limpia, original) => {
   const conNota = typeof original?.nota === 'string' && original.nota.trim() ? { ...conPasos, nota: original.nota } : conPasos;
   // «Terminé» (23 dic): quien lo avisó lo ve en revisión hasta que se cierre.
   const conAviso = original?.avisoListo?.por ? { ...conNota, avisoListo: { por: original.avisoListo.por, en: original.avisoListo.en } } : conNota;
-  const conMarca = marcaNoAplica(conAviso, original);
+  // «Todavía falta»: qué falta, quién lo escribió y cuándo.
+  const conDevuelta = original?.devuelta?.en ? { ...conAviso, devuelta: elegir(original.devuelta, ['por', 'texto', 'en']) } : conAviso;
+  const conMarca = marcaNoAplica(conDevuelta, original);
   return esperaActiva(original)
-    ? { ...conMarca, espera: quitarVacios({ esperando: true, desde: original.espera.desde, hasta: original.espera.hasta }) }
+    ? { ...conMarca, espera: quitarVacios({
+      esperando: true, desde: original.espera.desde, hasta: original.espera.hasta,
+      ...(original.espera.abierta ? { abierta: true, que: original.espera.que } : { de: original.espera.de || null }),
+    }) }
     : conMarca;
 };
 
-export function vistaEquipo(d) {
+// `personaId`: quien abre la vista. Con él llegan sus pedidos de más plazo y su
+// respuesta, nunca los de otra persona ('todas' solo en la demo).
+export function vistaEquipo(d, { personaId = null } = {}) {
   const base = redactarSnapshot(quitarSecretos(d ?? {}));
   const originales = new Map(lista(d?.proyectos).map((p) => [p.id, p]));
   const proyectos = base.proyectos.map((p) => {
@@ -366,6 +375,7 @@ export function vistaEquipo(d) {
   return {
     ...resto,
     vista: 'equipo',
+    pedidosPlazo: personaId ? pedidosDePlazo(d).filter((p) => personaId === 'todas' || p.autorId === personaId) : [],
     proyectos,
     macros: conMarcas(base.macros, d?.macros),
     micros: conMarcas(base.micros, d?.micros),

@@ -418,6 +418,7 @@ export function crearBackendNube({
       },
       estado() { return this.pedir('/api/novedades'); },
       marcarLeido(hasta = null) { return this.pedir('/api/novedades/leido', { metodo: 'POST', cuerpo: hasta ? { hasta } : {} }); },
+      marcarLeidas(ids) { return this.pedir('/api/novedades/leido', { metodo: 'POST', cuerpo: { ids } }); },
       preferencias(cambio) { return this.pedir('/api/novedades/preferencias', { metodo: 'POST', cuerpo: cambio }); },
       resumen() { return this.pedir('/api/novedades/resumen'); },
     },

@@ -72,3 +72,10 @@ test('lo que no se dio por resuelto abre la devolución siguiente', () => {
   assert.deepEqual(devolucionConPendientes(observacionesDeRonda(ronda([{ id: 'a', texto: 'Ya', estado: 'resuelta' }]))), devolucionVacia());
   assert.deepEqual(devolucionConPendientes(null), devolucionVacia());
 });
+
+test('los guiones bajo un número son su detalle, y el saludo con nombre va al mensaje', () => {
+  const r = repartirDevolucion('Carla, gracias por el avance.\n1. Revisar la carátula\n2. Corregir las tablas\n- La base de la tabla 3\n- El total de la tabla 4\n3. Agregar la bibliografía');
+  assert.equal(r.mensaje, 'Carla, gracias por el avance.');
+  assert.deepEqual(r.observaciones.map((o) => o.texto), ['Revisar la carátula', 'Corregir las tablas', 'Agregar la bibliografía']);
+  assert.equal(r.observaciones[1].detalle, '- La base de la tabla 3\n- El total de la tabla 4');
+});

@@ -8,7 +8,7 @@
 // hábiles, como en la dependencia del cronograma (fin a inicio). Si la
 // predecesora vence a primera hora o al mediodía, la sucesora puede empezar
 // ese mismo día.
-import { hoyISO, rangoMicro } from './domain.js';
+import { feriadosSet, hoyISO, rangoMicro } from './domain.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 import { esperaActiva } from './esperas.js';
 import { esOficial } from './cronograma-oficial.js';
@@ -18,7 +18,7 @@ import { habilesEntre, primerHabil, sumarHabiles } from './rondas.js';
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const MISMO_DIA = new Set(['primera_hora', 'mediodia']);
 
-function nodos(data, proyectoId) {
+function nodos(data, proyectoId, feriados) {
   const proyecto = lista(data?.proyectos).find((item) => item.id === proyectoId) ?? null;
   const salida = new Map();
   for (const [kind, coleccion] of [['macro', data?.macros], ['micro', data?.micros]]) {
@@ -32,7 +32,7 @@ function nodos(data, proyectoId) {
       salida.set(clave, {
         clave, kind, id: actividad.id, nombre: actividad.nombre, actividad,
         inicio: rango.inicio, fin: rango.fin,
-        duracion: Math.max(0, habilesEntre(primerHabil(rango.inicio), primerHabil(rango.fin))),
+        duracion: Math.max(0, habilesEntre(primerHabil(rango.inicio, feriados), primerHabil(rango.fin, feriados), feriados)),
         predecesoraClave: actividad.predecesoraClave ?? null,
         hecha: actividad.estado === 'hecha',
         // Lo que no se mueve solo: lo pactado, un evento o una entrega al cliente.
@@ -48,7 +48,8 @@ function nodos(data, proyectoId) {
 // `motivo` dice por qué se corre: 'vencida', 'espera' o la clave de la
 // predecesora que la empuja.
 export function fechasProbables(data, proyectoId, hoy = hoyISO()) {
-  const red = nodos(data, proyectoId);
+  const feriados = feriadosSet(data);
+  const red = nodos(data, proyectoId, feriados);
   const memo = new Map();
   const visitando = new Set();
   const calcular = (clave) => {
@@ -62,17 +63,17 @@ export function fechasProbables(data, proyectoId, hoy = hoyISO()) {
     if (pred && !nodo.hecha) {
       const p = calcular(pred.clave);
       if (p && !pred.hecha) {
-        const puede = MISMO_DIA.has(pred.actividad.momento) ? primerHabil(p.fin) : sumarHabiles(p.fin, 1);
+        const puede = MISMO_DIA.has(pred.actividad.momento) ? primerHabil(p.fin, feriados) : sumarHabiles(p.fin, 1, feriados);
         if (puede > inicio) { inicio = puede; motivo = pred.clave; }
       }
     }
-    let fin = inicio === nodo.inicio ? nodo.fin : sumarHabiles(inicio, nodo.duracion);
+    let fin = inicio === nodo.inicio ? nodo.fin : sumarHabiles(inicio, nodo.duracion, feriados);
     if (!nodo.hecha) {
       if (esperaActiva(nodo.actividad)) {
         const llega = nodo.actividad.espera.hasta && nodo.actividad.espera.hasta > hoy ? nodo.actividad.espera.hasta : hoy;
-        if (llega > fin) { fin = primerHabil(llega); motivo ??= 'espera'; }
+        if (llega > fin) { fin = primerHabil(llega, feriados); motivo ??= 'espera'; }
       } else if (fin < hoy) {
-        fin = primerHabil(hoy);
+        fin = primerHabil(hoy, feriados);
         motivo ??= 'vencida';
       }
     }
@@ -103,6 +104,7 @@ function causaDe(probables, clave) {
 // entrega al cliente) que una cadena atrasada alcanza o deja sin margen.
 // `margen`: días hábiles que quedan (0 = sin margen, negativo = se pasa).
 export function riesgosDeCascada(data, proyectoId, hoy = hoyISO()) {
+  const feriados = feriadosSet(data);
   const probables = fechasProbables(data, proyectoId, hoy);
   const riesgos = [];
   for (const [clave, p] of probables) {
@@ -111,8 +113,8 @@ export function riesgosDeCascada(data, proyectoId, hoy = hoyISO()) {
     const causa = causaDe(probables, nodo.predecesoraClave);
     if (!causa) continue;
     const pred = probables.get(nodo.predecesoraClave);
-    const puede = MISMO_DIA.has(pred.nodo.actividad.momento) ? primerHabil(pred.fin) : sumarHabiles(pred.fin, 1);
-    const margen = habilesEntre(puede, nodo.inicio);
+    const puede = MISMO_DIA.has(pred.nodo.actividad.momento) ? primerHabil(pred.fin, feriados) : sumarHabiles(pred.fin, 1, feriados);
+    const margen = habilesEntre(puede, nodo.inicio, feriados);
     if (margen > 0) continue;
     riesgos.push({
       clave, kind: nodo.kind, id: nodo.id, nombre: nodo.nombre, inicio: nodo.inicio, margen,
