@@ -2,7 +2,7 @@
 // el entregable ES el rombo — el icono de documento queda en la columna WBS
 // como tipo, pero la marca sobre el eje de días es siempre un rombo con tono
 // por estado (mismo glifo que la cinta de compromisos al pie).
-import { ESTADO_ENTREGABLE_LABEL, estadoEntregableDicho, fechaDeEntrega, fmtCorto } from '../../lib/domain.js';
+import { ESTADO_ENTREGABLE_LABEL, estadoEntregableDicho, fechaDeEntrega, fmtCorto, internoTerminado } from '../../lib/domain.js';
 import { entregableVencido, textoDeProducto } from '../../lib/revision.js';
 import { tramosDeRevision } from '../../lib/recorrido-entregable.js';
 import { IconEntregable } from '../../lib/icons.js';
@@ -32,7 +32,8 @@ export default function GanttDeliverableRow({
   // Con rondas, el ciclo dice en qué va («En tu revisión», «Corrección para
   // el lunes 6 oct»); sin ellas, su estado.
   const ciclo = tramosDeRevision(fila, hoy, { delEquipo });
-  const conCiclo = ciclo.tramos.length > 0 && fila.estado !== 'entregado';
+  const terminado = fila.estado === 'entregado' || internoTerminado(fila);
+  const conCiclo = ciclo.tramos.length > 0 && !terminado;
   const estado = vencido
     ? 'Vencido'
     : conCiclo ? textoDeProducto(fila, hoy, { delEquipo }) : estadoEntregableDicho(fila);
@@ -41,7 +42,7 @@ export default function GanttDeliverableRow({
 
   return (
     <div
-      className={`gantt-row is-entregable ${ciclo.tramos.length ? 'con-ciclo' : ''} ${fila.esExterno ? 'is-external' : ''} ${fila.estado === 'entregado' ? 'is-entregado' : ''} ${vencido ? 'is-vencida' : ''} ${vinculada ? 'is-linked' : ''} ${seleccionada ? 'is-selected' : ''}`}
+      className={`gantt-row is-entregable ${ciclo.tramos.length ? 'con-ciclo' : ''} ${fila.esExterno ? 'is-external' : ''} ${terminado ? 'is-entregado' : ''} ${vencido ? 'is-vencida' : ''} ${vinculada ? 'is-linked' : ''} ${seleccionada ? 'is-selected' : ''}`}
       style={{ '--p-color': colorPintado(fila.pColor) }}
       onMouseEnter={onResaltar}
       onMouseLeave={onLiberar}

@@ -13,8 +13,8 @@ const micro = (id, nombre, fecha, quien, extra = {}) => ({
   id, proyectoId: PID, macroId: 'M', nombre, fecha, dias: 1, estado: 'pendiente', responsableId: quien[0], responsableIds: quien, ...extra,
 });
 // Un producto con su borrador, revisión y envío en cadena, y un avance suelto
-// en la misma macro.
-const base = ({ clase = 'interno' } = {}) => ({
+// en la misma macro. Sin marcar para quién es: uno marcado como interno termina con el visto bueno.
+const base = ({ clase = null } = {}) => ({
   responsables: [{ id: 'prac', nombre: 'Practicante', estado: 'activo' }, { id: 'coord', nombre: 'Coordinación', estado: 'activo' }],
   proyectos: [{
     id: PID, nombre: 'Uno', estado: 'ejecucion', etapas: [], insumos: [],

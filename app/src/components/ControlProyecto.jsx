@@ -13,7 +13,7 @@ import { sugerirResponsableCompuerta } from '../lib/responsibility-governance.js
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
 import { contar, fmtCorto, fmtFechaHora } from '../lib/domain.js';
-import { entregableEntregado, entregableNoAplica } from '../lib/domain.js';
+import { entregableCerrado, entregableNoAplica } from '../lib/domain.js';
 import './control-proyecto.css';
 import SelectorFecha from './SelectorFecha.jsx';
 import { piezasDeNota } from '../lib/texto-corto.js';
@@ -66,7 +66,7 @@ function estadoSugerido(data, proyecto, id) {
   const macros = data.macros.filter((m) => m.proyectoId === proyecto.id);
   // Lo que ya no aplica no se espera: con uno así el control nunca se cumplía.
   const productos = proyecto.entregables.filter((e) => !entregableNoAplica(e));
-  const entregados = productos.filter((e) => entregableEntregado(e)).length;
+  const entregados = productos.filter((e) => entregableCerrado(e)).length;
   if (id === 'transferencia') return proyecto.asignaciones?.length && proyecto.codigo ? 'aprobado' : 'en_revision';
   if (id === 'planificacion') return proyecto.etapas.length && macros.length ? 'aprobado' : proyecto.etapas.length ? 'en_revision' : 'pendiente';
   if (id === 'instrumentos') return proyecto.insumos.length ? 'en_revision' : 'pendiente';

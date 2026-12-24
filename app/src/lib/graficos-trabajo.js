@@ -11,6 +11,7 @@
 import {
   addDays, aportesCarga, desdeCuandoCuenta, diffDays, lunesDe, matrizDesdeAportes, rangoMicro, responsablesDeActividad,
   responsablesDeEntregable, responsablesMedibles,
+  internoTerminado,
 } from './domain.js';
 import { normalizarRondas } from './revision.js';
 import { diaDe, tramosDeRevision } from './recorrido-entregable.js';
@@ -49,7 +50,10 @@ export function caminoDeEntregable(data, entregable, hoy) {
     ? lista(entregable.transiciones).filter((t) => t?.a === 'entregado').map((t) => diaDe(t.fecha)).filter(Boolean).at(-1) ?? null
     : null;
   if (!inicio && !rondas.length) return null;
-  const fin = entregadoEl ?? hoy;
+  const visto = [...rondas].reverse().find((r) => r.resultado === 'visto_bueno');
+  // Lo interno termina el día del visto bueno: no queda envío que esperar.
+  const terminoEl = entregadoEl ?? (internoTerminado(entregable) ? diaDe(visto?.cerradaEn) : null);
+  const fin = terminoEl ?? hoy;
   const tramos = [];
   const agregar = (tipo, desde, hasta, abierto = false) => {
     if (!desde || !hasta || hasta < desde) return;
@@ -58,7 +62,7 @@ export function caminoDeEntregable(data, entregable, hoy) {
   const primerEnvio = diaDe(rondas[0]?.enviadoEn);
   // Antes del primer envío, se elabora.
   if (inicio && (!primerEnvio || inicio < primerEnvio)) {
-    agregar('elaboracion', inicio, primerEnvio ?? fin, !primerEnvio && !entregadoEl);
+    agregar('elaboracion', inicio, primerEnvio ?? fin, !primerEnvio && !terminoEl);
   }
   // Después, lo que dicen las rondas (revisión y corrección).
   const { tramos: deRevision } = tramosDeRevision(entregable, fin);
@@ -66,8 +70,7 @@ export function caminoDeEntregable(data, entregable, hoy) {
   // cronograma); aquí se mide lo ya vivido: se corta en hoy (o en la entrega).
   for (const t of deRevision) agregar(t.tipo, t.desde, t.hasta > fin ? fin : t.hasta, t.abierto);
   // Con visto bueno, hasta enviarlo (o hasta hoy).
-  const visto = [...rondas].reverse().find((r) => r.resultado === 'visto_bueno');
-  if (visto?.cerradaEn) agregar('visto_bueno', diaDe(visto.cerradaEn), fin, !entregadoEl);
+  if (visto?.cerradaEn && !internoTerminado(entregable)) agregar('visto_bueno', diaDe(visto.cerradaEn), fin, !entregadoEl);
   tramos.sort((a, b) => a.desde.localeCompare(b.desde));
 
   const marcas = rondas.map((r) => ({ tipo: 'version', n: r.n, fecha: diaDe(r.enviadoEn) }));
@@ -78,7 +81,7 @@ export function caminoDeEntregable(data, entregable, hoy) {
   const hasta = mayor(fin, ...tramos.map((t) => t.hasta), ...marcas.map((m) => m.fecha));
   const dias = { elaboracion: 0, revision: 0, correccion: 0, visto_bueno: 0 };
   for (const t of tramos) dias[t.tipo] += t.dias;
-  return { desde, hasta, hoy: entregadoEl ? null : hoy, tramos, marcas, dias, versiones: rondas.length };
+  return { desde, hasta, hoy: terminoEl ? null : hoy, tramos, marcas, dias, versiones: rondas.length };
 }
 
 // Dónde va cada cosa en la barra, en % de 0 a 100. Cada día ocupa su ancho

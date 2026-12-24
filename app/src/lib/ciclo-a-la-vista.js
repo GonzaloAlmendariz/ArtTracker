@@ -67,6 +67,9 @@ export function etapasDelCiclo(entregable, hoy) {
     aprobado
       ? { id: 'visto-bueno', nombre: 'Visto bueno', cuando: aprobada ? dia(aprobada) : null, estado: 'hecha' }
       : { id: 'visto-bueno', nombre: `Visto bueno o versión ${enJuego + 1}`, cuando: null, estado: 'por-definir' },
+  );
+  // Lo interno termina con el visto bueno.
+  if (entregable?.clase !== 'interno') etapas.push(
     { id: 'entrega', nombre: 'Entrega', cuando: ISO.test(entregable?.fecha ?? '') ? conMayuscula(corta(entregable.fecha, hoy)) : null, estado: aprobado ? 'actual' : 'pendiente' },
   );
   return etapas;

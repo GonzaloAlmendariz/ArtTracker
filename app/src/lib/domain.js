@@ -59,7 +59,7 @@ export const ESTADO_LABEL = { pendiente: 'Pendiente', en_curso: 'En curso', hech
 
 // Ciclo del entregable: el trabajo puede estar completado por el equipo y aún
 // deber supervisión ("en_revision") o tener conformidad sin entrega formal
-// ("aprobado"). Sólo "entregado" cierra el compromiso; el resto sigue abierto
+// ("aprobado"). Sólo "entregado" cierra el compromiso (y, en lo interno, "aprobado"); el resto sigue abierto
 // para las reglas de macro y calendario.
 export const ESTADO_ENTREGABLE = ['pendiente', 'en_curso', 'en_revision', 'aprobado', 'entregado'];
 export const ESTADO_ENTREGABLE_LABEL = {
@@ -82,7 +82,11 @@ export const estadoEntregableDicho = (entregable) => (entregableNoAplica(entrega
 export const entregablePorDefinir = (entregable) => Boolean(entregable?.porDefinir);
 // La fecha acordada, o null si sigue por definir.
 export const fechaDeEntrega = (entregable) => (entregablePorDefinir(entregable) ? null : entregable?.fecha || null);
-export const entregableCerrado = (entregable) => entregable?.estado === 'entregado' || entregableNoAplica(entregable);
+export const entregableCerrado = (entregable) => entregable?.estado === 'entregado' || internoTerminado(entregable) || entregableNoAplica(entregable);
+// Un documento interno no se envía: termina con el visto bueno (dueño, 24 dic
+// 2026: «eso no se envía, es un documento interno»). Vale solo para lo marcado
+// como interno: lo que nadie marcó todavía puede ser del cliente.
+export const internoTerminado = (entregable) => entregable?.clase === 'interno' && entregable.estado === 'aprobado';
 // Entregado de verdad, para contar entregas hechas.
 export const entregableEntregado = (entregable) => entregable?.estado === 'entregado' && !entregableNoAplica(entregable);
 // Conformidad del cliente: `conformidad: { en, nota? }`, registrada a mano.

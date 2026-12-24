@@ -118,7 +118,8 @@ export default function DatosEntregable({
         </Dato>
         <Dato rotulo="Para" {...de('clase')}
           campo={lista('Para', CLASES_ENTREGABLE.map((c) => ({ value: c, label: PARA[c] })), claseDe(entregable), (clase) => clase && guardar({ clase, anticipacionDias: ANTICIPACION_POR_CLASE[clase] }))}>
-          <strong>{PARA[claseDe(entregable)]}</strong>
+          {/* Con el visto bueno y sin marcar, se pregunta más abajo. */}
+          <strong>{!entregable.clase && entregable.estado === 'aprobado' ? 'Por definir' : PARA[claseDe(entregable)]}</strong>
         </Dato>
         <Dato rotulo="A cargo" {...de('equipo')} campo={<CampoPersonas personas={activas} elegidas={equipo} onGuardar={guardar} />}>
           {aCargo.length > 0 && <PeopleGroup people={aCargo} limit={2} />}

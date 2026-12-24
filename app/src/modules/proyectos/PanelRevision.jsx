@@ -106,7 +106,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
   const empezar = () => mutate(mut.empezarRevision(ids));
   const vistoBueno = () => {
     const correo = correoDeVistoBueno({ ...ids, ronda: ciclo.ronda });
-    accion(mut.darVistoBueno(ids), `Visto bueno a "${nombre}"`, 'revision-visto-bueno', ['proyectos', 'micros'], { alDeshacer: correo.cancelar, alCerrar: correo.salir });
+    accion(mut.darVistoBueno(ids), `Visto bueno a "${nombre}"`, 'revision-visto-bueno', ['proyectos', 'macros', 'micros'], { alDeshacer: correo.cancelar, alCerrar: correo.salir });
   };
   const reenviado = () => accion(mut.recibirParaRevision(ids), `"${nombre}" vuelve a tu revisión`, 'revision-recibir', ['proyectos', 'micros']);
   // Un punto puede reunir varias observaciones guardadas: se marcan juntas.

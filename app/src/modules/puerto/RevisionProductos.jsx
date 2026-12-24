@@ -203,7 +203,7 @@ function RondaPrevia({ ronda, hoy, personaDe, ...resto }) {
 
 // Un producto que ya entró a revisión: su etapa, sus datos y sus rondas, de la
 // primera a la última. La ronda en curso va abierta; las anteriores se abren.
-function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onEntregado, onMarcar, onAbrir }) {
+function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onEntregado, onInterno, onMarcar, onAbrir }) {
   const { entregable, ciclo, proyecto } = item;
   const rondas = normalizarRondas(entregable.rondas);
   const ultima = rondas.at(-1);
@@ -281,6 +281,8 @@ function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, onEmpezar, on
       {grupo === 'por_enviar' && (
         <div className="revision-acciones" role="group" aria-label={`Entrega de ${entregable.nombre}`}>
           <Button label="Marcar entregado" variant="primary" size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onEntregado} />
+          {/* Nadie dijo para quién es: si es interno, ya terminó. */}
+          {!entregable.clase && <Button label="Es interno, no se envía" variant="secondary" size="sm" onClick={onInterno} />}
         </div>
       )}
     </li>
@@ -353,6 +355,7 @@ function RegionRevision({ title, label, grupos, acciones, className }) {
               onDevolver={(agregar) => acciones.onDevolver({ item, agregar })}
               onRecibir={() => acciones.onRecibir(item)}
               onEntregado={() => acciones.onEntregado(item)}
+              onInterno={() => acciones.onInterno(item)}
               onMarcar={(ronda, punto) => acciones.onMarcar(item, ronda, punto)}
               onAbrir={() => acciones.onAbrir(item)} />
           );
@@ -377,13 +380,17 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const vistoBueno = (item) => {
     const correo = correoDeVistoBueno({ ...ids(item), ronda: item.ciclo.ronda });
     aplicarConDeshacer({
-      toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'micros'],
+      toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'macros', 'micros'],
       mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno', alDeshacer: correo.cancelar, alCerrar: correo.salir,
     });
   };
   const entregado = (item) => aplicarConDeshacer({
     toast, mutate, cambio: mut.updSub(item.proyecto.id, 'entregables', item.entregable.id, { estado: 'entregado' }), colecciones: ['proyectos', 'micros'],
     mensaje: `"${item.entregable.nombre}" quedó entregado`, uniqueID: 'revision-entregado',
+  });
+  const interno = (item) => aplicarConDeshacer({
+    toast, mutate, cambio: mut.updSub(item.proyecto.id, 'entregables', item.entregable.id, { clase: 'interno' }), colecciones: ['proyectos', 'macros', 'micros'],
+    mensaje: `"${item.entregable.nombre}" es interno y quedó terminado`, uniqueID: 'revision-interno',
   });
   const recibir = (item) => aplicarConDeshacer({
     toast, mutate, cambio: mut.recibirParaRevision(ids(item)), colecciones: ['proyectos', 'micros'],
@@ -403,7 +410,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const marcar = (item, ronda, punto) => mutate((d) => punto.ids.reduce((datos, observacionId) => (
     mut.marcarObservacion({ ...ids(item), ronda, observacionId, estado: punto.resuelta ? 'pendiente' : 'resuelta' })(datos)), d));
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
-  const acciones = { hoy, data, mutate, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onEntregado: entregado, onMarcar: marcar, onAbrir: abrir };
+  const acciones = { hoy, data, mutate, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onEntregado: entregado, onInterno: interno, onMarcar: marcar, onAbrir: abrir };
 
   const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length + bandeja.por_enviar.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
