@@ -15,7 +15,7 @@ const REGLAS = [
   ['final', /^(entrega|version|informe|reporte|base) (final|terminada|definitiva)\b|^final\b|^cierre\b/],
   ['borrador', /^(primer[ao]? )?borrador\b|^(primera|nueva) version\b|^version preliminar\b|^propuesta\b|^avance\b/],
   ['revision', /^revis(ion|ar)\b|^comentarios\b|^observaciones\b|^visto bueno\b|^validacion\b|^aprobacion\b/],
-  ['correccion', /^correcci(on|ones)\b|^corregir\b|^ajustes?\b|^incorporar\b|^levantar\b/],
+  ['correccion', /^correcci(on|ones)\b|^corregir\b|^ajustes?\b|^incorporar\b|^levantar\b|^subsana/],
   ['envio', /^entrega\b|^envio\b|^enviar\b|^mandar\b|^presentacion\b/],
 ];
 

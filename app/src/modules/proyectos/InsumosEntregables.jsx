@@ -6,6 +6,7 @@ import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN, ESTADO_ENTREGABLE_LABEL,
   entregableCerrado, fmtLargo, hoyISO, macrosDe, microsDe, progresoProyecto,
 } from '../../lib/domain.js';
+import { faltaParaEnviar, textoFaltaParaEnviar } from '../../lib/antes-de-enviar.js';
 import { resolveConnectedFocusTarget } from '../../lib/focus-restoration.js';
 import * as mut from '../../lib/mutators.js';
 import { anticipacionDe, claseDe, lecturaPlazo, MAX_TEXTO_CAMBIOS, rondaAbierta, textoDeProducto } from '../../lib/revision.js';
@@ -209,6 +210,9 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const cambioEstadoDetalle = entregableCambio && entregableCambio.estado !== cambioEstado.a
     ? { entregable: entregableCambio, de: entregableCambio.estado, a: cambioEstado.a }
     : null;
+  // Sin borrador o sin visto bueno, no se puede marcar como entregado.
+  const faltaEnviar = cambioEstadoDetalle?.a === 'entregado'
+    ? textoFaltaParaEnviar(faltaParaEnviar(data, proyecto.id, cambioEstadoDetalle.entregable)) : '';
   const pideLlegada = Boolean(cambioEstadoDetalle) && ['en_revision', 'aprobado'].includes(cambioEstadoDetalle.a)
     && !rondaAbierta(cambioEstadoDetalle.entregable);
   const macroCambio = cambioEstadoDetalle?.entregable.macroId
@@ -576,7 +580,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
             ...(macroCambio && macroCambio.nombre !== cambioEstadoDetalle.entregable.nombre ? [{ label: 'Macro vinculada', value: macroCambio.nombre }] : []),
             ...(microCambio && microCambio.nombre !== cambioEstadoDetalle.entregable.nombre ? [{ label: 'Micro vinculada', value: microCambio.nombre }] : []),
           ]}
-          note={notaCambioEstado(cambioEstadoDetalle)}
+          note={faltaEnviar || notaCambioEstado(cambioEstadoDetalle)}
+          confirmDisabled={Boolean(faltaEnviar)}
           onClose={() => setCambioEstado(null)}
           onConfirm={confirmarCambioEstado}
         >

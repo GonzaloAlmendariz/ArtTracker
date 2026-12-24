@@ -168,6 +168,11 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
       detalle: item.de ? `a la espera de ${item.de}` : 'sin indicar de quién',
       fecha: item.hasta ?? null,
       aviso: item.vencida ? 'Debía llegar' : null, tono: item.vencida ? 'vencido' : 'espera',
+      responsableIds: item.responsableIds,
+      espera: {
+        kind: item.kind, actividadId: item.actividadId, insumoId: item.insumoId, entradaId: item.entradaId, compromisoId: item.compromisoId,
+        de: item.de, que: item.que, desde: item.desde, hasta: item.hasta, destraba: item.destraba,
+      },
       ruta: '/panorama/esperas',
     });
   }

@@ -11,6 +11,7 @@ import { compromisosDeCartera, faltasDeCompromiso, fechaEscrita, viernesDeLaSema
 import { horaDeTexto } from './lineas-de-nota.js';
 import { fechasDeTexto, SIGUE_A_LA_ANTERIOR } from './transcripcion.js';
 import { momentoDeTexto } from './momento-dia.js';
+import { faltaParaEnviar, textoFaltaParaEnviar } from './antes-de-enviar.js';
 import { esperaEnTexto } from './espera-en-texto.js';
 
 // Agrupa las notas por sesión. Las entradas de tipo `reunion` registradas una a
@@ -147,12 +148,15 @@ export function enviosPorConfirmar(data, proyectoId) {
         if (pieza.tipo !== 'referencia' || pieza.clase !== 'entregable') continue;
         const entregable = pendientes.get(pieza.valor);
         if (!entregable || vistos.has(entregable.id)) continue;
+        const falta = textoFaltaParaEnviar(faltaParaEnviar(data, proyectoId, entregable));
         vistos.set(entregable.id, {
           entregableId: entregable.id,
           nombre: entregable.nombre,
           estado: entregable.estado,
           fecha: nota.fecha,
           entradaId: nota.id,
+          // Sin borrador o sin visto bueno no se puede dar por enviado.
+          ...(falta ? { falta } : {}),
         });
       }
     }
