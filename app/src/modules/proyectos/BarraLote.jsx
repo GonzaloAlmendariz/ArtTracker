@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
+import { useEnTelefono } from '../../lib/use-en-telefono.js';
 import { Avatar } from '../../components/ui.jsx';
 import { IconCerrar, IconHecha, IconEquipo } from '../../lib/icons.js';
 
@@ -9,7 +11,8 @@ import { IconCerrar, IconHecha, IconEquipo } from '../../lib/icons.js';
 // hábiles. Cada acción se aplica de una vez y se deshace desde el aviso.
 export default function BarraLote({ cantidad, primera, responsables, onAplicar, onTerminar }) {
   const vacia = cantidad === 0;
-  return (
+  const enTelefono = useEnTelefono();
+  const barra = (
     <div className="acts-lote" role="toolbar" aria-label="Cambiar varias a la vez">
       <strong className="acts-lote-cuenta tnum" aria-live="polite">{vacia ? 'Marca una fila' : cantidad}{!vacia && <span> {cantidad === 1 ? 'elegida' : 'elegidas'}</span>}</strong>
       <SelectorFecha etiqueta="Día al que pasa la primera" valor={primera} texto="Mover" detalle="" isDisabled={vacia}
@@ -27,6 +30,9 @@ export default function BarraLote({ cantidad, primera, responsables, onAplicar, 
       </button>
     </div>
   );
+  // En el teléfono va fija sobre el menú. Dentro de la vista quedaba al final
+  // del Plan: lo que la contiene tiene animación y ancla ahí lo fijo.
+  return enTelefono ? createPortal(barra, document.body) : barra;
 }
 
 // En el teléfono se entra manteniendo el dedo sobre una fila.

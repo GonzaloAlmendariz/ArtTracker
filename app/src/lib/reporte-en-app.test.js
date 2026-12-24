@@ -60,6 +60,9 @@ test('arma el reporte validado contra la hoja y lo marca a tiempo o no', () => {
 
   const tarde = armarReporteEnApp(d, 'r-uli', { general: 'Tarde' }, a('18:30')).reporte;
   assert.equal(tarde.aTiempo, false);
+  // Pasada la medianoche es el reporte de ese día, no el del siguiente.
+  const madrugada = armarReporteEnApp(d, 'r-uli', { general: 'Tarde' }, a('00:30', '2026-09-30')).reporte;
+  assert.deepEqual([madrugada.fecha, madrugada.aTiempo], [HOY, false]);
 });
 
 test('pide motivo a lo que espera, rechaza lo vacío y, si es obligatorio, lo que falta', () => {
@@ -122,13 +125,13 @@ test('un acuerdo que repite una tarea del plan recibe la misma respuesta', () =>
 test('la hoja propone la respuesta solo con algo registrado ese día (M2)', () => {
   const con = (cambio) => { const d = datos(); Object.assign(d.macros[0], cambio); return reporteParaPersona(d, 'r-uli', a('17:00')).tareas[0]?.propuesta ?? null; };
   assert.equal(con({}), null, 'sin registro no se dice "sin avance"');
-  assert.deepEqual(con({ enEllo: { por: 'r-uli', en: a('10:20').toISOString() } }), { avance: 'avance', porque: 'Empezaste a las 10:20 a. m.' });
+  assert.deepEqual(con({ enEllo: { por: 'r-uli', en: a('10:20').toISOString() } }), { avance: 'avance', porque: 'En curso desde las 10:20 a. m.' });
   assert.equal(con({ enEllo: { por: 'r-uli', en: a('10:20', '2026-09-28').toISOString() } }), null, 'lo de ayer no cuenta');
   const paso = (id, en) => ({ id, texto: id, hecho: Boolean(en), ...(en ? { hechoEn: en } : {}) });
   assert.deepEqual(con({ pasos: [paso('x', a('09:00').toISOString()), paso('y', null)] }), { avance: 'avance', porque: '1 de 2 pasos marcados hoy' });
   // Todos los pasos marcados no la dan por completada: eso lo dice el aviso.
   assert.equal(con({ pasos: [paso('x', a('09:00').toISOString())] }).avance, 'avance');
-  assert.deepEqual(con({ avisoListo: { por: 'r-uli', en: a('15:10').toISOString() } }), { avance: 'terminada', porque: 'Avisaste a las 3:10 p. m.' });
+  assert.deepEqual(con({ avisoListo: { por: 'r-uli', en: a('15:10').toISOString() } }), { avance: 'terminada', porque: 'Aviso enviado a las 3:10 p. m.' });
   const espera = con({ espera: { de: 'Cliente', que: 'confirmar la muestra', desde: HOY } });
   assert.deepEqual([espera?.avance, espera?.porque], ['trabada', 'En espera de Cliente']);
 });

@@ -4,12 +4,11 @@
 // quién aún no se escribe.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Reacomodo from '../../components/Reacomodo.jsx';
-import { hoyISO } from '../../lib/domain.js';
 import { leerBorrador } from '../../lib/borrador.js';
 import { textoLegible } from '../../lib/chat-piezas.js';
 import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 import { palabrasBuscadas, pedazoHallado } from '../../lib/chat-buscar.js';
-import { buscarConversaciones, canalesRecientes, cuandoDeCanal, cuandoEnLista, nombreDeAutor, vistaPrevia } from '../../lib/chat.js';
+import { buscarConversaciones, canalesRecientes, cuandoDeCanal, cuandoEnLista, hoyDelChat, nombreDeAutor, vistaPrevia } from '../../lib/chat.js';
 import { IconAlerta, IconBuscar, IconCerrar, IconEditar } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
 import Avatar, { AvatarCanal } from './Avatar.jsx';
@@ -47,7 +46,7 @@ function useMensajesHallados(chat, consulta) {
 
 export default function ListaCanales({ actual = null, onAbrir }) {
   const { estado, porEnviar, chat } = useChat();
-  const hoy = hoyISO();
+  const hoy = hoyDelChat();
   const [consulta, setConsulta] = useState('');
   // Con el puntero sobre la lista, el orden espera: nadie toca la fila que no era.
   const listaRef = useRef(null);

@@ -3,7 +3,7 @@
 // más tarde; un envío, un pedido de plazo o el reporte sí piden conexión.
 //
 // Una fila por pedido: { op, args, personaId, en }. El último de una misma cosa
-// reemplaza al anterior, para no enviar «marcar» y «desmarcar».
+// reemplaza al anterior, y «marcar» con «desmarcar» se anulan.
 const CLAVE = 'arttracker.pendientes-equipo.v1';
 const DIAS = 7;
 
@@ -13,10 +13,14 @@ export const puedenEsperar = (pedidos) => pedidos.length > 0 && pedidos.every((p
 const TEMA = { 'equipo.avisar_terminada': 'aviso', 'equipo.retirar_aviso': 'aviso', 'equipo.en_ello': 'empezar', 'equipo.marcar_paso': 'paso' };
 const mismaCosa = (a, b) => a.personaId === b.personaId && TEMA[a.op] === TEMA[b.op]
   && a.args.tipo === b.args.tipo && a.args.id === b.args.id && (a.args.pasoId ?? null) === (b.args.pasoId ?? null);
+const alReves = (a, b) => a.op !== b.op || (a.args.hecho !== false) !== (b.args.hecho !== false);
 
 export function sumarALaCola(cola, pedidos, { personaId, ahora }) {
   return pedidos.reduce((previa, { op, args }) => {
     const nuevo = { op, args, personaId, en: ahora };
+    // Marcar y arrepentirse antes de que vuelva la conexión no deja nada por
+    // enviar: el servidor no se enteró y respondería que no hay qué desmarcar.
+    if (previa.some((x) => mismaCosa(x, nuevo) && alReves(x, nuevo))) return previa.filter((x) => !mismaCosa(x, nuevo));
     return [...previa.filter((x) => !mismaCosa(x, nuevo)), nuevo];
   }, cola);
 }

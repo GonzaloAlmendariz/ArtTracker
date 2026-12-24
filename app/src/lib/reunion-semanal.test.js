@@ -60,3 +60,14 @@ test('la semana que se pasó a otro día sigue con la serie si esta se corre, y 
   assert.deepEqual(de(omitirFechaDeEvento('e1', '2026-12-15')(data)), [['2026-12-07', '2026-12-21', '2026-12-28']]);
   assert.deepEqual(de(pasarFechaDeEvento('e1', '2026-12-21', { fecha: '2026-12-22' })(data)).flat().sort(), ['2026-12-07', '2026-12-15', '2026-12-22', '2026-12-28']);
 });
+
+test('mover la única fecha que queda de una serie no trae de vuelta las que se quitaron', () => {
+  const serie = { id: 'e1', titulo: 'Taller', proyectoId: null, fecha: '2026-12-07', recurrencia: 'semanal', recurrenciaHasta: '2026-12-21', fechasOmitidas: ['2026-12-14', '2026-12-21'] };
+  for (const alcance of ['esta', 'siguientes']) {
+    const d = pasarFechaDeEvento('e1', '2026-12-07', { fecha: '2026-11-30', alcance })({ ...base, eventos: [serie] });
+    assert.deepEqual(d.eventos.map((e) => fechasDeEvento(e)), [['2026-11-30']]);
+  }
+  const quedaLaUltima = { ...serie, fechasOmitidas: ['2026-12-07', '2026-12-14'] };
+  const d = pasarFechaDeEvento('e1', '2026-12-21', { fecha: '2026-12-16' })({ ...base, eventos: [quedaLaUltima] });
+  assert.deepEqual(d.eventos.map((e) => fechasDeEvento(e)), [['2026-12-16']]);
+});

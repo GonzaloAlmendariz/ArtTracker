@@ -374,3 +374,12 @@ test('cada indicador dice qué proyectos cuenta', () => {
   for (const item of [...niveles, ...indicadores.movimientos]) assert.ok(item.ids.length && item.ids.every((id) => ids.has(id)), item.etiqueta);
 });
 
+
+test('lo terminado o entregado esta noche ya cuenta en lo que pasó', () => {
+  const data = base();
+  const noche = '2026-09-29T01:30:00.000Z'; // 28 de septiembre, 8:30 p. m. en Lima
+  data.macros[0] = { ...data.macros[0], estado: 'hecha', realizacion: { confirmadoEn: noche } };
+  data.proyectos[0].entregables[0] = { ...data.proyectos[0].entregables[0], estado: 'entregado', transiciones: [{ de: 'aprobado', a: 'entregado', fecha: noche }] };
+  const hechos = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos.find((p) => p.proyectoId === 'p-1').paso.items.filter((h) => h.fecha === '2026-09-28');
+  assert.deepEqual(hechos.map((h) => h.tipo).sort(), ['entregable', 'terminado']);
+});

@@ -6,7 +6,7 @@ export default function MenuEquipo({ label, items }) {
   return (
     <DropdownMenu
       className="app-dropdown-menu"
-      button={{ label, isLabelHidden: true, isIconOnly: true, tooltip: 'Más acciones', variant: 'ghost', size: 'sm', icon: <IconMas aria-hidden="true" /> }}
+      button={{ label, isIconOnly: true, tooltip: 'Más acciones', variant: 'ghost', size: 'sm', icon: <IconMas aria-hidden="true" /> }}
       hasChevron={false}
       menuWidth="var(--popover-menu-width)"
       items={items}

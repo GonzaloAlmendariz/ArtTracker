@@ -162,7 +162,10 @@ export function llano(t, prop) {
           ? ENTRO.map((x) => [dist(x, w, 2), x])
               .sort((a, b) => a[0] - b[0])
               .filter((x) => x[0] < 3)[0]?.[1] || w
-          : corrige(w, prop);
+          : // "Terminó", con tilde, nunca es "el término": se lee como "acabó".
+            w === 'termino' && /ó$/i.test(t.slice(q.index, q.index + w.length))
+            ? 'acabo'
+            : corrige(w, prop);
     for (let j = 0; j < r.length; j++) m.push(q.index + (r.length === w.length ? j : Math.min(j, w.length - 1)));
     if (r.length < w.length) m[m.length - 1] = q.index + w.length - 1;
     z += r;

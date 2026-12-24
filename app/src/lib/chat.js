@@ -119,7 +119,7 @@ export function agruparMensajes(mensajes, { minutos = 5, corte = null } = {}) {
     const previo = grupos.at(-1);
     const seguido = previo && previo.clave === clave && m.id !== corte
       && Date.parse(m.en) - Date.parse(previo.mensajes.at(-1).en) <= minutos * 60000
-      && m.en.slice(0, 10) === previo.mensajes[0].en.slice(0, 10);
+      && diaLocal(m.en) === diaLocal(previo.mensajes[0].en);
     if (seguido) previo.mensajes.push(m);
     else grupos.push({ clave, autorId: m.autorId ?? null, mensajes: [m] });
   }
@@ -168,6 +168,9 @@ export const horaDeMensaje = (iso) => {
   return Number.isNaN(d.getTime()) ? '' : HORA.format(d);
 };
 export const diaDeMensaje = diaLocal;
+// El día de hoy del chat cambia a medianoche, como sus mensajes, y no a las
+// 6:00 a. m. como el día de trabajo.
+export const hoyDelChat = () => diaLocal(new Date().toISOString());
 
 // Separador entre días dentro de la conversación: «Hoy», «Ayer», «lunes 14 dic.».
 export function etiquetaDeDia(dia, hoy) {

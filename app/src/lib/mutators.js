@@ -1934,7 +1934,7 @@ export const moverCadenaAContinuacion = ({ proyectoId, clave, hoy = hoyISO() }) 
   let siguiente = d;
   for (const paso of riesgo.porMover) {
     if (paso.oficial) continue;
-    if (paso.kind === 'micro') siguiente = updMicro(paso.id, { fecha: paso.inicio })(siguiente);
+    if (paso.kind === 'micro') siguiente = updMicro(paso.id, paso.mover)(siguiente);
     else if (!macroTieneMicros(siguiente, paso.id)) siguiente = updMacro(paso.id, { inicio: paso.inicio, fin: paso.fin })(siguiente);
   }
   return siguiente;
@@ -2435,13 +2435,15 @@ export const pasarFechaDeEvento = (id, de, { fecha, horaInicio, horaFin, alcance
     recurrenciaHasta: evento.recurrenciaHasta ? addDays(evento.recurrenciaHasta, dias) : '',
     ...(evento.recurrenciaDias?.length ? { recurrenciaDias: evento.recurrenciaDias.map((dia) => (((dia + dias) % 7) + 7) % 7) } : {}),
   } : null;
-  if (fechas.length === 1) return updEvento(id, { fecha, ...horas, ...(corridos ?? {}) })(d);
+  // Si solo queda esa fecha, ya no se repite: moverla no trae de vuelta las que se quitaron.
+  const suelta = { recurrencia: 'ninguna', recurrenciaHasta: '', recurrenciaDias: [] };
+  if (fechas.length === 1) return updEvento(id, { fecha, ...horas, ...(evento.recurrencia && evento.recurrencia !== 'ninguna' ? suelta : {}) })(d);
   if (corridos && de === fechas[0]) return updEvento(id, { fecha: addDays(evento.fecha, dias), ...horas, ...corridos })(d);
   const { id: _id, google: _google, origenReunion: _origen, fechasOmitidas = [], excepciones, ...copia } = evento;
   const conCopia = addEvento({
     ...copia, fecha, ...horas,
     ...(corridos ? { ...corridos, fechasOmitidas: fechasOmitidas.filter((f) => f > de).map((f) => addDays(f, dias)), ...(excepciones ? { excepciones: excepcionesCorridas(excepciones, dias) } : {}) }
-      : { recurrencia: 'ninguna', recurrenciaHasta: '', recurrenciaDias: [] }),
+      : suelta),
   })(d);
   if (conCopia === d) return d;
   return corridos ? updEvento(id, { recurrenciaHasta: addDays(de, -1), fechasOmitidas: fechasOmitidas.filter((f) => f < de) })(conCopia) : omitirFechaDeEvento(id, de)(conCopia);

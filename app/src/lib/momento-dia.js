@@ -61,6 +61,13 @@ export function diaDeTrabajo(instante) {
   return Number.isFinite(ms) ? diaEnLima(ms - Number(FUERA_DE_HORARIO.hasta.slice(0, 2)) * 3600000) : null;
 }
 
+// El día en que pasó algo ya registrado, para compararlo con hoy o decirlo: lo
+// de la noche es de ese día, aunque su instante (en UTC) ya diga el siguiente.
+export const diaDelRegistro = (valor) => {
+  const texto = typeof valor === 'string' ? valor : '';
+  return texto.includes('T') ? diaDeTrabajo(texto) ?? '' : texto.slice(0, 10);
+};
+
 // ¿Es la madrugada que todavía cuenta como el día `hoy`? Lo que vence ese día
 // está a tiempo hasta las 6:00 a. m.
 export const LIMITE_MADRUGADA = 'Hasta las 6:00 a. m.';

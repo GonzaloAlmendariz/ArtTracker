@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import FraseDeHoy from '../../components/FraseDeHoy.jsx';
+import ReportesDelEquipo from '../../components/ReporteRecibido.jsx';
 import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
@@ -59,7 +61,9 @@ const TOPE = 8;
 
 // Al final de la fila, el día que importa: en «Hoy», lo que termina después
 // dice hasta cuándo, y una revisión dice cuándo sale. Lo de hoy no lo repite.
-function DiaDeLaFila({ item, hoy }) {
+function DiaDeLaFila({ item, hoy, responde = null }) {
+  // Lo que dice la frase que se está escribiendo arriba.
+  if (responde) return <MarcaEstado tono={responde.que === 'hecho' ? 'hecho' : 'curso'} className="hoy-fila-plazo">{responde.que === 'hecho' ? 'Hecho' : `Pasa al ${fmtCorto(responde.fecha)}`}</MarcaEstado>;
   if (item.aviso) return <MarcaEstado tono={item.tono ?? 'pendiente'} className="hoy-fila-plazo">{item.avisoCorto ?? item.aviso}</MarcaEstado>;
   if (!item.fecha || (item.fecha === hoy && item.grupo === 'hoy' && item.tipo !== 'revision')) return null;
   const dia = item.fecha === hoy ? 'hoy' : fmtCorto(item.fecha);
@@ -135,6 +139,10 @@ export default function Hoy({ data, hoy, navegar }) {
   const desdeAyer = useMemo(() => queTeToca(data, { personaId: data.ajustes?.miResponsableId || null, hoy, coordinacion: true }), [data, hoy]);
   const faltaReporte = Boolean(reportePorEscribir(data));
   const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
+
+  // Escribir en Hoy: qué le pasa a cada fila según la frase (FraseDeHoy.jsx).
+  const [responden, setResponden] = useState(null);
+  const respondeA = (item) => [item.lote?.id, item.entrega?.microId, item.espera?.id].map((id) => id && responden?.get(id)).find(Boolean) ?? null;
 
   const hayEsperas = Object.values(grupos).some((items) => items.some((i) => i.espera));
   const conLote = grupos.atrasado.filter((i) => i.lote);
@@ -225,6 +233,8 @@ export default function Hoy({ data, hoy, navegar }) {
             ))}
           </ul>
         )}
+        <ReportesDelEquipo data={data} hoy={hoy} desde={addDays(hoy, -4)} navegar={irA} />
+        {!soloLectura && <FraseDeHoy data={data} hoy={hoy} grupos={todo.grupos} mutate={mutate} onResponden={setResponden} />}
         <BandejaPropuestas data={data} navegar={irA} />
         <div ref={cuerpoRef} className="hoy-cuerpo">
         {GRUPOS_URGENCIA.map((g) => {
@@ -269,6 +279,7 @@ export default function Hoy({ data, hoy, navegar }) {
                   const Icono = item.pasos ? IconEntregable : ICONO_TIPO[item.tipo] ?? IconActividades;
                   const quien = responsable(item.responsableIds);
                   const marcable = enLote && item.lote;
+                  const responde = respondeA(item);
                   const rapido = !soloLectura && Boolean(item.lote || item.espera);
                   return (
                     <li key={item.clave} data-pieza={item.clave} className={[marcable && 'hoy-li-marcable', (rapido || item.accion) && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined} data-lote={item.lote?.tipo} style={{ '--p-color': colorPintado(proyectoDe(item.proyectoId)?.color) }} {...marcaDe(item.clave)}>
@@ -278,7 +289,7 @@ export default function Hoy({ data, hoy, navegar }) {
                           <span className="sr-only">Seleccionar {item.titulo}</span>
                         </label>
                       )}
-                      <button type="button" className={`hoy-fila fila-tinte${item.pasos ? ' hoy-fila--entrega' : ''}`} onClick={() => irA(item.ruta, item.clave)}>
+                      <button type="button" className={`hoy-fila fila-tinte${item.pasos ? ' hoy-fila--entrega' : ''}`} data-elegida={responde ? '' : undefined} onClick={() => irA(item.ruta, item.clave)}>
                         {!marcable && (item.paso ? <IconoPaso tipo={item.paso} className="hoy-fila-paso" /> : <Icono className="hoy-fila-icono" aria-hidden="true" />)}
                         <span className="hoy-fila-texto">
                           <strong>{marcable && item.paso && <IconoPaso tipo={item.paso} className="hoy-fila-paso" />}{item.titulo}</strong>
@@ -295,7 +306,7 @@ export default function Hoy({ data, hoy, navegar }) {
                           )}
                         </span>
                         <span className="hoy-fila-quien">{quien && <><Avatar resp={quien} title={quien.nombre} /><span>{nombreDe(quien)}</span></>}</span>
-                        <DiaDeLaFila item={item} hoy={hoy} />
+                        <DiaDeLaFila item={item} hoy={hoy} responde={responde} />
                       </button>
                       {rapido && <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />}
                       {item.accion && !rapido && (

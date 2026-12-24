@@ -110,13 +110,16 @@ function validIso(year, month, day) {
 
 function excelSerialToIso(value) {
   if (!Number.isFinite(value) || value < 20000 || value > 80000) return null;
-  return toIso(new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86400000));
+  return toIso(new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86400000));
 }
 
 function dateValue(value) {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return toIso(value);
   if (typeof value === 'number') return excelSerialToIso(value);
   if (ISO_RE.test(String(value ?? ''))) return String(value);
+  // Escrita a mano como texto: «15/12/2026» o «5-1-27».
+  const escrita = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})$/.exec(String(value ?? '').trim());
+  if (escrita) return validIso(Number(escrita[4]) + (escrita[4].length === 2 ? 2000 : 0), Number(escrita[3]), Number(escrita[1]));
   return null;
 }
 
