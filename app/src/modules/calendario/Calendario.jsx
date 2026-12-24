@@ -1767,7 +1767,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       trigger?.focus();
     });
   };
-  // El renglón se cierra solo al abrir otra cosa; un filtro o cambiar de vista no lo cierra.
+  // Sin nada escrito, el renglón se cierra al abrir otra cosa; un filtro o cambiar de vista no lo cierra.
   const cerrarInspectorLectura = () => cancelarInspector(setSeleccionId);
   const cerrarFormulariosComite = () => { setReprogramacion(null); setCancelacion(null); setLogistica(null); };
   const limpiarContexto = () => { setSeleccionId(null); setFormulario(null); cerrarFormulariosComite(); };
@@ -1807,7 +1807,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   };
   const seleccionar = (evento) => {
     if (esBorrador(evento)) { renglonRef.current?.enfocar(); return; }
-    cerrarRenglon();
+    // Con algo ya escrito, mirar otro evento no lo borra.
+    if (!borrador?.titulo) cerrarRenglon();
     recordarDisparadorInspector();
     setSeleccionId(evento.id);
     setFormulario(null);
