@@ -1725,7 +1725,6 @@
   background-color: color-mix(in srgb, var(--primary-soft) 30%, transparent);
 }
 @media (max-width: 479px) {
-  .gantt-ribbon-label .micro-label { display: none; }
 }
 
 /* ---------- Barra única del cronograma (nivel 5 del contrato) ----------
@@ -2527,3 +2526,7 @@
 .gantt-espera { flex: none; display: inline-flex; color: var(--text-soft); }
 .gantt-espera[data-tarde] { color: var(--danger-fg); }
 .gantt-espera svg { width: var(--space-3); height: var(--space-3); }
+/* En el teléfono el panel es una hoja: ocupa todo su ancho. */
+@media (max-width: 767px) {
+  .app-shell .gantt-filtros-panel, .app-shell .gantt-acciones-panel { width: 100%; }
+}

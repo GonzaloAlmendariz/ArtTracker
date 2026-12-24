@@ -100,7 +100,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
           <span className="study-phase-position tnum" aria-label={`Etapa ${actualIndex + 1} de ${ETAPAS_ESTUDIO.length}, ${recorridas} completadas`}>
             <strong>{String(actualIndex + 1).padStart(2, '0')}</strong>
             <small>de {ETAPAS_ESTUDIO.length} etapas</small>
-            <small>{recorridas} {recorridas === 1 ? 'completada' : 'completadas'}</small>
+            {recorridas > 0 && <small>{recorridas} {recorridas === 1 ? 'completada' : 'completadas'}</small>}
           </span>
         </header>
 
@@ -135,7 +135,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                 ? 'Solo lectura: las etapas ya no se pueden cambiar'
                 : 'Avanza a la etapa recomendada o arrastra el proyecto a cualquier etapa'}</p>
             </div>
-            <span className="study-phase-track-progress tnum" aria-hidden="true">{recorridas}/{ETAPAS_ESTUDIO.length}</span>
+            {recorridas > 0 && <span className="study-phase-track-progress tnum" aria-hidden="true">{recorridas}/{ETAPAS_ESTUDIO.length}</span>}
           </header>
           <ol className="study-phase-steps" data-dragging={arrastrando || undefined}>
             {ETAPAS_ESTUDIO.map((etapa, index) => {

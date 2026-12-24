@@ -35,3 +35,5 @@
 }
 .mis-proyectos-otros[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
 @media (prefers-reduced-motion: reduce) { .mis-proyectos-otros > summary::after { transition: none; } }
+/* El nombre del proyecto, entero: hay sitio para otro renglón. */
+.mis-proyectos-cabeza .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
