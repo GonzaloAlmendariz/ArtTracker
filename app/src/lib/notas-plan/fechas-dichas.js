@@ -49,7 +49,7 @@ export const DS = '(lunes|martes|miercoles|jueves|viernes|sabado|domingo|lun|mar
 export const ds = (t) => DOW.findIndex((x) => x.startsWith(t.slice(0, 3))),
   mesN = (t) => MES.indexOf(t.slice(0, 3) === 'set' ? 'sep' : t.slice(0, 3));
 const PRE =
-  '((?:(?:para|hasta|al|a|del|de|desde|antes de|antes del|despues de|despues del|recien|por|ya)\\s+)*(?:el\\s+|la\\s+)?(?:dia\\s+)?)';
+  '((?:(?:para|hasta|al|a|del|de|desde|antes de(?! ayer)|antes del|despues de|despues del|recien|por|ya)\\s+)*(?:el\\s+|la\\s+)?(?:dia\\s+)?)';
 
 export function crearFechas({ hoy, esHabil }) {
   const { habil, sig, ant, mas } = crearCalendario(esHabil);
@@ -192,7 +192,7 @@ export function crearFechas({ hoy, esHabil }) {
       },
     ],
     [
-      `${PRE}(pasado manana|antes de ayer|anteayer|ayer|anoche|hoy(?: mismo| dia)?|manana(?: mismo)?)\\b`,
+      `${PRE}(pasado manana|esta (?:manana|tarde|noche)|antes de ayer|anteayer|ayer|anoche|hoy(?: mismo| dia)?|manana(?: mismo)?)\\b`,
       (m, c) =>
         /(?:por|en|de|a) la $/.test(c.z.slice(0, m.index) + m[1])
           ? null

@@ -718,6 +718,15 @@ El trabajo de campo continúa hasta llegar a los segmentos => abierta:campo
 Dejamos el campo abierto hasta completar cuotas, sin fecha de cierre. => abierta:campo
 El campo sigue sin fecha de cierre => abierta:campo
 El campo terminó hoy => hecho:campo
+El campo terminó ayer => hecho:campo:2026-12-21
+el campo termino ayer => hecho:campo:2026-12-21
+El campo terminó antes de ayer => hecho:campo:2026-12-20
+El campo terminó. => hecho:campo
+El campo no terminó ayer => 
+¿El campo terminó ayer? => 
+El término del campo es el 30 => fin:campo:2026-12-30
+La limpieza termina esta tarde => fin:lim:2026-12-22
+El reporte de supervisión el 5 => fin:inf:2027-01-05
 El campo termina hoy => fin:campo:2026-12-22
 El campo sigue hasta el 15 de enero => fin:campo:2027-01-15
 El campo se atrasa dos semanas y los entregables también. => mover:campo:10 siguen:igual
@@ -1129,3 +1138,8 @@ La codificación y el informe se atrasan 3 días => mover:cod:3 fin:inf:2027-02-
 El informe y la codificación terminan el 29 de enero => fin:cod:2027-01-29 fin:inf:2027-01-29
 @unia
 Se atrasan la limpieza y el informe 3 días => fin:inf:2027-01-25 mover:lim:3
+# El informe que no es el del plan: su día es el próximo
+@cie
+Samuel manda el reporte de supervisión el 5 => pend:Samuel:2027-01-05
+El reporte de supervisión pasa al 5 => fin:inf:2027-01-05
+El informe de resultados el 5 => fin:inf:2027-02-05
