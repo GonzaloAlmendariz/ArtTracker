@@ -38,13 +38,16 @@ const textoPlazo = (item) => {
 
 // Un campo de «Datos del proyecto»: la ficha abre su edición con el foco en
 // él. Sin permiso de edición (proyecto finalizado), solo se lleva a la vista.
-export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, onEditarCampo = null }) {
+export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, onEditarCampo = null, ensayado = null }) {
   const enfocarCampo = (id) => {
     if (onEditarCampo) { onEditarCampo(id); return; }
     document.querySelector('.ficha-region-datos')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
   const hoy = hoyISO();
   const items = useMemo(() => fechasClaveDeProyecto(data, proyecto, hoy), [data, proyecto, hoy]);
+  // `ensayado`: el proyecto con las fechas que se están mirando en el Plan.
+  const fechasEnsayadas = useMemo(() => new Map(ensayado
+    ? fechasClaveDeProyecto(data, ensayado, hoy).map((item) => [`${item.tipo}:${item.id}`, item]) : []), [data, ensayado, hoy]);
   // Las primeras cinco; el resto, a un toque.
   const [todas, setTodas] = useState(false);
   const visibles = todas || items.length <= TOPE + 1 ? items : items.slice(0, TOPE);
@@ -83,6 +86,7 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
         <ul className="ficha-fechas-lista" aria-label="Fechas clave en orden de fecha">
           {visibles.map((item) => {
             const Icono = ICONO_TIPO[item.tipo] ?? IconDeadline;
+            const nueva = fechasEnsayadas.get(`${item.tipo}:${item.id}`) ?? item;
             const personas = item.responsableIds.map(personaDe).filter(Boolean);
             return (
               <li key={`${item.tipo}:${item.id}`} data-estado={item.estado}>
@@ -93,8 +97,8 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
                     {/* Fecha, plazo y responsable en una sola línea (dic 2026): el
                         avatar en su propia línea alargaba cada fila sin decir más. */}
                     <span className="ficha-fechas-meta">
-                      <span className="tnum ficha-fechas-fecha">{fmtCorto(item.fecha)}</span>
-                      <b className="ficha-fechas-plazo tnum">{textoPlazo(item)}</b>
+                      <span className="tnum ficha-fechas-fecha">{nueva.fecha === item.fecha ? fmtCorto(item.fecha) : <><s>{fmtCorto(item.fecha)}</s> {fmtCorto(nueva.fecha)}</>}</span>
+                      <b className="ficha-fechas-plazo tnum">{textoPlazo(nueva)}</b>
                       {/* La aprobación no tiene responsable: es un hecho registrado. */}
                       {item.tipo !== 'aprobacion' && (personas.length > 0 ? (
                         // Con avatar en la misma línea (18 dic): el nombre completo

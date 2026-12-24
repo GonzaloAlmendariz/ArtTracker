@@ -56,7 +56,8 @@ export function AvisosDeActividad({ probable, choque, alMover, alDejar, alCambia
       {probable && (
         <section className="gantt-aviso" aria-label="Fecha probable">
           <header><IconPasaA aria-hidden="true" /><span>Fecha probable</span><strong className="tnum">{fmtCorto(probable.fin)}</strong></header>
-          <p>{porQue(probable)}{origen && ` ${origen.motivo === 'espera' ? `"${origen.nombre}" espera una respuesta.` : `"${origen.nombre}" venció el ${fmtCorto(origen.fin)}.`}`}</p>
+          {/* Si es la que está justo antes, ya lo dice "Espera a", debajo. */}
+          {(probable.motivo !== 'predecesora' || origen) && <p>{porQue(probable)}{origen && ` ${origen.motivo === 'espera' ? `"${origen.nombre}" espera una respuesta.` : `"${origen.nombre}" venció el ${fmtCorto(origen.fin)}.`}`}</p>}
           <div>
             <button type="button" className="btn-ghost" onClick={() => alMover(probable.mover)}>{probable.mover.fecha ? 'Mover al' : 'Terminar el'} {fmtCorto(probable.mover.fecha ?? probable.fin)}</button>
             <button type="button" className="btn-quiet" onClick={() => alDejar('fecha')}>Dejar la fecha</button>

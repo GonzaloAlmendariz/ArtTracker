@@ -77,7 +77,8 @@ import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronogram
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { nombreCorto, responsablesActivos } from '../../lib/team-management.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
-import PersonaGantt from './PersonaGantt.jsx';
+import PersonaGantt, { EsperaA } from './PersonaGantt.jsx';
+import { antesYDespues } from '../../lib/antes-y-despues.js';
 import RecorridoSemanas from './RecorridoSemanas.jsx';
 import { recorridoPorSemanas } from '../../lib/recorrido.js';
 import './gantt.css';
@@ -912,13 +913,6 @@ export default function Gantt({
     : null;
   const lineaBaseSeleccionada = detalleSeleccionado
     ? lineaBasePorActividad.get(claveCronograma(detalleSeleccionado.proyectoId, detalleSeleccionado.kind, detalleSeleccionado.id))
-    : null;
-  const predecesoraSeleccionada = criticidadSeleccionada?.predecesoraClave
-    ? redSeleccionada?.items.get(criticidadSeleccionada.predecesoraClave)
-    : null;
-  const actividadPredecesora = predecesoraSeleccionada
-    ? (predecesoraSeleccionada.kind === 'macro' ? data.macros : data.micros)
-      .find((item) => item.id === predecesoraSeleccionada.id)
     : null;
 
   useEffect(() => {
@@ -1796,6 +1790,7 @@ export default function Gantt({
     soloFueraDeFecha: true,
     hoy,
   })).length, 0);
+  const probableDetalle = claveDetalle ? probables.get(claveDetalle) : null;
   const clavesDeChoques = [...choques.keys()];
   const lugarChoque = clavesDeChoques.indexOf(claveDetalle);
   const siguienteChoque = lugarChoque >= 0 && clavesDeChoques.length > 1 ? {
@@ -2424,6 +2419,9 @@ export default function Gantt({
               const claveAtras = rutaCriticaPorProyecto.get(f.proyectoId)?.atras?.get(claveActividadCronograma(f.kind, f.id));
               const textoAtras = claveAtras ? `Espera a "${nombreDeClave(f.proyectoId, claveAtras)}", que termina después` : '';
 
+              // Con las actividades de una sola persona, la anterior de otra no
+              // está a la vista: se dice a quién se espera al inicio de la barra.
+              const antes = responsableFiltro !== 'todos' && pos && !construyendo && !enDrag ? antesYDespues(data, clave).antes : null;
               const personaAlLado = etiquetaAlIzquierda(pos ?? { ini: 0, fin: colProbable }, modelo.dias.length, diaW, `    ${r?.corto ?? ''}`, inicioVisible);
               const personaTrasTramo = Boolean(r) && colProbable > (pos?.fin ?? 0)
                 && (dias.length - 1 - colProbable) * diaW > 128 + (r.corto?.length ?? 0) * 7 + 40;
@@ -2537,6 +2535,9 @@ export default function Gantt({
                             }}
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
+                        {antes && !antes.responsableIds.includes(responsableFiltro) && !personaAlLado && pos.ini * diaW > 40 && !evento && (
+                          <EsperaA persona={resp(antes.responsableIds[0])} antes={antes} alAbrir={(trigger) => seleccionarFila(f, trigger)} />
+                        )}
                         {!etiquetaDentro && (
                           <span className={`gantt-barra-texto-fuera ${personaAlLado || (colProbable > pos.fin && !personaTrasTramo) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">
                             {posible && <span className="gantt-fecha-nueva tnum">{enTramo(posible.ahora)}</span>}
@@ -2695,7 +2696,8 @@ export default function Gantt({
           }}
           criticidad={criticidadSeleccionada}
           lineaBase={lineaBaseSeleccionada}
-          predecesora={actividadPredecesora}
+          orden={claveDetalle ? antesYDespues(data, claveDetalle) : null}
+          antesProbable={probableDetalle?.motivo === 'predecesora' && probableDetalle.causa.clave === probableDetalle.antes.clave ? probableDetalle.antes.fin : null}
           importacion={detalleSeleccionado?.importSource?.importId
             ? proyectoSeleccionado?.cronogramaImportaciones?.find((item) => item.id === detalleSeleccionado.importSource.importId)
             : null}

@@ -1,0 +1,32 @@
+/* Línea para escribir micros al final de una macro (LineaDeMicro.jsx). */
+.micro-linea {
+  display: grid; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3) var(--space-6); padding: var(--space-3);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-control); background: var(--surface);
+  scroll-margin-block: calc(3 * var(--h-cta));
+  animation: micro-linea-abre var(--dur-base) var(--ease-out);
+}
+.micro-linea[data-cerrando] { animation: micro-linea-cierra var(--dur-base) var(--ease-out) forwards; pointer-events: none; }
+@keyframes micro-linea-cierra { to { opacity: 0; transform: translateY(calc(-1 * var(--space-1))); } }
+@keyframes micro-linea-abre { from { opacity: 0; transform: translateY(calc(-1 * var(--space-1))); } }
+.micro-linea-entrada { display: flex; align-items: center; gap: var(--space-2); }
+.micro-linea-entrada > .input { flex: 1; min-width: 0; }
+.micro-linea-lectura { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: var(--h-control); font-size: var(--text-note); }
+.micro-linea-lectura > strong { min-width: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.micro-linea-lectura > p { flex-basis: 100%; margin: 0; color: var(--text-soft); font-size: var(--text-caption); }
+.micro-linea-lectura[data-propuesta] { padding: var(--space-3); border-radius: var(--radius-control); background: var(--surface-subtle); }
+.micro-linea-lectura > .micro-linea-rotulo { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
+.micro-linea-rotulo svg { width: var(--icon-compact); height: var(--icon-compact); color: var(--primary); }
+.micro-linea-rotulo b { color: var(--text); font-weight: 600; }
+.micro-linea-quien { display: inline-flex; align-items: center; gap: var(--space-1); }
+.micro-linea-quien .input { field-sizing: content; height: var(--h-control); font-size: var(--text-note); }
+.micro-linea-acciones { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.micro-linea kbd { margin-inline-start: var(--space-2); font: inherit; font-size: var(--text-micro); opacity: .75; }
+@media (hover: none) { .micro-linea kbd { display: none; } }
+@media (pointer: coarse) { .micro-linea .input { min-height: var(--toque-minimo); } }
+@media (max-width: 767px) {
+  .micro-linea { margin-left: 0; }
+  .micro-linea-lectura[data-propuesta] { padding: var(--space-2); }
+  .micro-linea-lectura { column-gap: var(--space-2); }
+  .micro-linea-lectura > strong { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .micro-linea { animation: none; } }
