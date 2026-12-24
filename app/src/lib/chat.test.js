@@ -94,14 +94,18 @@ test('el mensaje provisional cede su lugar al del servidor con la misma clave', 
   assert.equal(conPendientes([...previo, { ...real, envio: 'otra-clave' }], [local]).length, 3);
 });
 
-test('lo que no se había leído: el primero de otras personas, contando desde el final', async () => {
+test('lo que no se había leído: el primero de otras personas después de lo último leído', async () => {
   const { primeroSinLeer, agruparMensajes: agrupar } = await import('./chat.js');
   const m = (id, autorId, min) => ({ id, autorId, texto: id, en: `2026-12-23T10:0${min}:00.000Z` });
   const lista = [m('a', 'u1', 0), m('b', 'u1', 1), m('c', 'yo', 2), m('d', 'u2', 3)];
   const propio = (x) => x.autorId === 'yo';
-  assert.equal(primeroSinLeer(lista, 0, propio), null);
-  assert.equal(primeroSinLeer(lista, 2, propio), 'b');
-  assert.equal(primeroSinLeer(lista, 9, propio), 'a');
+  assert.equal(primeroSinLeer(lista, null, { esPropio: propio }), null);
+  assert.equal(primeroSinLeer(lista, lista[0].en, { esPropio: propio }), 'b');
+  assert.equal(primeroSinLeer(lista, lista[1].en, { esPropio: propio }), 'd');
+  // Si falta cargar dónde empieza, no se inventa el lugar.
+  const antes = '2026-12-23T09:00:00.000Z';
+  assert.equal(primeroSinLeer(lista, antes, { esPropio: propio, hayMas: true }), null);
+  assert.equal(primeroSinLeer(lista, antes, { esPropio: propio }), 'a');
   assert.deepEqual(agrupar(lista, { corte: 'b' }).map((g) => g.mensajes.map((x) => x.id)), [['a'], ['b'], ['c'], ['d']]);
 });
 

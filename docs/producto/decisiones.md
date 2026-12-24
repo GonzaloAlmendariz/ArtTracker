@@ -250,6 +250,13 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | En Mi día el equipo ve qué está en espera y de quién, solo el nombre (antes se ocultaba). Lo que pide o avisa recibe respuesta en su fila: coordinación puede contestar "Todavía falta" y decir qué, si quiere. El motivo para pedir más plazo es opcional. Son las opciones recomendadas por Claude | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Si la reunión semanal cae en un día sin trabajo, la app propone el siguiente día hábil o saltar esa semana, y no la mueve sola | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | En Por revisar va primero lo que se entrega antes. Con observaciones sin verificar, el botón principal es devolver; el visto bueno sigue a un toque y dice cuántas faltan | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Lo escrito a medias en el reporte del día, los horarios, una devolución o un envío queda como borrador en ese equipo y se dice con su palabra. Retirar un envío devuelve el texto y los archivos al formulario | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Un aviso por correo de visto bueno o de devolución sale cuando se cierra "Deshacer", no antes | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Eliminar una macro o una micro se puede deshacer. Con micros o entregables dentro, se elige qué pasa con ellos | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Al construir el cronograma, las filas escritas y sin agregar se conservan, y al terminar se pregunta si se agregan | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| El equipo ve de otra persona una tarjeta con sus proyectos en común y "Escribir". Su carga y su ficha son de coordinación | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Un mensaje del chat cuenta como leído solo con la ventana a la vista. Lo dirigido a uno conserva su número hasta que se ve, y "1 mensaje para ti" lleva a él | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Más plazo durante una corrección cambia la fecha de la corrección, no la de entrega | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
