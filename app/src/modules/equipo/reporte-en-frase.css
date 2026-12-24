@@ -1,0 +1,96 @@
+/* El reporte del día: el de cada persona (ReporteDialog.jsx) y el que recibe
+   coordinación (ReporteRecibido.jsx). Un grupo por proyecto o por estado, una
+   fila por tarea. */
+.astryx-dialog-cuerpo.reporte-frase { padding-top: 0; }
+.reporte-frase { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
+.reporte-grupo { display: grid; gap: var(--space-2); min-width: 0; }
+.reporte-grupo > h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-note); font-weight: 600; color: var(--text-soft); }
+.reporte-grupo > h3 > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
+.reporte-grupo > ul { display: grid; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-paper); list-style: none; }
+
+.reporte-fila {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; padding: var(--space-3);
+  transition: background var(--dur-base) var(--ease-std);
+}
+.reporte-fila + .reporte-fila { border-top: 1px solid var(--border); }
+.reporte-fila[data-tocada] { background: var(--surface-subtle); }
+.reporte-fila-texto { display: grid; gap: 2px; min-width: 0; grid-column: 1; }
+.reporte-fila-texto > strong { font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
+.reporte-fila-texto > span { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.45; overflow-wrap: anywhere; }
+.reporte-fila-texto > .reporte-nota { color: var(--text); font-size: var(--text-note); }
+.reporte-lapiz { display: inline-flex; grid-column: 3; grid-row: 1; }
+.reporte-fila-editar { grid-column: 1 / -1; display: grid; gap: var(--space-3); min-width: 0; }
+.reporte-fila-editar > button { justify-self: start; }
+:is(.reporte-fila-editar, .reporte-pedido) textarea { min-height: calc(1lh + var(--space-2) * 2); max-height: calc(8lh + var(--space-2) * 2); field-sizing: content; resize: none; }
+.reporte-opciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* "Otro día" mide lo suyo y va en la misma fila que los tres días. */
+.reporte-fila-editar .rutina-fecha .rutina-otro-dia.sf-disparador { width: auto; }
+
+.reporte-estado {
+  grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--size-control-compact); padding: 0 var(--space-3);
+  border: 1.5px solid transparent; border-radius: var(--radius-control); background: var(--surface-2); color: var(--text-soft);
+  font-size: var(--text-caption); font-weight: 600; white-space: nowrap;
+}
+.reporte-estado > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); }
+.reporte-estado[data-valor="avance"] { background: var(--primary-soft); color: var(--primary); }
+.reporte-estado[data-valor="terminada"] { background: var(--success-bg); color: var(--success-fg); }
+.reporte-estado[data-valor="trabada"], .reporte-estado[data-valor="reprogramada"] { background: var(--warn-bg); color: var(--warn-fg); }
+/* Punteado: todavía no se envió, sale de lo registrado o de la frase. */
+.reporte-estado[data-propuesta] { border: 1.5px dashed currentColor; background: var(--surface-paper); }
+
+.reporte-fila-texto > .reporte-falta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); color: var(--warn-fg); }
+.reporte-falta > svg, .reporte-pedida > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); }
+.reporte-falta > span:not(.reporte-pedida) { min-width: 0; flex: 0 1 auto; }
+.reporte-pedida { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--success-fg); font-weight: 600; }
+.reporte-pedido { grid-column: 1 / -1; display: grid; gap: var(--space-2); min-width: 0; }
+.reporte-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+.reporte-duda { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); animation: reporte-llega var(--dur-base) var(--ease-out); }
+.reporte-duda[data-insiste] { box-shadow: inset 0 0 0 1.5px var(--warn-fg); }
+.reporte-duda > p { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--warn-fg); font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
+.reporte-duda svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
+.reporte-duda > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.reporte-duda button {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--h-control-standard, 36px); max-width: 100%; padding: var(--space-1) var(--space-3);
+  border: 1.5px dashed var(--border-strong); border-radius: var(--radius-control); background: var(--surface-paper); color: var(--text);
+  font: inherit; font-size: var(--text-note); font-weight: 500; text-align: left; cursor: pointer;
+}
+.reporte-duda button:first-child:not(:only-child) { border-color: var(--primary); color: var(--primary); }
+.reporte-duda button:hover { background: var(--surface-subtle); }
+.reporte-duda button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.reporte-duda small { display: block; color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
+.reporte-duda kbd { padding: 1px var(--space-2); border-radius: var(--radius-small); background: var(--primary-soft); color: var(--primary); font: inherit; font-size: var(--text-micro); font-weight: 600; }
+@keyframes reporte-llega { from { opacity: 0; transform: translateY(calc(var(--space-1) * -1)); } }
+@media (prefers-reduced-motion: reduce) { .reporte-duda { animation: none; } }
+@media (pointer: coarse) {
+  .reporte-duda kbd { display: none; }
+  .reporte-duda button, .reporte-opciones .rutina-opcion { min-height: var(--toque-minimo); }
+}
+
+@media (max-width: 767px) {
+  /* El lápiz queda junto al nombre y el estado baja a su propio renglón. */
+  .reporte-fila { grid-template-columns: minmax(0, 1fr) auto; }
+  .reporte-lapiz { display: inline-flex; grid-column: 2; align-self: start; }
+  .reporte-estado { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+  .reporte-fila-editar .rutina-fecha .rutina-otro-dia.sf-disparador { width: 100%; }
+  .reporte-opciones, .reporte-fila-editar .rutina-fecha .rutina-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reporte-frase .dialog-actions { flex-wrap: wrap; }
+  .reporte-frase .dialog-actions > .rutina-guardado { flex-basis: 100%; }
+}
+
+/* Lo que recibe coordinación. */
+.reporte-fila-ancha { grid-column: 1 / -1; min-width: 0; }
+.reporte-fecha:empty { display: none; }
+.reporte-fila > .estado { grid-column: 2 / -1; grid-row: 1; }
+@media (max-width: 767px) { .reporte-fila > .estado { grid-column: 1 / -1; grid-row: auto; justify-self: start; } }
+.reportes-equipo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0 var(--space-5) var(--space-3); font-size: var(--text-note); }
+.reportes-equipo > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.reportes-equipo > div { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.reportes-persona {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-compact); padding: 2px var(--space-3) 2px 4px;
+  border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text); font: inherit; font-size: var(--text-note); cursor: pointer;
+}
+.reportes-persona:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.reportes-persona:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.reportes-equipo .avatar { width: 24px; height: 24px; font-size: 10px; }
+@media (pointer: coarse) { .reportes-persona { min-height: var(--toque-minimo); } }

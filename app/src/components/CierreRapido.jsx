@@ -43,7 +43,9 @@ export function useCierreRapido({ data, hoy }) {
     const ctx = { canal: 'interfaz' };
     const prueba = aplicarLote(data, pedidos, ctx);
     if (!prueba.ok) {
-      setErrorFila({ clave: item.clave, texto: `No se pudo: ${prueba.errores?.join('; ') || prueba.mensaje || 'inténtalo desde su proyecto'}.` });
+      // Una regla que ya dice "No se puede…" se muestra sola; el punto final no se repite.
+      const motivo = (prueba.errores?.join('; ') || prueba.mensaje || 'inténtalo desde su proyecto').replace(/\.$/, '');
+      setErrorFila({ clave: item.clave, texto: /^No se pu/.test(motivo) ? `${motivo}.` : `No se pudo: ${motivo}.` });
       return;
     }
     setErrorFila(null);

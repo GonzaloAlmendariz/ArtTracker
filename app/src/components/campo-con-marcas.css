@@ -1,0 +1,31 @@
+/* Texto con marcas detrás (CampoConMarcas.jsx). Las dos capas miden igual: misma
+   letra, mismo relleno y mismo corte de renglón. */
+.campo-con-marcas {
+  display: grid; min-width: 0;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface-paper);
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
+}
+.campo-con-marcas:focus-within { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.campo-con-marcas > * {
+  grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: var(--space-3);
+  border: 0; font: inherit; font-size: var(--text-body-size); line-height: 1.6; letter-spacing: normal; text-align: left;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+}
+.campo-con-marcas > div { color: transparent; pointer-events: none; user-select: none; }
+.app-shell .campo-con-marcas > textarea, .campo-con-marcas > textarea {
+  height: 100%; min-height: 0; max-height: none; background: transparent; color: var(--text); resize: none; overflow: hidden; outline: 0; field-sizing: fixed;
+}
+@layer arttracker { .campo-con-marcas > textarea:focus-visible { outline: 0 !important; } }
+.campo-con-marcas > textarea::placeholder { color: var(--text-soft); opacity: 1; }
+/* El fondo sobresale con sombra y no con relleno, que movería el texto. */
+.campo-con-marcas mark {
+  color: inherit; border-radius: 4px; background: var(--marca); box-shadow: 0 0 0 2px var(--marca);
+  --marca: color-mix(in srgb, var(--primary) 16%, var(--surface-paper));
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.campo-con-marcas mark[data-tipo="espera"], .campo-con-marcas mark[data-tipo="duda"] { --marca: var(--warn-bg); }
+/* Lo dudoso lleva además un subrayado de puntos: el color ya lo usa la espera. */
+.campo-con-marcas mark[data-tipo="duda"] { text-decoration: underline dotted var(--warn-fg) 2px; text-underline-offset: 3px; }
+.campo-con-marcas mark[data-tipo="extra"], .campo-con-marcas mark[data-tipo="nota"] { --marca: color-mix(in srgb, #5b6fb5 18%, var(--surface-paper)); }
+/* Con 16 px el iPhone no acerca la pantalla al escribir. */
+@media (max-width: 767px), (pointer: coarse) { .campo-con-marcas > * { font-size: 16px; } }

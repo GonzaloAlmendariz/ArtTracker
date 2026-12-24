@@ -352,14 +352,14 @@ function respuestaPropuesta(data, personaId, tarea, fecha) {
   if (!actividad) return null;
   const esHoy = (instante) => Boolean(instante) && !Number.isNaN(Date.parse(instante)) && diaEnZona(new Date(instante)) === fecha;
   if (actividad.avisoListo?.por === personaId && esHoy(actividad.avisoListo.en)) {
-    return { avance: 'terminada', porque: `Avisaste a las ${horaDeEnvio(actividad.avisoListo.en)}` };
+    return { avance: 'terminada', porque: `Aviso enviado a las ${horaDeEnvio(actividad.avisoListo.en)}` };
   }
   const proyecto = lista(data?.proyectos).find((p) => p.id === actividad.proyectoId);
   for (const e of lista(proyecto?.entregables)) {
     const ronda = lista(e.rondas).at(-1);
     if (ronda?.enviadoPor !== personaId || !esHoy(ronda.enviadoEn)) continue;
     const suya = e[`${kind}Id`] === id || (kind === 'micro' && pasosDelProducto(data, proyecto.id, e).some((mi) => mi.id === id));
-    if (suya) return { avance: 'terminada', porque: `Enviaste la versión ${ronda.n} a las ${horaDeEnvio(ronda.enviadoEn)}` };
+    if (suya) return { avance: 'terminada', porque: `Versión ${ronda.n} enviada a las ${horaDeEnvio(ronda.enviadoEn)}` };
   }
   if (esperaActiva(actividad) && !actividad.espera.abierta && actividad.espera.de) {
     return { avance: 'trabada', porque: `En espera de ${actividad.espera.de}`, nota: [`Respuesta de ${actividad.espera.de}`, actividad.espera.que].filter(Boolean).join(': ') };
@@ -367,7 +367,7 @@ function respuestaPropuesta(data, personaId, tarea, fecha) {
   const pasos = lista(actividad.pasos);
   const hoyHechos = pasos.filter((p) => p.hecho && esHoy(p.hechoEn)).length;
   if (hoyHechos) return { avance: 'avance', porque: `${hoyHechos} de ${pasos.length} ${pasos.length === 1 ? 'paso marcado' : 'pasos marcados'} hoy` };
-  if (actividad.enEllo?.por === personaId && esHoy(actividad.enEllo.en)) return { avance: 'avance', porque: `Empezaste a las ${horaDeEnvio(actividad.enEllo.en)}` };
+  if (actividad.enEllo?.por === personaId && esHoy(actividad.enEllo.en)) return { avance: 'avance', porque: `En curso desde las ${horaDeEnvio(actividad.enEllo.en)}` };
   return null;
 }
 

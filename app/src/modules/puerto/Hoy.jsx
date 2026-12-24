@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import FraseDeHoy from '../../components/FraseDeHoy.jsx';
+import ReportesDelEquipo from '../../components/ReporteRecibido.jsx';
 import TiraDeDias from '../../components/TiraDeDias.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
@@ -232,6 +233,7 @@ export default function Hoy({ data, hoy, navegar }) {
             ))}
           </ul>
         )}
+        <ReportesDelEquipo data={data} hoy={hoy} desde={addDays(hoy, -4)} navegar={irA} />
         {!soloLectura && <FraseDeHoy data={data} hoy={hoy} grupos={todo.grupos} mutate={mutate} onResponden={setResponden} />}
         <BandejaPropuestas data={data} navegar={irA} />
         <div ref={cuerpoRef} className="hoy-cuerpo">
