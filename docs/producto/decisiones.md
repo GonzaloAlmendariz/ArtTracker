@@ -288,6 +288,11 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | La carga de una persona cuenta lo vencido que sigue sin terminar, descuenta sus vacaciones y no suma lo que está en espera de alguien más | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 | Revisar y enviar es siempre de quien coordina, si en la misma actividad está el paso que se revisa. Al dejar alguien una función se pregunta a quién pasan sus pendientes | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 | Un proyecto necesita Coordina y Ejecuta; las demás funciones, solo si su plan tiene ese trabajo. Coordinar varios proyectos no es una alerta | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Un evento se escribe en una línea sobre el calendario ("Reunión el jueves 10am"), que lo dibuja con borde punteado mientras se escribe. El formulario sigue en "Más detalles" | 24 dic 2026 | «Esta increible» (calendario-c4) |
+| Con dos reuniones anteriores del mismo nombre o proyecto se proponen sus personas, su duración y su enlace. Si alguien ya tiene dos entregas ese día, se avisa y se propone otro; nunca impide guardar (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
+| El Calendario del equipo abre en lo de cada persona, y "Todo el equipo" queda a un toque. La persona elegida se recuerda en ese equipo o teléfono (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
+| El Bosque muestra todos los proyectos en columnas sobre los mismos días, con sus fases y entregas. Tocar uno lo abre con sus macros y micros, en una hoja que ya no sigue esos días (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
+| En el Cronograma, el equipo avisa que terminó, entrega o pide más plazo desde el detalle de su actividad. Quien no puede mover no ve la mano ni la ayuda de teclado (criterio de Claude) | 24 dic 2026 | «para todas las de ipacto medio para abjo ve con tu recomendaicon» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

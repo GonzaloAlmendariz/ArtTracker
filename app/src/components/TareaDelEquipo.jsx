@@ -53,20 +53,21 @@ function PedirApoyo({ tarea, coordinacion, chat, onListo, onCancelar }) {
   );
 }
 
-export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) {
+// Lo que se puede hacer con una actividad propia, con lo que respondió
+// coordinación. Va en esta ventana y en el detalle del Cronograma (G32).
+export function AccionesDeTarea({ tarea, personaId, navegar, antesDeIr = null, onEscribiendo = null, alPie = null, children = null }) {
   const { data, accionDelEquipo } = useStore();
   const ctx = useChat();
   const hoy = hoyISO();
-  const tarea = useMemo(() => tareaDelEquipo(data, personaId, clave, hoy), [data, personaId, clave, hoy]);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
-  const [apoyo, setApoyo] = useState(null); // 'escribir' | 'enviado' | null
-  const [plazo, setPlazo] = useState(false);
-  if (!tarea) return null;
+  const [apoyo, setApoyoCrudo] = useState(null); // 'escribir' | 'enviado' | null
+  const [plazo, setPlazoCrudo] = useState(false);
+  const setApoyo = (valor) => { setApoyoCrudo(valor); onEscribiendo?.(valor === 'escribir'); };
+  const setPlazo = (valor) => { setPlazoCrudo(valor); onEscribiendo?.(valor); };
 
-  const { kind, id, actividad, proyecto, macro, producto } = tarea;
+  const { kind, id, proyecto, producto } = tarea;
   const coordinacion = ctx?.estado?.personas?.find((p) => p.id === ctx.estado.duenoPersonaId && p.canal) ?? null;
-  const estado = estadoDeTarea(tarea, hoy);
   const correr = async (op, args = { tipo: kind, id }) => {
     setOcupado(true);
     setError('');
@@ -76,7 +77,67 @@ export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) 
     return Boolean(r?.ok);
   };
   const escribiendo = apoyo === 'escribir' || plazo;
-  const irA = (ruta) => { onCerrar(); navegar?.(ruta); };
+  const irA = (ruta) => { antesDeIr?.(); navegar?.(ruta); };
+
+  return (
+    <>
+      {tarea.devuelta && <RespuestaDeTarea data={data} devuelta={tarea.devuelta} hoy={hoy} />}
+      {tarea.pedido && <RespuestaDeTarea data={data} pedido={tarea.pedido} fecha={tarea.fin} hoy={hoy} />}
+      {children}
+      {apoyo === 'escribir' && coordinacion && (
+        <PedirApoyo tarea={tarea} coordinacion={coordinacion} chat={ctx.chat} onListo={() => setApoyo('enviado')} onCancelar={() => setApoyo(null)} />
+      )}
+      {plazo && (
+        <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado} pieza={{ tipo: kind, id, fecha: tarea.fin }}
+          salvo={producto ? [`entregable:${producto.id}`] : undefined}
+          onEnviar={({ fecha, motivo }) => correr('equipo.pedir_plazo', { tipo: kind, id, fecha, ...(motivo ? { motivo } : {}) }).then((ok) => { if (ok) setPlazo(false); })}
+          onCancelar={() => setPlazo(false)} />
+      )}
+      {apoyo === 'enviado' && coordinacion && (
+        <p className="acciones-equipo-hecho" role="status">Enviado a {coordinacion.nombre}. La respuesta llega al chat.</p>
+      )}
+      {error && <p className="acciones-equipo-aviso" role="alert">{error}</p>}
+      {tarea.motivo && <p className="acciones-equipo-ayuda">{tarea.motivo}</p>}
+      {!escribiendo && (
+        <div className="tarea-equipo-pie">
+          {alPie?.(irA)}
+          <span className="tarea-equipo-acciones">
+            {coordinacion && !tarea.hecha && !tarea.avisada && (
+              <Button label="Pedir apoyo" variant="secondary" icon={<IconChat aria-hidden="true" />} isDisabled={ocupado} onClick={() => setApoyo('escribir')} />
+            )}
+            {tarea.puedePedirPlazo && (
+              <Button label="Pedir más plazo" variant="secondary" icon={<IconMoverFecha aria-hidden="true" />} isDisabled={ocupado} onClick={() => setPlazo(true)} />
+            )}
+            {tarea.pedido?.estado === 'pendiente' && (
+              <Button label="Retirar pedido" variant="secondary" isDisabled={ocupado} onClick={() => correr('equipo.retirar_pedido', { pedidoId: tarea.pedido.pedidoId })} />
+            )}
+            {producto && (
+              <Button label="Entregar" variant="primary" icon={<IconSubirArchivo aria-hidden="true" />} isDisabled={ocupado}
+                onClick={() => irA(`${rutaProducto(proyecto.id, producto.id)}&enviar=1`)} />
+            )}
+            {tarea.puedeAvisar && (
+              <Button label="Avisar que terminé" variant={tarea.inicio > hoy ? 'secondary' : 'primary'} icon={<IconActual aria-hidden="true" />} isLoading={ocupado} isDisabled={ocupado}
+                onClick={() => correr('equipo.avisar_terminada')} />
+            )}
+            {tarea.puedeRetirar && (
+              <Button label="Retirar el aviso" variant="secondary" isLoading={ocupado} isDisabled={ocupado} onClick={() => correr('equipo.retirar_aviso')} />
+            )}
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) {
+  const { data } = useStore();
+  const hoy = hoyISO();
+  const tarea = useMemo(() => tareaDelEquipo(data, personaId, clave, hoy), [data, personaId, clave, hoy]);
+  const [escribiendo, setEscribiendo] = useState(false);
+  if (!tarea) return null;
+
+  const { kind, actividad, proyecto, macro } = tarea;
+  const estado = estadoDeTarea(tarea, hoy);
 
   return (
     <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose={escribiendo ? 'form' : 'info'}
@@ -91,51 +152,11 @@ export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) 
             <MarcaEstado tono={estado.tono}>{conMayuscula(estado.texto)}</MarcaEstado>
           </span>
         </div>
-        {tarea.devuelta && <RespuestaDeTarea data={data} devuelta={tarea.devuelta} hoy={hoy} />}
-        {tarea.pedido && <RespuestaDeTarea data={data} pedido={tarea.pedido} fecha={tarea.fin} hoy={hoy} />}
-        <InstruccionesActividad actividad={actividad} kind={kind} readOnly />
-        <PasosDelEquipo actividad={actividad} kind={kind} personaId={personaId} />
-        {apoyo === 'escribir' && coordinacion && (
-          <PedirApoyo tarea={tarea} coordinacion={coordinacion} chat={ctx.chat} onListo={() => setApoyo('enviado')} onCancelar={() => setApoyo(null)} />
-        )}
-        {plazo && (
-          <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado} pieza={{ tipo: kind, id, fecha: tarea.fin }}
-            salvo={producto ? [`entregable:${producto.id}`] : undefined}
-            onEnviar={({ fecha, motivo }) => correr('equipo.pedir_plazo', { tipo: kind, id, fecha, ...(motivo ? { motivo } : {}) }).then((ok) => { if (ok) setPlazo(false); })}
-            onCancelar={() => setPlazo(false)} />
-        )}
-        {apoyo === 'enviado' && coordinacion && (
-          <p className="acciones-equipo-hecho" role="status">Enviado a {coordinacion.nombre}. La respuesta llega al chat.</p>
-        )}
-        {error && <p className="acciones-equipo-aviso" role="alert">{error}</p>}
-        {tarea.motivo && <p className="acciones-equipo-ayuda">{tarea.motivo}</p>}
-        {!escribiendo && (
-          <div className="tarea-equipo-pie">
-            <button type="button" className="btn-quiet" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.id)}/cronograma`)}>Ver el cronograma</button>
-            <span className="tarea-equipo-acciones">
-              {coordinacion && !tarea.hecha && !tarea.avisada && (
-                <Button label="Pedir apoyo" variant="secondary" icon={<IconChat aria-hidden="true" />} isDisabled={ocupado} onClick={() => setApoyo('escribir')} />
-              )}
-              {tarea.puedePedirPlazo && (
-                <Button label="Pedir más plazo" variant="secondary" icon={<IconMoverFecha aria-hidden="true" />} isDisabled={ocupado} onClick={() => setPlazo(true)} />
-              )}
-              {tarea.pedido?.estado === 'pendiente' && (
-                <Button label="Retirar pedido" variant="secondary" isDisabled={ocupado} onClick={() => correr('equipo.retirar_pedido', { pedidoId: tarea.pedido.pedidoId })} />
-              )}
-              {producto && (
-                <Button label="Entregar" variant="primary" icon={<IconSubirArchivo aria-hidden="true" />} isDisabled={ocupado}
-                  onClick={() => irA(`${rutaProducto(proyecto.id, producto.id)}&enviar=1`)} />
-              )}
-              {tarea.puedeAvisar && (
-                <Button label="Avisar que terminé" variant="primary" icon={<IconActual aria-hidden="true" />} isLoading={ocupado} isDisabled={ocupado}
-                  onClick={() => correr('equipo.avisar_terminada')} />
-              )}
-              {tarea.puedeRetirar && (
-                <Button label="Retirar el aviso" variant="secondary" isLoading={ocupado} isDisabled={ocupado} onClick={() => correr('equipo.retirar_aviso')} />
-              )}
-            </span>
-          </div>
-        )}
+        <AccionesDeTarea tarea={tarea} personaId={personaId} navegar={navegar} antesDeIr={onCerrar} onEscribiendo={setEscribiendo}
+          alPie={(irA) => <button type="button" className="btn-quiet" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.id)}/cronograma`)}>Ver el cronograma</button>}>
+          <InstruccionesActividad actividad={actividad} kind={kind} readOnly />
+          <PasosDelEquipo actividad={actividad} kind={kind} personaId={personaId} />
+        </AccionesDeTarea>
       </div>
     </Dialog>
   );

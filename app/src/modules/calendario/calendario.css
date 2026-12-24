@@ -217,7 +217,7 @@
 .cal-weekdays span {
   display: flex; align-items: center; justify-content: flex-end;
   padding: 0 var(--space-2);
-  color: var(--text-faint);
+  color: var(--text-soft);
   font-size: var(--text-micro); font-weight: 600; letter-spacing: .055em; text-transform: uppercase;
 }
 .cal-month-cuerpo { position: relative; isolation: isolate; min-height: var(--cal-month-grid-min); display: grid; }
@@ -382,7 +382,7 @@
 }
 .cal-week-heading:last-child { border-right: 0; }
 .cal-week-heading:hover { background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface-paper)); }
-.cal-week-heading span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; }
+.cal-week-heading span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; }
 /* Todos los días reservan el alto del círculo de hoy: si no, la cabecera de
    hoy subía su nombre 6 px respecto de las demás (V16). */
 .cal-week-heading strong { height: var(--size-control-standard); display: grid; place-items: center; font-size: var(--text-kpi); line-height: 1; }
@@ -700,7 +700,7 @@
 .cal-pulse-next button { --event-color: var(--text-soft); min-width: 0; min-height: var(--row-standard); display: grid; grid-template-columns: var(--indicator-dot) minmax(0, 1fr) var(--icon-compact); align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 74%, transparent); text-align: left; }
 .cal-pulse-next button:last-child { border-bottom: 0; }
 .cal-pulse-next button:hover, .cal-pulse-next button:focus-visible { background: color-mix(in srgb, var(--event-color) 7%, var(--surface-paper)); }
-.cal-pulse-next button > i { width: var(--indicator-dot); height: var(--space-6); border-radius: var(--radius-pill); background: var(--event-color); }
+.cal-pulse-next button > i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--event-color); }
 .cal-pulse-next button > span { min-width: 0; display: grid; gap: 2px; }
 /* Nombre del evento: hasta dos líneas antes de cortar (a 1180 px se perdía). */
 .cal-pulse-next button strong { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--text-micro); line-height: 1.3; }
@@ -1293,7 +1293,7 @@
 .cal-event-quien {
   order: 3; flex: none; margin-left: auto;
   display: inline-flex; align-items: center; gap: 4px;
-  color: color-mix(in srgb, var(--event-color) 60%, var(--text-soft)); font-weight: 500; white-space: nowrap;
+  color: var(--text-soft); font-weight: 500; white-space: nowrap;
 }
 .cal-event-quien .avatar { width: 16px; height: 16px; font-size: 8px; font-weight: 600; letter-spacing: 0; border-width: 1px; }
 
@@ -1303,7 +1303,7 @@
   padding: 0 var(--space-1) 0 var(--space-2);
   border-color: color-mix(in srgb, var(--event-color) 22%, var(--border));
   background: color-mix(in srgb, var(--event-color) 7%, var(--surface-paper));
-  color: color-mix(in srgb, var(--event-color) 70%, var(--text));
+  color: color-mix(in srgb, var(--event-color) 35%, var(--text));
 }
 .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event::before { content: none; }
 .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event:hover { background: color-mix(in srgb, var(--event-color) 13%, var(--surface-paper)); }
@@ -1351,13 +1351,12 @@
 .cal-month-week > .cal-day:nth-child(n+6):not(.is-holiday, .is-outside, .has-periodo, :hover) {
   background: color-mix(in srgb, var(--surface-2) 45%, var(--surface-paper));
 }
-.cal-weekdays span:nth-child(n+6) { color: color-mix(in srgb, var(--text-faint) 75%, transparent); }
 
 /* Mes: donde hay alto, un evento de un día lleva su título en dos renglones. */
 .cal-month-segment[data-alto="2"] .cal-event.is-compact { height: calc(var(--h-chip) + var(--h-badge)); align-items: center; }
 .cal-month-segment[data-alto="2"] .cal-event > span:not(.sr-only) {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  white-space: normal; overflow-wrap: anywhere; line-height: 1.25;
+  white-space: normal; overflow-wrap: anywhere; hyphens: auto; line-height: 1.25;
 }
 /* Semana: en una píldora de un día el ancho es para el título. */
 .cal-week-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event-glyph { display: none; }
@@ -1532,3 +1531,13 @@ div.cal-propuesta { cursor: default; }
 .cal-marca-alli li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-caption); }
 .cal-marca-alli li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .cal-marca-alli .cal-mover { flex: none; margin: 0; white-space: nowrap; }
+
+/* Lo que cae en un solo día se lee primero (calendario-c24): su nombre lleva el
+   color pleno, y las barras que siguen en curso, el apagado. */
+.cal-month-segment:not([data-days="1"]) .cal-event:not(.es-borrador), .cal-week-segment:not([data-days="1"]) .cal-event:not(.es-borrador) { color: color-mix(in srgb, var(--event-color) 45%, var(--text-soft)); }
+
+/* El día sigue al dedo (DeslizarDia.jsx) y regresa si se suelta a medias. */
+:is(.cal-dayview, .cal-tira-dia.is-chosen)[style*="--corrida"] { transform: translateX(var(--corrida)); }
+.cal-dayview[data-regresa], .cal-tira-dia.is-chosen[data-regresa] { transition: transform var(--dur-base) var(--ease-out); }
+.cal-dayview { touch-action: pan-y; }
+.cal-fantasma[data-viaja] { transform-origin: 0 0; }

@@ -20,6 +20,28 @@ const zonaEn = (x, y) => {
   }
   return null;
 };
+// La etiqueta viaja hasta su sitio, o vuelve al de antes si se cancela (24 dic
+// 2026: al soltar desaparecía y la actividad ya estaba en otra parte). Es una
+// copia, para no volver a dibujar el calendario mientras se mueve.
+const VIAJE = 220;
+function viajar(id, lienzo, origen = null) {
+  const suelta = document.querySelector('.cal-fantasma');
+  if (!suelta?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const de = suelta.getBoundingClientRect();
+  const copia = suelta.cloneNode(true);
+  copia.dataset.viaja = '';
+  Object.assign(copia.style, { transform: 'none', left: `${de.left}px`, top: `${de.top}px`, width: `${de.width}px`, height: `${de.height}px`, transition: 'none' });
+  document.body.append(copia);
+  // Dos cuadros después ya está dibujada en su día nuevo.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const destino = origen ?? [...lienzo.querySelectorAll('[data-mover]')].find((el) => el.dataset.mover === id)?.getBoundingClientRect();
+    if (!destino?.width) { copia.remove(); return; }
+    copia.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${destino.left - de.left}px, ${destino.top - de.top}px) scale(${destino.width / de.width}, ${destino.height / de.height})`, opacity: 0.25 },
+    ], { duration: VIAJE, easing: 'cubic-bezier(.22, .8, .26, 1)' }).onfinish = () => copia.remove();
+  }));
+}
 const tieneHoras = (zona) => Boolean(zona?.dataset.ejeMinutos);
 export function minutoEnColumna(columna, y) {
   const caja = columna.getBoundingClientRect();
@@ -37,10 +59,10 @@ const cajaEnColumna = (columna, franja) => {
   };
 };
 
-export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear }) {
+export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear, avisoDe = null }) {
   const [visto, setVisto] = useState(null);
   const manejar = useRef(null);
-  manejar.current = { eventoDe, onSoltar, onCrear };
+  manejar.current = { eventoDe, onSoltar, onCrear, avisoDe };
 
   useEffect(() => {
     const lienzo = document.querySelector(raiz);
@@ -119,6 +141,8 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear }
         window.addEventListener('click', callar, { capture: true, once: true });
         setTimeout(() => window.removeEventListener('click', callar, { capture: true }), 0);
       }
+      const seMueve = activo && destino && (destino.dias || destino.franja);
+      if (activo && evento) viajar(evento.id, lienzo, seMueve ? null : gesto.origen);
       terminar();
       if (!activo || !destino) return;
       if (modo === 'crear') manejar.current.onCrear(fecha, destino.franja);
@@ -128,6 +152,7 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear }
       if (e.key !== 'Escape' || !gesto?.activo) return;
       e.preventDefault();
       e.stopPropagation();
+      if (gesto.evento) viajar(gesto.evento.id, lienzo, gesto.origen);
       terminar();
     };
     const alPresionar = (e) => {
@@ -141,7 +166,8 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear }
       if (pieza) {
         const evento = manejar.current.eventoDe(pieza.dataset.mover);
         if (!evento) return;
-        gesto = { ...base, evento, modo: columna && e.target.closest('[data-asa]') ? 'estirar' : 'mover' };
+        const caja = pieza.getBoundingClientRect();
+        gesto = { ...base, evento, origen: caja, modo: columna && e.target.closest('[data-asa]') ? 'estirar' : 'mover' };
       } else if (columna && e.target === columna) gesto = { ...base, evento: null, modo: 'crear' };
       else return;
       window.addEventListener('pointermove', alMover);
@@ -162,17 +188,20 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear }
     : evento.fechaInicio === evento.fechaFin
       ? fmtCorto(destino.fecha)
       : `${fmtCorto(addDays(evento.fechaInicio, destino.dias))} al ${fmtCorto(addDays(evento.fechaFin, destino.dias))}`);
+  const aviso = evento && destino ? avisoDe?.(evento, destino.dias) : null;
   return createPortal(destino?.caja ? (
     <div className="cal-fantasma es-bloque" aria-hidden="true"
       style={{ ...estilo, left: destino.caja.left, top: destino.caja.top, width: destino.caja.width, height: destino.caja.height }}>
       <b className="tnum">{cuando}</b>
       <span>{evento?.titulo ?? 'Nuevo evento'}</span>
+      {aviso && <em className="cal-fantasma-aviso">{aviso}</em>}
     </div>
   ) : (
     <div className="cal-fantasma" aria-hidden="true"
       style={{ ...estilo, transform: `translate(${Math.min(x + 12, window.innerWidth - 290)}px, ${Math.min(y + 10, window.innerHeight - 70)}px)` }}>
       <span>{evento?.titulo}</span>
       {destino && <b className="tnum">{cuando}<CambioDeDias dias={destino.dias} /></b>}
+      {aviso && <em className="cal-fantasma-aviso">{aviso}</em>}
     </div>
   ), document.body);
 }
