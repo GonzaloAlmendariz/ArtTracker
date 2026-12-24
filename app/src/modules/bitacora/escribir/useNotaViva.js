@@ -7,10 +7,10 @@ import { colorPintado } from '../../../lib/colorProyecto.js';
 import { conFecha, conQuien, valeOfrecer } from '../../../lib/notas-plan/completar.js';
 import { aTexto } from '../../../lib/notas-plan/documento.js';
 import { alCorrerCapsula, duracion, fechaComo, otraActividad } from '../../../lib/notas-plan/edicion.js';
-import { anclaDe, fraseEn, proyectoEn } from '../../../lib/notas-plan/nota.js';
+import { anclaDe, conSuTipo, fraseEn, proyectoEn } from '../../../lib/notas-plan/nota.js';
 import { conSuDia, conSuNombre } from '../../../lib/notas-plan/por-confirmar.js';
 import { claveDeEstampa } from './EstampasDeCapsulas.jsx';
-import { cajaDe, conAnclas, CorregirAlTerminar, CLAVE_LECTURA, LecturaDeNota, lecturaDe, reemplazar, releer } from './lectura-en-editor.js';
+import { cajaDe, conAnclas, contestarCon, CorregirAlTerminar, CLAVE_LECTURA, LecturaDeNota, lecturaDe, reemplazar, releer } from './lectura-en-editor.js';
 
 const SALIDA_DEL_MENU = 360;
 // Lo gris sale en una pausa corta; a mitad de una palabra rápida distrae.
@@ -101,7 +101,7 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, anclasIn
     const { nota: actual, anclas } = lecturaDe(editor);
     const viva = actual.lecturas.find((y) => y.op.o === 'duda' && y.ini === x.ini && y.op.c.o === x.op.c.o) ?? x;
     const t = op && taller.de(viva.pid).base.t.find((y) => y.id === op.t);
-    const cambio = t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
+    const cambio = op?.o === 'leccion' ? conSuTipo(viva, op) : t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
     if (cambio) {
       const corre = cambio.t.length - cambio.l;
       const cursor = aTexto(CLAVE_LECTURA.getState(view.state).documento, view.state.selection.from);
@@ -109,7 +109,7 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, anclasIn
         cursor: cursor === cambio.i + cambio.l ? 'final' : null,
         anclas: [...anclas.map((a) => (a.i >= cambio.i + cambio.l ? { ...a, i: a.i + corre, ...(a.f == null ? {} : { f: a.f + corre }) } : a)), { ...anclaDe(viva, op), i: cambio.i + cambio.t.length - 1 }],
       });
-    } else conAnclas(view, [...anclas, anclaDe(viva, op)]);
+    } else contestarCon(view, [...anclas, anclaDe(viva, op)]);
     setMarcada({ clave: null, n: 0 });
     enfocar();
   };

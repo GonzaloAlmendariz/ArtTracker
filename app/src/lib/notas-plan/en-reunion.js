@@ -19,7 +19,7 @@ const LO_DEMAS = '(?:todo\\s+)?(?:lo\\s+(?:demas|q(?:ue)?\\s+sigue|q(?:ue)?\\s+v
 const QUEDAN = new RegExp(`\\bde\\s+ahi\\s+(?:para|en)\\s+adelante\\b[^.;\\n]{0,80}?\\b(?:se\\s+mantien|quedan?\\s+(?:igual|como)|no\\s+se\\s+muev)[a-z]*|\\bsin\\s+mover\\s+${LO_DEMAS}|\\b${LO_DEMAS}\\s+(?:no\\s+(?:se\\s+)?(?:muev|cambi|corr|atras|adelant)[a-z]*|se\\s+(?:mantien|qued|conserv)[a-z]*|(?:queda|sigue|van?)[a-z]*\\s+(?:igual|como\\s+esta[a-z]*|en\\s+(?:su|la\\s+misma)\\s+fecha))`);
 const SIGUEN = new RegExp(`\\b(?:eso|esto)\\s+(?:tambien\\s+)?(?:empuja|mueve|corre|atrasa|arrastra)\\s+(?:a\\s+)?(?:todo\\s+)?${LO_DEMAS}|\\b${LO_DEMAS}\\s+(?:tambien|igual|lo\\s+mismo|(?:se\\s+)?(?:estan?\\s+|van?\\s+a\\s+)?(?:corr|muev|mov|atras|retras|adelant|recorr|pas)[a-z]*\\b(?!\\s+(?:al|para|pal)\\b)(?:\\s+(?:igual|tambien|lo\\s+mismo|los\\s+mismos\\s+dias))?)`);
 const PIDO = /\b(?:(?:yo\s+)?(?:necesito|necesitamos|requiero|requerimos|quiero)(?:\s+que\s+(?:me|nos)\s+(?:pases?|mandes?|envies?|entregues?|tengas?|des))?|(?:me|nos)\s+(?:pasas?|mandas?|envias?|entregas?|das|debes(?:\s+(?:pasar|mandar|enviar|entregar))?))\s+/;
-const PORQUE = /\s*,?\s*\b(?:porque|ya que|pues)\s+/;
+const PORQUE = /(?<!\s)\s*,?\s*\b(?:porque|ya que|pues)\s+/;
 
 // "Terminó dos semanas antes" ya pasó: está terminada, no se adelanta.
 const TERMINO = /\b(?:termin|acab|cerr|finaliz|culmin|complet)(?:aron|amos)\b|\bconcluy(?:o|eron)\b|\bconcluimos\b/;
@@ -55,9 +55,23 @@ function sinAsentir(texto) {
 // Lo que se dice antes de llamar a alguien: "ya, entonces, Samuel…".
 const ANTES_DE_QUIEN = /^\s*(?:(?:y|e|entonces|ya|bueno|ok|okay|listo|a ver|pues|mira|oye|ahora|luego|tambien|ademas)\b[\s,]*)*$/;
 
+// "Carla, Bruno y Hugo, para el 5 necesito el reporte": se le pide a los tres.
+const UNIDAS = /^\s*(?:,\s*(?:y\s+|e\s+)?|y\s+|e\s+|con\s+)$/;
+const uneA = (x, y, z, equipo) => equipo.includes(x.v) && equipo.includes(y.v) && UNIDAS.test(z.slice(x.fin, y.o));
+function juntarPersonas(piezas, z, equipo) {
+  const k = piezas.findIndex((x) => x.k === 'per');
+  if (k < 0) return piezas;
+  const orden = [...piezas].sort((x, y) => x.o - y.o);
+  const [primera, ...resto] = orden.filter((x) => x.k === 'per');
+  const grupo = [primera];
+  for (const y of resto) { if (!uneA(grupo.at(-1), y, z, equipo)) break; grupo.push(y); }
+  if (grupo.length < 2) return piezas;
+  return piezas.filter((x) => !grupo.slice(1).includes(x)).map((x) => (x === primera ? { ...x, fin: grupo.at(-1).fin, varias: grupo.map((q) => q.v) } : x));
+}
+
 // "Samuel, para el 4 necesito el avance": quién, qué y para cuándo.
 function encargo([a, b], z, texto, piezas, equipo) {
-  const suyas = piezas.filter((x) => x.o >= a && x.fin <= b);
+  const suyas = juntarPersonas(piezas.filter((x) => x.o >= a && x.fin <= b), z, equipo);
   const quien = suyas.find((x) => x.k === 'per');
   const pido = z.slice(a, b).match(PIDO);
   if (!quien) {
@@ -79,7 +93,7 @@ function encargo([a, b], z, texto, piezas, equipo) {
     const que = texto.slice(desde, desde + alFinal[1].length);
     const f = { v: dia.v, i: dia.o - a, l: dia.fin - dia.o };
     const suya = esActividad(que, desde, suyas);
-    return { hasta: b, op: suya ? { o: 'fin', t: suya.v, v: dia.v } : { o: 'pend', r: quien.v, q: may(que), v: dia.v }, ini: a, fin: b, f };
+    return { hasta: b, op: suya ? { o: 'fin', t: suya.v, v: dia.v } : { o: 'pend', r: quien.varias ?? quien.v, q: may(que), v: dia.v }, ini: a, fin: b, f };
   }
   if (!pido && equipo.includes(quien.v)) return sinVerbo([a, b], z, texto, suyas, quien);
   if (!ANTES_DE_QUIEN.test(z.slice(a, quien.o))) return null;
@@ -97,7 +111,7 @@ function encargo([a, b], z, texto, piezas, equipo) {
   const entrega = corte >= 0 && /\b(?:entreg|envi|present)/.test(z.slice(fin, b)) ? suyas.find((x) => x.k === 'fec' && x.o >= fin) : null;
   if (cuando && esActividad(que, desde, suyas)) return { hasta: fin, op: { o: 'fin', t: esActividad(que, desde, suyas).v, v: cuando.v }, ini: a, fin: b, f: { v: cuando.v, i: cuando.o - a, l: cuando.fin - cuando.o } };
   const pedido = may(que.split(/\s+/).length < 3 && entrega ? `${que} para la entrega del ${corta(entrega.v)}` : que);
-  return { hasta: fin, op: equipo.includes(quien.v) ? { o: 'pend', r: quien.v, q: pedido, v: cuando?.v } : { o: 'espera', de: quien.v, q: pedido, v: cuando?.v }, ini: a, fin: b, v: { i: a + pido.index, l: pido[0].trimEnd().length }, f: cuando && { v: cuando.v, i: cuando.o - a, l: cuando.fin - cuando.o } };
+  return { hasta: fin, op: equipo.includes(quien.v) ? { o: 'pend', r: quien.varias ?? quien.v, q: pedido, v: cuando?.v } : { o: 'espera', de: quien.v, q: pedido, v: cuando?.v }, ini: a, fin: b, v: { i: a + pido.index, l: pido[0].trimEnd().length }, f: cuando && { v: cuando.v, i: cuando.o - a, l: cuando.fin - cuando.o } };
 }
 
 // Lo pedido es una actividad del plan, con su nombre y nada más.
@@ -123,7 +137,7 @@ function sinVerbo([a, b], z, texto, suyas, quien) {
   const que = texto.slice(desde, desde + cosa[1].length).trim();
   const f = { v: fecha.v, i: fecha.o - a, l: fecha.fin - fecha.o };
   const suya = esActividad(que, desde, suyas);
-  return { hasta: b, op: suya ? { o: 'fin', t: suya.v, v: fecha.v } : { o: 'pend', r: quien.v, q: may(que), v: fecha.v }, ini: a, fin: b, f };
+  return { hasta: b, op: suya ? { o: 'fin', t: suya.v, v: fecha.v } : { o: 'pend', r: quien.varias ?? quien.v, q: may(que), v: fecha.v }, ini: a, fin: b, f };
 }
 
 // "Samuel, para el 4 necesito el avance, y Andrés, tú revisas los duplicados":
@@ -133,8 +147,10 @@ function porPersona([a, b], z, piezas, equipo) {
   // y Samuel para el 4 necesito el avance".
   const primera = piezas.find((x) => x.k === 'per' && x.o >= a && equipo.includes(x.v));
   const aMitad = primera && primera.fin <= b && !ANTES_DE_QUIEN.test(z.slice(a, primera.o)) && /(?:,|\by|\bentonces)\s*$/.test(z.slice(a, primera.o)) && /^\s*,?\s*(?:tu\b|para\s+(?:el|la|este|manana|hoy)\b|necesito\b|me\s+(?:pasas?|mandas?|envias?|entregas?|das)\b)/.test(z.slice(primera.fin, b));
+  const gente = piezas.filter((x) => x.k === 'per').sort((x, y) => x.o - y.o);
+  const sigueA = (x) => { const y = gente[gente.indexOf(x) - 1]; return y && y.o >= a && uneA(y, x, z, equipo); };
   const cortes = piezas
-    .filter((x) => x.k === 'per' && x.o > (primera?.o ?? b) && x.fin <= b && equipo.includes(x.v) && /(?:,|\by)\s*$/.test(z.slice(a, x.o)) && /^\s*,?\s*(?:tu|para|necesito|me|nos|el|la|los|las)\b/.test(z.slice(x.fin, b)))
+    .filter((x) => x.k === 'per' && x.o > (primera?.o ?? b) && x.fin <= b && equipo.includes(x.v) && !sigueA(x) && /(?:,|\by)\s*$/.test(z.slice(a, x.o)) && /^\s*,?\s*(?:tu|para|necesito|me|nos|el|la|los|las)\b/.test(z.slice(x.fin, b)))
     .map((x) => x.o);
   // El "y" de antes ya es del tramo nuevo.
   const inicios = [a, ...[...(aMitad ? [primera.o] : []), ...cortes].map((o) => o - z.slice(a, o).match(/(?:\b(?:y|entonces)\s+)*$/)[0].length)];

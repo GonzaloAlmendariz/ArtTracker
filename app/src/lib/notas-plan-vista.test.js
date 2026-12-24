@@ -82,7 +82,7 @@ test('las cápsulas se reemplazan como estaban escritas', () => {
 });
 
 test('detrás de una fecha están las notas que la movieron, con su porqué', () => {
-  const uno = guardar('El trabajo de campo se atrasa cinco días porque falta la autorización. Carla prepara la guía de campo para el viernes.');
+  const uno = guardar('El trabajo de campo se atrasa cinco días porque falta la autorización. Carla prepara la guía de campo para el lunes.');
   const dos = guardar('El trabajo de campo termina el 26 de enero', uno);
   const campo = dos.macros.find((m) => m.proyectoId === pid && m.nombre === 'Trabajo de campo');
   const detras = detrasDeLaFecha(dos, { kind: 'macro', ref: campo.id });
@@ -92,7 +92,7 @@ test('detrás de una fecha están las notas que la movieron, con su porqué', ()
   ]);
   // Lo que nació en la nota también lleva a ella.
   const guia = dos.micros.find((m) => m.nombre === 'Preparar la guía de campo');
-  assert.equal(detrasDeLaFecha(dos, { kind: 'micro', ref: guia.id })[0].frase, 'Carla prepara la guía de campo para el viernes');
+  assert.equal(detrasDeLaFecha(dos, { kind: 'micro', ref: guia.id })[0].frase, 'Carla prepara la guía de campo para el lunes');
 });
 
 test('una decisión escrita como cualquier frase llega al registro y al plan', () => {
