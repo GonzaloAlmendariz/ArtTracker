@@ -159,6 +159,17 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .hoy .hoy-fila { --hoy-quien: 6.75rem; column-gap: var(--space-2); }
   .hoy .hoy-marca { padding-right: var(--space-2); }
 }
+/* iPad vertical: con persona y fecha en dos columnas, al nombre le quedaban
+   145 px. Van una sobre otra y el nombre recupera ese ancho. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .hoy .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: auto minmax(0, 1fr) var(--hoy-cuando); row-gap: var(--space-1); }
+  .hoy .hoy-li-marcable .hoy-fila:has(> .hoy-fila-quien) { grid-template-columns: minmax(0, 1fr) var(--hoy-cuando); }
+  .hoy .hoy-fila:has(> .hoy-fila-quien) > :not(.hoy-fila-quien, .hoy-fila-plazo) { grid-row: 1 / span 2; }
+  .hoy .hoy-fila > .hoy-fila-quien { grid-column: -2; grid-row: 1; align-self: end; }
+  .hoy .hoy-fila:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-column: -2; grid-row: 2; align-self: start; justify-self: start; text-align: start; }
+  .hoy .hoy-fila:has(> .hoy-fila-quien:empty) > .hoy-fila-plazo { grid-row: 1 / span 2; align-self: center; }
+  .hoy .hoy-fila:not(:has(> .hoy-fila-plazo)) > .hoy-fila-quien { grid-row: 1 / span 2; align-self: center; }
+}
 .hoy-fila-quien > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 767px) {
   /* Quién y cuándo van juntos en el último renglón, frente al botón: al lado

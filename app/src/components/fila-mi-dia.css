@@ -5,6 +5,9 @@
 /* Ancho fijo: con «auto», Safari medía el alto del texto antes de reservar el
    botón y la fila quedaba corta. Las filas sin botón guardan el mismo borde. */
 .hoy-lectura .hoy-grupo > ul.filas-mi-dia:has(> [data-boton]) > li, .filas-mi-dia:has(> [data-boton]) > li { grid-template-columns: minmax(0, 1fr) 12.5rem; }
+/* Sin botones hay una sola columna: en rejilla, Safari medía el texto a lo ancho
+   y un nombre de dos renglones subía sobre la fila anterior (24 dic). */
+.hoy-lectura .hoy-grupo > ul.filas-mi-dia:not(:has(> [data-boton])) > li, .filas-mi-dia:not(:has(> [data-boton])) > li { display: block; }
 .hoy-lectura .hoy-grupo > ul.filas-mi-dia > li > .hoy-fila, .filas-mi-dia > li > .hoy-fila { grid-column: 1; }
 .filas-mi-dia > li:not([data-boton]):only-child > .hoy-fila { grid-column: 1 / -1; }
 .fila-mi-dia-boton { justify-self: end; margin-right: var(--space-5); }
@@ -24,6 +27,8 @@
 
 @container filas-mi-dia (max-width: 680px) {
   .hoy-lectura .hoy-grupo > ul.filas-mi-dia:has(> [data-boton]) > li, .filas-mi-dia > li, .filas-mi-dia:has(> [data-boton]) > li { grid-template-columns: minmax(0, 1fr); }
+  /* Lo mismo aquí para cada fila sin botón. */
+  .hoy-lectura .hoy-grupo > ul.filas-mi-dia > li:not([data-boton]) { display: block; }
   .filas-mi-dia .hoy-fila { grid-template-columns: auto minmax(0, 1fr); }
   .filas-mi-dia .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 2px 0; }
   .filas-mi-dia .hoy-fila-plazo { grid-column: 2; justify-self: start; justify-items: start; }

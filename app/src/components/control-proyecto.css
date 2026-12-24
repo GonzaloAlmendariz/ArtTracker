@@ -96,9 +96,8 @@
 .compuerta-responsable { min-width: 0; display: grid; align-content: start; gap: var(--space-1); }
 .compuerta-responsable-sugerido {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: left;
   justify-self: start;
   max-width: 100%;
   padding: 0;
