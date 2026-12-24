@@ -475,8 +475,13 @@
   min-width: 0;
 }
 .form-contexto-lista strong { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-/* En la vista previa de una serie el nombre se lee entero. */
-.form-contexto-lista.es-serie strong { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+/* En la vista previa de una serie o de una ronda el nombre se lee entero. */
+.form-contexto-lista:is(.es-serie, .es-ronda) strong { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+/* Fecha y persona en columnas, a la misma altura en cada paso. */
+.form-contexto-lista.es-ronda { gap: var(--space-2); }
+.form-contexto-lista.es-ronda li { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); gap: 0 var(--space-3); }
+.form-contexto-lista.es-ronda strong { grid-row: span 2; }
+.form-contexto-lista.es-ronda .form-contexto-rango { grid-column: 2; white-space: normal; }
 .form-contexto-rango { flex: none; color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
 .form-contexto-aviso { margin: 0; color: var(--warn-fg); font-weight: 600; }
 .ficha-grid {
@@ -1318,7 +1323,8 @@ button.acts-result-open:hover { background: color-mix(in srgb, var(--text) 5%, t
 }
 .lista-edicion-entregable {
   grid-column: 1 / 4;
-  grid-template-columns: minmax(0, 1fr) minmax(var(--column-label), .9fr) minmax(var(--column-label), .62fr);
+  /* Columnas iguales: la tercera, más angosta, cortaba "Interno, para tu revisión". */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   /* Por arriba: con la nota bajo la fecha, los campos de esa fila quedaban a dos alturas. */
   align-items: start;
   padding-block: var(--space-1);

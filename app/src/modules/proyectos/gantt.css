@@ -1310,15 +1310,13 @@
 .gantt-scroll.is-panorama .gantt-head-row.is-semanas { top: var(--space-5); height: var(--space-5); }
 .gantt-scroll.is-panorama .gantt-head-row.is-dias { top: var(--space-8); }
 .gantt-scroll.is-panorama .gantt-mes { padding-block: 2px 0; }
+/* A la izquierda y fijo, como en Días: al centro lo tapaba el nombre de un periodo. */
 .gantt-scroll.is-panorama .gantt-mes span {
-  position: static;
-  display: block;
-  padding-inline: var(--space-1);
+  display: inline-block;
   color: var(--text-faint);
   font-size: var(--text-micro);
   font-weight: 600;
   letter-spacing: .02em;
-  text-align: center;
   text-transform: none;
 }
 .gantt-scroll.is-panorama .gantt-semana { padding-inline: var(--space-1); }
