@@ -425,6 +425,8 @@
     overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;
   }
   .app-shell .rail-nav::-webkit-scrollbar { display: none; }
+  /* La lista que se desliza recorta lo que sobresale: el contador va hacia adentro (24 dic). */
+  .app-shell .rail-nav .rail-aviso { top: 0; right: var(--space-1); }
   .app-shell .rail-etiqueta { display: none; }
   .app-shell .rail-modulo.con-etiqueta { min-height: var(--h-cta); padding-block: 0; }
   .app-shell .rail-utilidades { padding-top: var(--space-1); }

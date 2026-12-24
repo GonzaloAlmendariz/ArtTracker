@@ -474,9 +474,8 @@
   gap: var(--space-3);
   min-width: 0;
 }
-.form-contexto-lista strong { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-/* En la vista previa de una serie o de una ronda el nombre se lee entero. */
-.form-contexto-lista:is(.es-serie, .es-ronda) strong { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+/* El nombre se lee entero: baja de renglón y la fecha queda a su derecha. */
+.form-contexto-lista strong { flex: 1; min-width: 0; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 /* Fecha y persona en columnas, a la misma altura en cada paso. */
 .form-contexto-lista.es-ronda { gap: var(--space-2); }
 .form-contexto-lista.es-ronda li { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); gap: 0 var(--space-3); }

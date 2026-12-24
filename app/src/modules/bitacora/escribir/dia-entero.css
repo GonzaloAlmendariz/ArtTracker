@@ -36,8 +36,10 @@
   /* El día ya está arriba: solo se rotula lo que viene. */
   .dia .lin-grupo + .lin-grupo h3 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
-@container dia (max-width: 520px) {
-  .dia-proyecto { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-4); }
+@container dia (max-width: 600px) {
+  .dia-proyecto { padding-inline: var(--space-4); }
+  /* También los que llevan un lado vacío: sin nombrarlos, lo que viene se salía por la derecha (24 dic). */
+  .dia-proyecto, .dia-proyecto:has(> h2 + .lin-grupo[data-vacio]), .dia-proyecto:not(:has(> h2 + .lin-grupo[data-vacio])):has(> .lin-grupo[data-vacio]) { grid-template-columns: minmax(0, 1fr); }
   .dia .lin-grupo[data-vacio] { display: none; }
 }
 
