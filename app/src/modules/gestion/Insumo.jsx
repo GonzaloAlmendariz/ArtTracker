@@ -115,6 +115,7 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
   const [mostrados, setMostrados] = useState(() => new Set());
   const libres = insumo.proyectos.filter((p) => sinPendientes(p) && !mostrados.has(p.id));
   const filas = insumo.proyectos.filter((p) => !libres.includes(p));
+  const hayAcuerdos = esHoy || filas.some((p) => p.acuerdos.length > 0);
   const cuantos = (f) => insumo.proyectos.reduce((n, p) => n + f(p), 0);
   const del = (...que) => (p) => p.paso.filter((c) => que.includes(c.que)).length;
   return (
@@ -140,8 +141,8 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
         ].filter((x) => x.valor > 0)} />
         {!hayProyectos && <EmptyState title="No hay proyectos en marcha" actions={<button type="button" className="btn-cta" onClick={() => navegar?.('/proyectos?nuevo=1')}><IconAgregar aria-hidden="true" />Nuevo proyecto</button>} />}
         {hayProyectos && (
-          <div className="ins-tabla">
-            <div className="ins-titulos" aria-hidden="true"><span>Proyecto</span><span>{paso}</span><span>Lo que viene</span><span>Acuerdos</span></div>
+          <div className="ins-tabla" data-sin-acuerdos={hayAcuerdos ? undefined : ''}>
+            <div className="ins-titulos" aria-hidden="true"><span>Proyecto</span><span>{paso}</span><span>Lo que viene</span><span>{hayAcuerdos ? 'Acuerdos' : 'Por conversar'}</span></div>
             {filas.map((fila) => (
               <article key={fila.id} className="ins-proyecto" style={conColor(fila.proyecto)} aria-labelledby={`ins-${fila.id}`}>
                 <div className="ins-cabeza">
@@ -158,7 +159,7 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
                 <GrupoDeLineas titulo="Lo que viene" vacio="Sin entregas con fecha" aLaVista={4} items={fila.viene} dibujar={(e) => <LineaConFecha key={e.id} e={e} porId={porId} />} />
                 <div className="ins-acuerdos">
                   {(esHoy || fila.acuerdos.length > 0) && (
-                    <GrupoDeLineas titulo="Acuerdos" items={fila.acuerdos.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />}>
+                    <GrupoDeLineas titulo="Acuerdos" items={fila.acuerdos.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={{ ...c, enAcuerdos: true }} porId={porId} />}>
                       {esHoy && <button type="button" className="lin-accion" aria-label={`Anotar un acuerdo de ${fila.proyecto.nombre}`} onClick={() => alAbrir(fila.id)}><IconEditar aria-hidden="true" />Anotar acuerdo</button>}
                     </GrupoDeLineas>
                   )}

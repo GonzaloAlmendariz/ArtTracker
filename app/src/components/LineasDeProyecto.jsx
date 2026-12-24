@@ -35,7 +35,7 @@ function rotulo(c) {
     case 'juntas': return { Icono: IconSecCalendario, que: c.nombre };
     case 'etapa': return { Icono: IconSecEtapa, que: 'Etapa', dato: <b>{c.texto}</b> };
     case 'nota': return { Icono: IconNovedadComentario, que: c.texto };
-    case 'decision': return { ...rotuloDeCambio(c), que: c.texto ?? c.nombre };
+    case 'decision': return { ...rotuloDeCambio(c), que: c.texto ?? c.nombre, tono: 'curso', estado: c.enAcuerdos ? null : 'Decisión' };
     default: {
       const r = rotuloDeCambio(c);
       return r && TONO_DE_CAMBIO[c.que] ? { ...r, tono: TONO_DE_CAMBIO[c.que], estado: r.dato, dato: null } : r;

@@ -17,6 +17,8 @@
 .ins .lin-grupo h4 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ins-acuerdos { display: grid; align-content: start; gap: var(--space-3); min-width: 0; }
 .ins-acuerdos h5 { margin: 0 0 var(--space-2); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; line-height: 1.35; }
+/* Sin acuerdos todavía, "Por conversar" ya es el título de la columna. */
+@container page-frame (min-width: 1081px) { .ins-tabla[data-sin-acuerdos] .ins-acuerdos h5 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .ins-personas, .ins-personas ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .ins-personas ul { gap: var(--space-2); }
 
@@ -84,8 +86,9 @@
   /* Sin nada que contar, el grupo no ocupa lugar en el teléfono. */
   .ins .lin-grupo[data-vacio] { display: none; }
 }
-/* En el teléfono los dos botones se reparten el ancho. */
+/* En el teléfono los dos botones se reparten el ancho y las cifras van de a tres. */
 @media (max-width: 767px) {
+  .ins .indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--space-2) var(--space-4) var(--space-4); gap: var(--space-3); }
   .ins .ins-acciones { display: flex; flex: 1 0 100%; gap: var(--space-2); }
   .ins .ins-acciones .btn-ghost { flex: 1; justify-content: center; }
 }
