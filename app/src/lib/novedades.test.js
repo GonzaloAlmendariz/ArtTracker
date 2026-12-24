@@ -146,6 +146,8 @@ test('el resumen toca en días de trabajo, desde el inicio y hasta el fin de la 
   assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '08:00' }), true);
   assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '17:30' }), false);
   assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-19', hora: '09:00' }), false, 'sábado');
+  assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-25', hora: '09:00' }), false, 'feriado nacional');
+  assert.equal(tocaResumen({ ...d, feriados: [{ fecha: '2026-12-24', nombre: '' }] }, 'r1', { dia: '2026-12-24', hora: '09:00' }), false, 'feriado del equipo');
   assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '09:00' }, { ultimoCorreo: '2026-12-15' }), false);
   const temprano = { ...d, responsables: [{ id: 'r1', nombre: 'Ana', jornada: { dias: [1, 2, 3, 4, 5], inicio: '07:00', fin: '16:00' } }] };
   assert.equal(tocaResumen(temprano, 'r1', { dia: '2026-12-15', hora: '07:10' }), true);
