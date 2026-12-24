@@ -1463,6 +1463,8 @@ html.cal-arrastrando, html.cal-arrastrando * { cursor: grabbing !important; user
 .cal-week-segment[data-days="1"][data-continues-after] .cal-event > span:not(.sr-only) { flex-basis: calc(100% - 3rem); }
 /* iPad: la macro queda en el detalle y la persona baja a su propia línea. */
 @container cal-semana (max-width: 900px) {
+  /* En iPad vertical dos días miden 200 px: con el nombre de la persona al lado, el de la actividad bajaba letra a letra. */
+  .cal-week-segment[data-days="2"] :is(.cal-event-quien-nombre, .cal-event-macro) { display: none; }
   .cal-week-segment[data-days="1"] .cal-event-macro { display: none; }
   .cal-week-segment[data-days="1"] .cal-event > span:not(.sr-only) { flex-basis: 100%; }
 }

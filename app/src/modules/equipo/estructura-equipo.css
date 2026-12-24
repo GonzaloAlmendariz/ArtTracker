@@ -17,12 +17,12 @@
 .estructura-persona-boton small { color: var(--text-faint); font-size: var(--text-micro); }
 .estructura-grupo { display: grid; }
 .estructura-grupo-nombre {
-  justify-self: start; display: inline-flex; align-items: baseline; gap: var(--space-2);
+  justify-self: start; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2);
   padding: 0 var(--space-2); border-radius: var(--radius-pill);
   background: var(--brand-primary-soft); color: var(--brand-primary);
   font-size: var(--text-caption); font-weight: 600; cursor: grab;
 }
-.estructura-grupo-nombre small { color: var(--text-soft); font-weight: 500; }
+.estructura-grupo-nombre small { color: var(--text-soft); font-weight: 500; white-space: nowrap; }
 .estructura-grupo.is-sin-jefe > .estructura-grupo-nombre { background: var(--surface-subtle); color: var(--text-soft); }
 .estructura-vacio, .estructura-ayuda, .estructura-nota { margin: 0; color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
 .estructura-edicion { display: grid; gap: var(--space-3); }

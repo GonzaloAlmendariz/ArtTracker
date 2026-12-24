@@ -20,10 +20,15 @@
 .mis-proyectos-otros > summary .tnum { color: var(--text-soft); font-weight: 500; }
 .mis-proyectos-otros[open] > summary { border-bottom: var(--border-width) solid var(--border); }
 .mis-proyectos-otro { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-align: start; }
-.mis-proyectos-cuenta { font-size: var(--text-note); color: var(--text-soft); }
+.mis-proyectos-cuenta { font-size: var(--text-note); color: var(--text-soft); white-space: nowrap; }
+.mis-proyectos-otros .hoy-grupo-cabeza { padding-inline: var(--space-5); }
+.mis-proyectos-otros > summary + .hoy-grupo { padding-top: var(--space-2); }
+.mis-proyectos-otros > .hoy-vacio { padding: var(--space-2) var(--space-5); }
+.mis-proyectos-otro .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .mis-proyectos-otro { min-height: var(--toque-minimo); } }
 @media (max-width: 767px) {
   .mis-proyectos-cabeza { padding-inline: var(--space-4); }
-  .mis-proyectos-otros > summary { padding-inline: var(--space-4); }
+  .mis-proyectos-otros > :is(summary, .hoy-vacio), .mis-proyectos-otros .hoy-grupo-cabeza { padding-inline: var(--space-4); }
 }
 /* Plegable: una flecha a la derecha dice que se abre (gira al abrir). */
 .mis-proyectos-otros > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); }

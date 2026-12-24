@@ -29,6 +29,9 @@
 @container dia (max-width: 760px) {
   .dia-titulos:not([hidden]) { display: none; }
   .dia-proyecto { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* "Sin cambios" ocupa lo suyo: con media tarjeta vacía, lo que viene salía en seis renglones. */
+  .dia-proyecto:has(> h2 + .lin-grupo[data-vacio]) { grid-template-columns: max-content minmax(0, 1fr); }
+  .dia-proyecto:not(:has(> h2 + .lin-grupo[data-vacio])):has(> .lin-grupo[data-vacio]) { grid-template-columns: minmax(0, 1fr) max-content; }
   .dia-proyecto > h2 { grid-column: 1 / -1; }
   /* El día ya está arriba: solo se rotula lo que viene. */
   .dia .lin-grupo + .lin-grupo h3 { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }

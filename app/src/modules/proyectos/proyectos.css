@@ -2289,6 +2289,8 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) {
   @container proyecto (720px < width <= 1080px) {
     .entregable-deadline small.entregable-ciclo-texto { max-width: 9rem; white-space: normal; }
+    /* Con el año, "15 ene 2027 Al cliente" también llegaba al lápiz (24 dic). */
+    .entregables-rows > li:not(:has(.lista-edicion-entregable)) { grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), 46%); }
   }
 }
 @container proyecto (width > 720px) {

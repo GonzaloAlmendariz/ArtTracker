@@ -176,5 +176,6 @@
   .carga-equipo-fila.is-cabeza { position: relative; }
   .is-cabeza > .carga-equipo-persona { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .carga-equipo-semana { letter-spacing: -.03em; }
-  .carga-equipo-celda { padding-inline: 0; font-size: var(--text-caption); }
+  /* La cifra arriba y "Sobre" abajo en todas: unas salían en una línea y otras en dos. */
+  .carga-equipo-celda { flex-direction: column; flex-wrap: nowrap; align-items: center; padding-inline: 0; font-size: var(--text-caption); }
 }
