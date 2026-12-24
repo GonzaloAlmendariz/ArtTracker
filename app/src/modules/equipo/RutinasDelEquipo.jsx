@@ -7,26 +7,19 @@
 //
 // Lectura y edición separadas: cada tarjeta dice en una línea dónde está la
 // rutina; responder o llenar el reporte es un botón explícito.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { Selector } from '@astryxdesign/core/Selector';
-import { Dialog } from '../../components/DialogoFormulario.jsx';
-import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { RESPUESTA_SEMANA_LABEL, RESPUESTAS_SEMANA, MAX_NOTA_SEMANA, textoSalida } from '../../lib/pregunta-semanal.js';
-import { etiquetaAvance, faltaEnReporte, horaDeEnvio } from '../../lib/reporte-equipo.js';
-import { addDays, fmtCorto } from '../../lib/domain.js';
-import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
+import { horaDeEnvio } from '../../lib/reporte-equipo.js';
 import { horaDicha } from '../../lib/notas-plan/horas.js';
-import { conDia, deIso } from '../../lib/notas-plan/dias.js';
-import SelectorFecha from '../../components/SelectorFecha.jsx';
-import { IconAgregar, IconAlerta, IconAyuda, IconCopiar, IconEditar, IconHecha } from '../../lib/icons.js';
+import { leerBorrador } from '../../lib/borrador.js';
+import { IconAlerta, IconAyuda, IconEditar, IconHecha } from '../../lib/icons.js';
+import ReporteDialog, { claveReporte } from './ReporteDialog.jsx';
 import './rutinas.css';
 
-const lista = (v) => (Array.isArray(v) ? v : []);
 const REFRESCO_MS = 5 * 60 * 1000;
 
 // Lee las rutinas de la persona y las vuelve a leer tras cada respuesta.
@@ -182,211 +175,6 @@ export function PreguntaSemanal({ pregunta, accion, personaId, alResponder }) {
 }
 
 // ── Reporte del día ───────────────────────────────────────────────────────
-// Orden de progreso: sin avance → en avance → completada; la espera va al
-// final porque es una excepción, no un paso (como en el formulario externo).
-const OPCIONES = ['nada', 'avance', 'terminada', 'trabada'];
-const OPCIONES_DIARIA = ['nada', 'terminada', 'trabada'];
-// Lo de un solo día se hace, espera o pasa a otro: "En avance" no le toca.
-const OPCIONES_EVENTO = ['nada', 'terminada', 'trabada', 'reprogramada'];
-const opcionesDe = (tarea, elegida) => {
-  if (tarea.evento) return elegida === 'avance' ? ['avance', ...OPCIONES_EVENTO] : OPCIONES_EVENTO;
-  return tarea.tipo === 'fija' ? OPCIONES_DIARIA : OPCIONES;
-};
-const NOTA = {
-  avance: { rotulo: 'Detalle del avance', ayuda: 'Por ejemplo: revisión de 40 encuestas del piloto' },
-  terminada: { rotulo: 'Resultado (opcional)', ayuda: 'Por ejemplo: base depurada enviada a coordinación' },
-  trabada: { rotulo: 'Respuesta esperada o apoyo necesario', ayuda: 'Por ejemplo: confirmación de la muestra por parte del cliente', obligatoria: true },
-  nada: { rotulo: 'Motivo (opcional)', ayuda: 'Por ejemplo: prioridad en otro proyecto' },
-  reprogramada: { rotulo: 'Motivo', ayuda: 'Por ejemplo: cambio del local', obligatoria: true },
-};
-const TIPO = { compromiso: 'Acordado en reunión' };
-
-function estadoInicial(reporte) {
-  const enviado = reporte?.enviado;
-  return {
-    tareas: Object.fromEntries(lista(enviado?.tareas).map((t) => [t.clave, { avance: t.avance, nota: t.nota ?? '', nuevaFecha: t.nuevaFecha ?? null }])),
-    extras: lista(enviado?.extras).map((x, i) => ({ id: `x${i}`, proyectoId: x.proyectoId ?? '', nota: x.nota })),
-    general: enviado?.general ?? '',
-  };
-}
-
-// A qué día pasa lo reprogramado: los que siguen de un toque, u otro.
-function NuevaFecha({ titulo, valor, fecha, proximos, onCambio }) {
-  const otro = valor && !proximos.includes(valor);
-  return (
-    <div className="rutina-fecha" role="group" aria-label={`Nueva fecha de ${titulo}`}>
-      <span className="rutina-rotulo">Nueva fecha</span>
-      <div className="rutina-opciones">
-        {proximos.map((d) => (
-          <button key={d} type="button" className="rutina-opcion" aria-pressed={valor === d} onClick={() => onCambio(valor === d ? null : d)}>{conDia(deIso(d))}</button>
-        ))}
-        <SelectorFecha className="rutina-otro-dia" valor={otro ? valor : null} onCambio={onCambio} min={addDays(fecha, 1)} etiqueta="Nueva fecha" texto={otro ? conDia(deIso(valor)) : 'Otro día'} />
-      </div>
-    </div>
-  );
-}
-
-// Lo escrito queda en el equipo hasta enviarlo, cada día y cada persona aparte.
-const claveReporte = (personaId, fecha) => `arttracker:borrador-reporte-equipo:${personaId}:${fecha}`;
-
-// Una opción tocada y vuelta a tocar no es un cambio.
-const loEscrito = (form) => JSON.stringify([
-  Object.entries(form.tareas).filter(([, t]) => t.avance).map(([clave, t]) => [clave, t.avance, t.nota ?? '', t.avance === 'reprogramada' ? t.nuevaFecha ?? null : null]).sort(),
-  form.extras.filter((x) => x.nota.trim()).map((x) => [x.proyectoId, x.nota]), form.general,
-]);
-
-function ReporteDialog({ reporte, enviar, clave, onClose }) {
-  const inicial = useMemo(() => estadoInicial(reporte), [reporte]);
-  const [form, setForm] = useState(() => leerBorrador(clave)?.form ?? inicial);
-  const cambiado = loEscrito(form) !== loEscrito(inicial);
-  const enviadoYa = useRef(false);
-  useEffect(() => {
-    if (enviadoYa.current) return;
-    if (cambiado) guardarBorrador(clave, { form }); else borrarBorrador(clave);
-  }, [clave, form, cambiado]);
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState('');
-  const proyectos = reporte.proyectos;
-  // Con el icono del proyecto, como en las demás pantallas.
-  const enLaApp = useStoreOpcional()?.data?.proyectos;
-  const nombreProyecto = (id) => lista(enLaApp).find((p) => p.id === id) ?? proyectos.find((p) => p.id === id) ?? null;
-  // Las tareas por proyecto, en el orden de la hoja; lo sin proyecto al final.
-  const grupos = useMemo(() => {
-    const mapa = new Map();
-    for (const t of reporte.tareas.filter((x) => !x.igualA)) {
-      const clave = t.proyectoId ?? '';
-      if (!mapa.has(clave)) mapa.set(clave, []);
-      mapa.get(clave).push(t);
-    }
-    return [...mapa.entries()].sort(([a], [b]) => Number(a === '') - Number(b === ''));
-  }, [reporte.tareas]);
-
-  const ponerTarea = (clave, cambio) => setForm((f) => ({ ...f, tareas: { ...f.tareas, [clave]: { ...(f.tareas[clave] ?? { nota: '' }), ...cambio } } }));
-  // Lo que la app propone por lo registrado hoy: se ve punteado y cuenta solo
-  // cuando la persona lo toca. Lo que no se confirma no se envía.
-  const propuestaDe = (t) => (form.tareas[t.clave] || !t.propuesta || !opcionesDe(t).includes(t.propuesta.avance) ? null : t.propuesta);
-  const porConfirmar = reporte.tareas.filter((t) => !t.igualA && propuestaDe(t));
-  const elegir = (t, valor) => {
-    const actual = form.tareas[t.clave];
-    const propuesta = propuestaDe(t);
-    ponerTarea(t.clave, {
-      avance: actual?.avance === valor ? null : valor,
-      ...(propuesta?.avance === valor && propuesta.nota ? { nota: propuesta.nota } : {}),
-    });
-  };
-  const ponerExtra = (id, cambio) => setForm((f) => ({ ...f, extras: f.extras.map((x) => (x.id === id ? { ...x, ...cambio } : x)) }));
-
-  const mandar = async () => {
-    const tareas = Object.entries(form.tareas)
-      // Una tarea que ya salió de la lista no se envía ni pide su motivo.
-      .filter(([clave, v]) => v?.avance && reporte.tareas.some((t) => t.clave === clave)).map(([clave, v]) => ({ clave, avance: v.avance, nota: (v.nota ?? '').trim(), ...(v.avance === 'reprogramada' && v.nuevaFecha ? { nuevaFecha: v.nuevaFecha } : {}) }));
-    const tituloDe = (t) => reporte.tareas.find((x) => x.clave === t.clave)?.titulo ?? 'una tarea';
-    const sinFecha = tareas.find((t) => t.avance === 'reprogramada' && !t.nuevaFecha);
-    if (sinFecha) { setError(`Falta la nueva fecha de "${tituloDe(sinFecha)}".`); return; }
-    const sinMotivo = tareas.find((t) => NOTA[t.avance]?.obligatoria && !t.nota);
-    if (sinMotivo) { setError(faltaEnReporte({ ...sinMotivo, titulo: tituloDe(sinMotivo) })); return; }
-    const extras = form.extras.map((x) => ({ proyectoId: x.proyectoId || null, nota: x.nota.trim() })).filter((x) => x.nota);
-    setOcupado(true);
-    setError('');
-    const r = await enviar({ tareas, extras, general: form.general.trim() });
-    setOcupado(false);
-    if (!r?.ok) { setError(r?.error || 'No se pudo enviar. Vuelve a intentarlo.'); return; }
-    enviadoYa.current = true;
-    borrarBorrador(clave);
-    onClose();
-  };
-
-  return (
-    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" conserva width="var(--dialog-width-form)" maxHeight="calc(100vh - var(--space-8))">
-      <AppDialogHeader title={`Tu reporte del ${fmtCorto(reporte.fecha)}`} onClose={onClose} />
-      <form className="astryx-dialog-cuerpo form-stack rutina-reporte" onSubmit={(e) => { e.preventDefault(); mandar(); }}>
-        {grupos.length === 0 && <p className="rutina-ayuda">Hoy no tienes tareas en la lista. Cuenta lo que hiciste abajo.</p>}
-        {porConfirmar.length > 1 && (
-          <div className="rutina-confirmar">
-            <p>{porConfirmar.length} respuestas propuestas por lo registrado hoy</p>
-            <Button label="Confirmar todas" variant="secondary" size="sm" onClick={() => porConfirmar.forEach((t) => elegir(t, t.propuesta.avance))} />
-          </div>
-        )}
-        {grupos.map(([proyectoId, tareas]) => (
-          <fieldset key={proyectoId || 'sin'} className="rutina-grupo">
-            <legend>{proyectoId ? <ProyectoIdentidad proyecto={nombreProyecto(proyectoId) ?? { nombre: 'Proyecto' }} mostrarCodigo={false} /> : 'Sin proyecto'}</legend>
-            <ul className="rutina-tareas">
-              {tareas.map((t) => {
-                const elegida = form.tareas[t.clave]?.avance ?? null;
-                const nota = NOTA[elegida];
-                const propuesta = propuestaDe(t);
-                return (
-                  <li key={t.clave} className="rutina-tarea">
-                    <span className="rutina-tarea-titulo">
-                      <strong>{t.titulo}</strong>
-                      <small>
-                        {[TIPO[t.tipo], t.macro?.nombre ?? t.fase?.nombre, t.plazo && `${t.plazo.charAt(0).toLowerCase()}${t.plazo.slice(1)}`].filter(Boolean).join(', ')}
-                        {t.anterior && <>, antes: {etiquetaAvance(t, t.anterior.avance)}</>}
-                      </small>
-                    </span>
-                    <div className="rutina-opciones" role="group" aria-label={`Estado de ${t.titulo}`}>
-                      {opcionesDe(t, elegida).map((valor) => (
-                        <button key={valor} type="button" className="rutina-opcion" data-valor={valor} aria-pressed={elegida === valor}
-                          data-propuesta={propuesta?.avance === valor || undefined}
-                          aria-label={propuesta?.avance === valor ? `${etiquetaAvance(t, valor)}, propuesta. ${propuesta.porque}` : undefined}
-                          onClick={() => elegir(t, valor)}>
-                          {etiquetaAvance(t, valor)}
-                        </button>
-                      ))}
-                    </div>
-                    {propuesta && <p className="rutina-porque">Propuesta: {propuesta.porque}</p>}
-                    {elegida === 'reprogramada' && (
-                      <NuevaFecha titulo={t.titulo} valor={form.tareas[t.clave]?.nuevaFecha ?? null} fecha={reporte.fecha} proximos={lista(reporte.proximosDias)}
-                        onCambio={(v) => ponerTarea(t.clave, { nuevaFecha: v })} />
-                    )}
-                    {nota && (
-                      // Un cuadro que crece con lo escrito: en una línea, la nota larga se cortaba al borde.
-                      <TextArea label={nota.rotulo} placeholder={nota.ayuda} value={form.tareas[t.clave]?.nota ?? ''} maxLength={1000} rows={1}
-                        onChange={(v) => ponerTarea(t.clave, { nota: v })} />
-                    )}
-                    {t.anterior?.nota && t.anterior.avance === elegida && !form.tareas[t.clave]?.nota?.trim() && (
-                      <button type="button" className="rutina-igual" onClick={() => ponerTarea(t.clave, { nota: t.anterior.nota })}>
-                        <IconCopiar aria-hidden="true" />
-                        <span><b>{t.anterior.fecha === addDays(reporte.fecha, -1) ? 'Mismo motivo de ayer' : `Mismo motivo del ${fmtCorto(t.anterior.fecha)}`}</b><span>{t.anterior.nota}</span></span>
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </fieldset>
-        ))}
-
-        <fieldset className="rutina-grupo">
-          <legend>Otro trabajo del día</legend>
-          {form.extras.map((x) => (
-            <div key={x.id} className="rutina-extra">
-              <Selector label="Proyecto" placeholder="Sin proyecto" hasClear value={x.proyectoId || null}
-                options={proyectos.map((p) => ({ value: p.id, label: p.nombre }))}
-                onChange={(v) => ponerExtra(x.id, { proyectoId: v ?? '' })} />
-              <TextArea label="Actividad realizada" rows={2} value={x.nota} onChange={(v) => ponerExtra(x.id, { nota: v })} />
-              <Button label="Quitar" variant="ghost" size="sm" onClick={() => setForm((f) => ({ ...f, extras: f.extras.filter((y) => y.id !== x.id) }))} />
-            </div>
-          ))}
-          <Button label="Agregar otro trabajo" variant="ghost" size="sm" className="rutina-agregar" icon={<IconAgregar aria-hidden="true" />}
-            onClick={() => setForm((f) => ({ ...f, extras: [...f.extras, { id: `x${Date.now()}`, proyectoId: '', nota: '' }] }))} />
-        </fieldset>
-
-        <TextArea label="Nota general (opcional)" rows={2} value={form.general} onChange={(v) => setForm((f) => ({ ...f, general: v }))} />
-
-        {error && <p className="rutina-aviso" role="alert">{error}</p>}
-        <div className="dialog-actions">
-          {cambiado && !ocupado && <span className="rutina-frase rutina-guardado">Borrador guardado</span>}
-          <span className="rutina-sin-confirmar">{porConfirmar.length > 0 && `${porConfirmar.length} sin confirmar`}</span>
-          {cambiado && <Button label="Descartar" variant="ghost" isDisabled={ocupado} onClick={() => { setForm(inicial); setError(''); }} />}
-          <Button label="Cerrar" variant="ghost" onClick={onClose} />
-          <Button label={reporte.enviado ? 'Enviar de nuevo' : 'Enviar reporte'} variant="primary" isLoading={ocupado} isDisabled={ocupado} onClick={mandar} />
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
 export function ReporteDelDia({ reporte, accion, personaId, alEnviar }) {
   const [abierto, setAbierto] = useState(false);
   if (!reporte?.toca) return null;
