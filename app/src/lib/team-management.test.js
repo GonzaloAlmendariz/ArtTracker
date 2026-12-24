@@ -30,7 +30,7 @@ const base = () => ({
 
 test('resume las referencias que impiden retirar a un integrante', () => {
   assert.deepEqual(referenciasResponsable(base(), 'r-1'), {
-    proyectos: 1, actividades: 1, agenda: 1, oportunidades: 0, bitacora: 1, compromisos: 0, total: 4,
+    proyectos: 1, actividades: 1, entregas: 0, agenda: 1, oportunidades: 0, bitacora: 1, compromisos: 0, total: 4,
   });
 });
 

@@ -3,6 +3,7 @@
 // proyecto. Contrato puro, sin React.
 import { asignacionesDe, RESPONSABILIDADES_PROYECTO } from './domain.js';
 import { proyectosConCliente } from './frentes.js';
+import { funcionesNecesarias } from './funciones-plan.js';
 import { actualizarAsignacionesProyecto } from './mutators.js';
 import { proyectosOperativos } from './project-lifecycle.js';
 import { responsablesActivos } from './team-management.js';
@@ -17,7 +18,7 @@ export const DETALLE_FUNCION = Object.freeze({
   procesamiento: 'Con qué se procesan los datos',
 });
 
-// Las dos que todo proyecto necesita: tienen su columna aunque falten.
+// Las dos que todo proyecto necesita; las demás, según su plan (funcionesNecesarias).
 export const FUNCIONES_BASICAS = Object.freeze(['coordina', 'ejecuta']);
 export const FUNCIONES_CON_HERRAMIENTA = Object.freeze(['recopilador', 'procesamiento']);
 
@@ -65,7 +66,10 @@ export function tableroFunciones(data) {
       for (const id of new Set(ocupadas.flatMap(([, lista]) => lista.map((x) => x.persona?.id)))) {
         if (cuenta.has(id)) cuenta.set(id, cuenta.get(id) + 1);
       }
-      return { proyecto, celdas, participan, personaIds };
+      // Las que su plan pide y nadie tiene: la misma cuenta que Salud.
+      const faltan = funcionesNecesarias(data, proyecto).filter((id) => !celdas[id].length);
+      faltan.forEach((id) => usadas.add(id));
+      return { proyecto, celdas, participan, personaIds, faltan };
     });
   return {
     funciones: RESPONSABILIDADES_PROYECTO.filter((id) => usadas.has(id)),

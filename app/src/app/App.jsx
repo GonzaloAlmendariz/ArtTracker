@@ -261,11 +261,14 @@ function useAbrirContextual() {
 // recargar), pero siempre tienen un control visible en la barra.
 function useParametroDeVista() {
   const [, setSp] = useSearchParams();
+  // Una clave y su valor, o varias juntas: { persona, semana }.
   return useCallback((clave, valor) => {
     setSp((actual) => {
       const siguiente = new URLSearchParams(actual);
-      if (valor == null || valor === '') siguiente.delete(clave);
-      else siguiente.set(clave, valor);
+      for (const [k, v] of Object.entries(typeof clave === 'string' ? { [clave]: valor } : clave)) {
+        if (v == null || v === '') siguiente.delete(k);
+        else siguiente.set(k, v);
+      }
       return siguiente;
     }, { replace: true });
   }, [setSp]);
@@ -384,6 +387,8 @@ function EquipoRoute() {
       <Carga
         modo={sp.get('modo') === 'aliviar' ? 'aliviar' : 'carga'}
         onCambiarModo={(modo) => cambiarParametro('modo', modo === 'aliviar' ? 'aliviar' : null)}
+        parametros={{ persona: sp.get('persona'), semana: sp.get('semana'), semanas: sp.get('semanas') }}
+        onParametros={cambiarParametro}
       />
     );
   }

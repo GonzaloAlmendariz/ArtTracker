@@ -1,9 +1,8 @@
-import { RESPONSABILIDAD_LABEL, responsableIdsOperativosProyecto } from './domain.js';
+import { RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO, responsableIdsOperativosProyecto } from './domain.js';
+import { proyectosConCliente } from './frentes.js';
+import { funcionesNecesarias } from './funciones-plan.js';
 import { proyectosOperativos } from './project-lifecycle.js';
 
-const FUNCIONES_BASE = ['coordina', 'ejecuta', 'campo', 'cuali', 'informa', 'recopilador', 'procesamiento'];
-const TIPOS_CON_CAMPO = new Set(['presencial', 'telefonica', 'mixta']);
-const TIPOS_CUALITATIVOS = new Set(['cualitativa', 'mixto']);
 const PREFERENCIA_ROL = {
   coordina: ['analista', 'consultor', 'practicante'],
   ejecuta: ['practicante', 'analista', 'consultor'],
@@ -23,12 +22,12 @@ const FUNCIONES_POR_COMPUERTA = {
   cierre: ['informa', 'coordina'],
 };
 
-function funcionesEsperadas(proyecto) {
-  const funciones = new Set(FUNCIONES_BASE);
-  const explicitas = new Set((proyecto.asignaciones ?? []).map((item) => item.responsabilidad));
-  if (proyecto.etapaPipeline === 'campo' || TIPOS_CON_CAMPO.has(proyecto.propuestaTipo) || explicitas.has('campo')) funciones.add('campo');
-  if (TIPOS_CUALITATIVOS.has(proyecto.propuestaTipo) || explicitas.has('cuali')) funciones.add('cuali');
-  return [...funciones];
+// Las que necesita su plan (la misma cuenta de Equipo, Funciones) y las que ya
+// tienen a alguien.
+function funcionesEsperadas(data, proyecto) {
+  const puestas = new Set((proyecto.asignaciones ?? []).map((item) => item.responsabilidad));
+  const necesarias = new Set(funcionesNecesarias(data, proyecto));
+  return RESPONSABILIDADES_PROYECTO.filter((f) => necesarias.has(f) || puestas.has(f));
 }
 
 function cargaAsignaciones(data) {
@@ -74,7 +73,7 @@ export function evaluarGobernanzaProyecto(data, proyectoId, opciones = {}) {
   const explicitas = proyecto.asignaciones ?? [];
   const modo = explicitas.length ? 'explicito' : 'implicito';
   const provisionales = new Map();
-  const esperadas = funcionesEsperadas(proyecto).map((funcion) => {
+  const esperadas = funcionesEsperadas(data, proyecto).map((funcion) => {
     const asignacionesFuncion = explicitas.filter((asignacion) => asignacion.responsabilidad === funcion);
     const asignados = [...new Set(asignacionesFuncion.map((asignacion) => asignacion.responsableId).filter(Boolean))];
     const recursos = [...new Set(asignacionesFuncion.map((asignacion) => String(asignacion.recurso ?? '').trim()).filter(Boolean))];
@@ -102,7 +101,8 @@ export function evaluarGobernanzaProyecto(data, proyectoId, opciones = {}) {
     porPersona.set(asignacion.responsableId, funciones);
   }
   const concentradas = [...porPersona.entries()]
-    .filter(([, funciones]) => funciones.size >= 3)
+    // Coordinar es de quien coordina: no cuenta como función de más.
+    .filter(([, funciones]) => funciones.size - (funciones.has('coordina') ? 1 : 0) >= 3)
     .map(([responsableId, funciones]) => ({
       responsableId,
       nombre: personas.get(responsableId)?.nombre ?? 'Responsable no disponible',
@@ -152,7 +152,7 @@ export function sugerirResponsableCompuerta(data, proyectoId, compuertaId) {
 }
 
 export function evaluarGobernanzaCartera(data) {
-  const proyectos = proyectosOperativos(data.proyectos ?? []);
+  const proyectos = proyectosConCliente(proyectosOperativos(data.proyectos ?? []));
   const carga = cargaAsignaciones(data);
   const evaluados = proyectos.map((proyecto) => evaluarGobernanzaProyecto(data, proyecto.id, { carga }))
     .sort((a, b) => {
@@ -173,7 +173,7 @@ export function evaluarGobernanzaCartera(data) {
 
 export function construirMatrizResponsabilidades(data) {
   const personas = new Map((data.responsables ?? []).map((persona) => [persona.id, persona]));
-  const proyectos = proyectosOperativos(data.proyectos ?? [])
+  const proyectos = proyectosConCliente(proyectosOperativos(data.proyectos ?? []))
     .sort((a, b) => (a.codigo ?? a.nombre ?? '').localeCompare(b.codigo ?? b.nombre ?? ''));
   const filas = new Map();
   const asegurarFila = (responsableId) => {
@@ -218,10 +218,11 @@ export function construirMatrizResponsabilidades(data) {
   }
 
   const resultado = [...filas.values()].map((fila) => {
-    const cuotaCoordinacion = proyectos.length ? fila.coordinaciones / proyectos.length : 0;
-    const estado = fila.coordinaciones >= 3 && cuotaCoordinacion >= 0.4
-      ? 'concentrada' : fila.funciones >= 6 || fila.coordinaciones >= 2 ? 'vigilada' : 'distribuida';
-    return { ...fila, cuotaCoordinacion, estado };
+    // Coordinar varios proyectos es el trabajo de quien coordina: solo cuentan
+    // las demás funciones.
+    const otras = [...fila.celdas.values()].map((c) => c.funciones.filter((f) => f !== 'coordina').length);
+    const estado = otras.some((n) => n >= 3) ? 'concentrada' : fila.funciones - fila.coordinaciones >= 6 ? 'vigilada' : 'distribuida';
+    return { ...fila, estado };
   }).sort((a, b) => {
     const orden = { concentrada: 0, vigilada: 1, distribuida: 2 };
     return orden[a.estado] - orden[b.estado]

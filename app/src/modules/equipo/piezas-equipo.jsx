@@ -4,7 +4,7 @@
 import { useIrA } from '../../app/ir-a.jsx';
 import MedidorCarga from '../../components/MedidorCarga.jsx';
 import { Avatar } from '../../components/ui.jsx';
-import { ROL_LABEL } from '../../lib/domain.js';
+import { fmtCorto, ROL_LABEL } from '../../lib/domain.js';
 import { rutaPersona } from '../../lib/que-te-toca.js';
 import './piezas-equipo.css';
 
@@ -35,13 +35,25 @@ export function QuienEs({ persona, esYo = false, detalle, fijo = false, classNam
 }
 
 // "2 de 5 días" con su barra por proyecto, la misma de Carga; sin nada, "Libre".
-// La línea roja marca hasta dónde cabe.
-export function MedidorDias({ dias, capacidad, partes, className = '', ...resto }) {
+// La línea roja marca hasta dónde cabe. Quien no está esa semana no sale libre,
+// ni quien tiene algo vencido sin terminar.
+export const regresa = ({ vuelve }) => (vuelve ? `Vuelve el ${fmtCorto(vuelve)}` : null);
+export const asignados = (dias) => `${fmtDias(dias)} ${dias === 1 ? 'día asignado' : 'días asignados'}`;
+export function MedidorDias({ dias, capacidad, partes, sinTerminar = 0, ausencia = null, className = '', ...resto }) {
   const sobra = Math.round((dias - capacidad) * 10) / 10;
+  if (ausencia) {
+    return (
+      <span className={`medidor-dias tnum ${className}`.trim()} {...resto}>
+        <span className="medidor-dias-cifra"><strong>{ausencia.motivo}</strong></span>
+        {regresa(ausencia) && <span>{regresa(ausencia)}</span>}
+        {dias > 0 && <span className="medidor-dias-cifra"><em>{asignados(dias)}</em></span>}
+      </span>
+    );
+  }
   return (
     <span className={`medidor-dias tnum ${className}`.trim()} data-sobre={sobra > 0 ? '' : undefined} {...resto}>
       <span className="medidor-dias-cifra">
-        {dias > 0 ? <><strong>{fmtDias(dias)}</strong> de {fmtDias(capacidad)} días</> : <strong>Libre</strong>}
+        {dias > 0 ? <><strong>{fmtDias(dias)}</strong> de {fmtDias(capacidad)} días</> : sinTerminar > 0 ? <strong className="medidor-dias-vencido">{sinTerminar} sin terminar</strong> : <strong>Libre</strong>}
         {sobra > 0 && <em>{fmtDias(sobra)} de más</em>}
       </span>
       <MedidorCarga partes={partes} dias={dias} capacidad={capacidad} />

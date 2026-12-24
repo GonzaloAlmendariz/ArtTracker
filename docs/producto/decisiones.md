@@ -274,6 +274,10 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Qué entregas van al cliente se marca una vez por proyecto, en el Resumen. Con eso, si un atraso hace que una ya no llegue, el Resumen dice cuál, cuántos días hábiles y por qué, y deja ver las fechas nuevas antes de guardarlas. Lo acordado con el cliente no se mueve. El aviso lo ve solo coordinación (criterio de Claude) | 24 dic 2026 | Respondió "Sí" y eligió "Marcarlas una vez por proyecto" |
 | En el cronograma, con las actividades de una sola persona, el avatar de quien va antes sale al inicio de la barra. El detalle dice a quién se espera, qué debe terminar y quién sigue, con nombre y fecha. Lo ve también el equipo, y no se dice "atrasada" | 24 dic 2026 | Respondió "Sí" y eligió "Sí, con nombre y fecha, sin decir "atrasada"" |
 | Los mensajes para uno avisan en el teléfono o la computadora con la app cerrada, si se activa en ese dispositivo. Desde las 6:30 p. m. esperan a las 7:00 a. m. del siguiente día de trabajo, también lo urgente. Un directo avisa quién escribe, no qué dice | 24 dic 2026 | «Esperoa a las 7am, solo de las 6:30pm en alente» |
+| Corregir una nota corrige también el plan. Si se quita la frase que movió una fecha, se pregunta en el momento qué pasa con esa fecha | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| La carga de una persona cuenta lo vencido que sigue sin terminar, descuenta sus vacaciones y no suma lo que está en espera de alguien más | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Revisar y enviar es siempre de quien coordina, si en la misma actividad está el paso que se revisa. Al dejar alguien una función se pregunta a quién pasan sus pendientes | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
+| Un proyecto necesita Coordina y Ejecuta; las demás funciones, solo si su plan tiene ese trabajo. Coordinar varios proyectos no es una alerta | 23 dic 2026 | «filtremos todas las fallas paraa que por default sean si» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
