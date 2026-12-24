@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { construirAvatar } from '../../../app/src/lib/avatar-pixeles.js';
 import { crearWorker } from '../src/worker.js';
-import { ChatArtTracker, canalDirecto, conexionVe, conexionVencida, miembrosDeDirecto, nucleoChat } from '../src/chat-do.js';
+import { ChatArtTracker, canalDirecto, chatDO, conexionVe, conexionVencida, miembrosDeDirecto, nucleoChat } from '../src/chat-do.js';
+import { avisosDeLaManana } from '../src/chat.js';
+import { avisarDeMensaje, direccionValida, llaveDeAvisos } from '../src/avisos-telefono.js';
 import { VERSION_SERVIDA } from '../src/version.js';
 import { _olvidarLlaves } from '../src/acceso.js';
 import { r2Falso } from './r2-falso.mjs';
@@ -572,4 +574,120 @@ test('lo dirigido a uno sigue contando hasta que se ve, aunque la conversación 
   assert.equal(ver().paraMi, 1);
   chat.leido({ ...h, canal: 'p:x' });
   assert.equal(ver().paraMi, undefined);
+});
+
+// Avisos con la app cerrada (24 dic 2026, chat-ch17).
+const EQUIPO_LUIS = 'https://fcm.googleapis.com/fcm/send/luis';
+const EQUIPO_EVA = 'https://web.push.apple.com/eva';
+const luis = { correo: 'luis@ejemplo.org', editor: false };
+const eva = { correo: 'eva@ejemplo.org', editor: false };
+const enLima = (texto) => Date.parse(`${texto}:00-05:00`);
+
+async function conAvisos() {
+  const env = await preparar();
+  const chat = chatDO(env.CHAT);
+  await chat.pedir({ op: 'guardarEquipo', direccion: EQUIPO_LUIS, lector: 'p:r2', usuario: luis, origen: 'https://arttracker.ejemplo.com' });
+  await chat.pedir({ op: 'guardarEquipo', direccion: EQUIPO_EVA, lector: 'p:r3', usuario: eva, origen: 'https://arttracker.ejemplo.com' });
+  const salidas = [];
+  let estado = 201;
+  const fetchImpl = async (url, opciones) => { salidas.push({ url, opciones }); return new Response(null, { status: estado }); };
+  const escribir = async (canal, texto) => (await chat.pedir({ op: 'publicar', canal, texto, autor: { clave: 'p:r1', id: 'r1', nombre: null } })).mensaje;
+  const avisar = (mensaje, cuando, d = datos(true)) => avisarDeMensaje(chat, d, mensaje, {
+    fetchImpl, ahora: enLima(cuando),
+    verDe: (e, canal) => (canal !== 'd:r1+r2' || e.lector === 'p:r2' ? { personaId: e.lector.slice(2), aCargo: [] } : null),
+  });
+  return { env, chat, salidas, escribir, avisar, fetchImpl, ponerEstado: (e) => { estado = e; } };
+}
+
+test('avisos: en horario salen al momento, solo a quien va dirigido, firmados y sin contenido', async () => {
+  const { chat, salidas, escribir, avisar } = await conAvisos();
+  await avisar(await escribir('general', 'Para nadie en especial'), '2026-12-22T10:00');
+  assert.equal(salidas.length, 0);
+  await avisar(await escribir('d:r1+r2', 'Un dato reservado'), '2026-12-22T10:00');
+  assert.deepEqual(salidas.map((s) => s.url), [EQUIPO_LUIS]);
+  const { opciones } = salidas[0];
+  assert.equal(opciones.body, undefined);
+  const [, token, publica] = opciones.headers.authorization.match(/^vapid t=(.+), k=(.+)$/);
+  const [cabeza, cuerpo, firma] = token.split('.');
+  assert.equal(JSON.parse(Buffer.from(cuerpo, 'base64url')).aud, 'https://fcm.googleapis.com');
+  const llave = await crypto.subtle.importKey('raw', Buffer.from(publica, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  assert.equal(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, llave, Buffer.from(firma, 'base64url'), Buffer.from(`${cabeza}.${cuerpo}`)), true);
+  assert.equal((await llaveDeAvisos(chat)).publica, publica, 'la llave es siempre la misma');
+});
+
+test('avisos: desde las 6:30 p. m. esperan a las 7:00 del siguiente día de trabajo, uno por persona', async () => {
+  const { env, chat, salidas, escribir, avisar, fetchImpl } = await conAvisos();
+  await avisar(await escribir('d:r1+r2', 'Uno'), '2026-12-22T18:30');
+  await avisar(await escribir('general', '@[Luis](persona:r2) dos'), '2026-12-22T23:10');
+  assert.equal(salidas.length, 0);
+  await avisosDeLaManana(env, datos(true), { fetchImpl, ahora: enLima('2026-12-23T06:59') });
+  assert.equal(salidas.length, 0);
+  await avisosDeLaManana(env, datos(true), { fetchImpl, ahora: enLima('2026-12-23T07:00') });
+  assert.deepEqual(salidas.map((s) => s.url), [EQUIPO_LUIS]);
+  await avisosDeLaManana(env, datos(true), { fetchImpl, ahora: enLima('2026-12-23T07:10') });
+  assert.equal(salidas.length, 1, 'no se repite');
+  // Lo leído durante la espera ya no avisa.
+  const m = await escribir('general', '@[Eva](persona:r3) mira');
+  await avisar(m, '2026-12-23T20:00');
+  await chat.pedir({ op: 'leido', lector: 'p:r3', canal: 'general', hasta: m.en, vistos: [m.id] });
+  await avisosDeLaManana(env, datos(true), { fetchImpl, ahora: enLima('2027-01-04T07:00') });
+  assert.equal(salidas.length, 1);
+});
+
+test('avisos: un dispositivo que ya no existe se borra', async () => {
+  const { chat, escribir, avisar, ponerEstado } = await conAvisos();
+  ponerEstado(410);
+  await avisar(await escribir('d:r1+r2', 'Hola'), '2026-12-22T10:00');
+  assert.deepEqual((await chat.pedir({ op: 'equiposDeAvisos' })).equipos.map((e) => e.direccion), [EQUIPO_EVA]);
+});
+
+test('avisos: una falla pasajera se intenta de nuevo; fuera de horario siguen esperando', async () => {
+  const { env, salidas, escribir, avisar, fetchImpl, ponerEstado } = await conAvisos();
+  const manana = (cuando, d = datos(true)) => avisosDeLaManana(env, d, { fetchImpl, ahora: enLima(cuando) });
+  await avisar(await escribir('d:r1+r2', 'Hola'), '2026-12-21T20:00');
+  await manana('2026-12-22T18:40');
+  assert.equal(salidas.length, 0, 'de noche no sale');
+  const conFeriado = { ...datos(true), feriados: [{ fecha: '2026-12-23', nombre: 'Día no laborable' }] };
+  await manana('2026-12-23T09:00', conFeriado);
+  assert.equal(salidas.length, 0, 'en un feriado agregado después, tampoco');
+  ponerEstado(503);
+  await manana('2026-12-28T07:00');
+  await manana('2026-12-28T07:05');
+  assert.equal(salidas.length, 1);
+  ponerEstado(201);
+  await manana('2026-12-28T07:10');
+  await manana('2026-12-28T07:20');
+  assert.equal(salidas.length, 2);
+});
+
+test('avisos: solo direcciones de los navegadores; el dispositivo pasa a quien entra después', async () => {
+  assert.equal(direccionValida('https://ejemplo.com/fcm.googleapis.com'), null);
+  assert.equal(direccionValida('http://fcm.googleapis.com/x'), null);
+  assert.equal(direccionValida('https://fcm.googleapis.com.ejemplo.com/x'), null);
+  const env = await preparar();
+  const mala = await pedir(env, '/api/chat/avisos', { correo: luis.correo, metodo: 'POST', cuerpo: { direccion: 'https://interno.ejemplo.com/x' } });
+  assert.equal(mala.status, 400);
+  for (const { correo } of [luis, eva]) {
+    assert.equal((await pedir(env, '/api/chat/avisos', { correo, metodo: 'POST', cuerpo: { direccion: EQUIPO_LUIS } })).status, 200);
+  }
+  const { equipos } = await chatDO(env.CHAT).pedir({ op: 'equiposDeAvisos' });
+  assert.deepEqual(equipos.map((e) => e.lector), ['p:r3']);
+  assert.equal((await (await pedir(env, '/api/chat/avisos', { correo: luis.correo })).json()).clave.length, 87);
+});
+
+test('avisos: un directo dice quién escribe y no qué; un proyecto sí muestra el mensaje', async () => {
+  const env = await preparar();
+  const chat = chatDO(env.CHAT);
+  const aviso = async () => (await (await pedir(env, '/api/chat/aviso', { correo: luis.correo })).json()).aviso;
+  assert.equal(await aviso(), null);
+  const autor = { clave: 'p:r1', id: 'r1', nombre: null };
+  await chat.pedir({ op: 'publicar', canal: 'p:p1', texto: '@[Luis](persona:r2) revisa la base', autor });
+  const deProyecto = await aviso();
+  assert.deepEqual([deProyecto.titulo, deProyecto.cuerpo, deProyecto.cuenta], ['Estudio Alfa', 'Ana: Revisa la base', 1]);
+  await new Promise((listo) => { setTimeout(listo, 5); });
+  await chat.pedir({ op: 'publicar', canal: 'd:r1+r2', texto: 'Un dato reservado', autor });
+  const directo = await aviso();
+  assert.equal(directo.titulo, 'Ana');
+  assert.equal(directo.cuerpo, 'Mensaje nuevo\nY otra conversación');
+  assert.equal(directo.ruta, '/equipo/chat?canal=d%3Ar1%2Br2');
 });

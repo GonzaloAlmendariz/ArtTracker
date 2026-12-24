@@ -267,6 +267,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | La sobrecarga es de la persona y no baja el estado de sus proyectos: sale aparte en Todos los proyectos, con las semanas y los proyectos de cada una | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Un visto bueno dado por error se retira, y el plan vuelve a como estaba antes de darlo | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | El entregable con comentarios se dice "En subsanación" y el aprobado, "Con visto bueno", en todas las vistas | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Los mensajes para uno avisan en el teléfono o la computadora con la app cerrada, si se activa en ese dispositivo. Desde las 6:30 p. m. esperan a las 7:00 a. m. del siguiente día de trabajo, también lo urgente. Un directo avisa quién escribe, no qué dice | 24 dic 2026 | «Esperoa a las 7am, solo de las 6:30pm en alente» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

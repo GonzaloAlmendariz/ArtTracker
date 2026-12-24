@@ -21,13 +21,16 @@ function seTrabaja(data, iso) {
 
 // El instante (ms) en que puede salir un correo pedido en `ahora`: el mismo si
 // es hora de trabajo.
-export function salidaDelCorreo(data, ahora) {
+export const salidaDelCorreo = (data, ahora) => salidaEnHorario(data, ahora, HORA_CORREOS);
+
+// Lo mismo con otra hora de inicio: los avisos del teléfono salen desde las 7:00.
+export function salidaEnHorario(data, ahora, desde) {
   const hoy = diaEnLima(ahora);
   const hora = horaEnLima(ahora);
   const hoyTrabaja = seTrabaja(data, hoy);
-  if (hoyTrabaja && hora >= HORA_CORREOS && hora < FUERA_DE_HORARIO.desde) return ahora;
-  const primera = Date.parse(`${hoy}T${HORA_CORREOS}:00-05:00`);
-  if (hoyTrabaja && hora < HORA_CORREOS) return primera;
+  if (hoyTrabaja && hora >= desde && hora < FUERA_DE_HORARIO.desde) return ahora;
+  const primera = Date.parse(`${hoy}T${desde}:00-05:00`);
+  if (hoyTrabaja && hora < desde) return primera;
   for (let n = 1; n <= 31; n += 1) {
     if (seTrabaja(data, diaEnLima(primera + n * DIA))) return primera + n * DIA;
   }
