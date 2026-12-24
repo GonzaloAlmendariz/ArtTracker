@@ -3,11 +3,9 @@
 // compromiso»). Mismo inspector que macros y micros; editar se pide aparte.
 import { colorPintado } from '../../lib/colorProyecto.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
+import HistorialEntregable from '../../components/HistorialEntregable.jsx';
 import ConversacionEntregable from '../../components/ConversacionEntregable.jsx';
 import HistorialVersiones from '../../components/HistorialVersiones.jsx';
-import { CaminoEntregable } from '../../components/graficos-trabajo.jsx';
-import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { AprobacionFinalEntregable } from '../../components/PasosYAprobacion.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import {
@@ -47,9 +45,6 @@ export default function GanttEntregableInspector({
   const nombreDe = (id) => responsables.find((persona) => persona.id === id)?.nombre ?? null;
   const aCargo = responsablesDeEntregable(entregable).map((id) => responsables.find((persona) => persona.id === id)).filter(Boolean);
   const encargado = entregable.encargadoEntregaId ? nombreDe(entregable.encargadoEntregaId) : null;
-  const camino = caminoDeEntregable({ macros, micros }, entregable, hoy);
-  const conCamino = Boolean(camino?.tramos.length);
-  const conRecorrido = ciclo.ronda > 0 || (entregable.transiciones ?? []).length > 0;
 
   return (
     <ReadInspector
@@ -167,15 +162,10 @@ export default function GanttEntregableInspector({
       {/* La conversación, solo para leer: se escribe desde Entregables. */}
       <ConversacionEntregable proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura className="gantt-inspector-parte" />
       {/* Lo que ya pasó se abre cuando hace falta, como en Entregables. */}
-      {(conCamino || conRecorrido) && (
-        <details key={entregable.id} className="gantt-inspector-parte gantt-inspector-mas">
-          <summary>Historial y tiempos</summary>
-          <div>
-            {conCamino && <CaminoEntregable camino={camino} nombre={entregable.nombre} />}
-            {conRecorrido && <RecorridoEntregable entregable={entregable} hoy={hoy} nombreDe={nombreDe} compacto delEquipo={delEquipo} />}
-          </div>
-        </details>
-      )}
+      <HistorialEntregable
+        key={entregable.id} datos={{ macros, micros }} proyecto={proyecto} entregable={entregable}
+        hoy={hoy} nombreDe={nombreDe} delEquipo={delEquipo} className="gantt-inspector-parte"
+      />
     </ReadInspector>
   );
 }

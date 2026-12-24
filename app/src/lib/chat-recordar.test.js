@@ -106,7 +106,7 @@ test('el correo con fechas distintas las dice una por una; sin nada suyo, lo esc
   assert.ok(s.html.includes('&lt;b&gt;las'));
 });
 
-import { entregasDelPlan, recordatorioAlDia, todoEnviado } from './chat-recordar.js';
+import { entregasDelPlan, recordatorioAlDia, recordatorioValido, todoEnviado } from './chat-recordar.js';
 import { esperaConfirmacion } from './chat-para-mi.js';
 
 const conPlan = (cambios) => entregasDelPlan({ proyectos: [{ id: 'p1', entregables: datos.proyectos[0].entregables.map((e) => ({ ...e, ...cambios[e.id] })) }] });
@@ -132,4 +132,44 @@ test('la fecha del plan se mueve con el plan; la escrita se respeta y se dicen l
   const escrita = { texto, recordatorio: leerRecordatorio(`/recordar ${texto}`, { datos }) };
   assert.deepEqual(recordatorioAlDia(escrita, plan).items.map((i) => [i.fecha, i.enPlan]), [['2026-12-21', '2026-12-28']]);
   assert.deepEqual(recordatorioAlDia(delPlan, {}).items, delPlan.recordatorio.items, 'si la entrega ya no está, queda como se envió');
+});
+
+// 24 dic, dueño: «yo quería hacer recordar cuándo tenían que tener listo su borrador y no me deja».
+const conPasos = {
+  ...datos,
+  proyectos: [{ ...datos.proyectos[0], entregables: [{ id: 'e1', nombre: 'Matriz', fecha: '2026-12-30', responsableIds: ['u'], microId: 'envio' }] }],
+  micros: [
+    { id: 'borrador', proyectoId: 'p1', nombre: 'Borrador de la matriz', fecha: '2026-12-24', dias: 3, responsableIds: ['u'] },
+    { id: 'envio', proyectoId: 'p1', nombre: 'Envío de la matriz', fecha: '2026-12-30', responsableIds: ['u'] },
+    { id: 'hecho', proyectoId: 'p1', nombre: 'Avance', fecha: '2026-12-28', estado: 'hecha', responsableIds: ['u'] },
+    { id: 'avisado', proyectoId: 'p1', nombre: 'Lectura', fecha: '2026-12-28', avisoListo: { por: 'u' }, responsableIds: ['u'] },
+    { id: 'revision', proyectoId: 'p1', nombre: 'Revisión de la matriz', fecha: '2026-12-29', responsableIds: ['g'] },
+  ],
+};
+
+test('editor: ofrece el borrador con su fecha, y el paso que es la entrega no se repite', () => {
+  const { proyectos, micros, responsables } = conPasos;
+  const ops = opcionesParaPersona({ proyectos, micros, personaId: 'u', fecha: '2026-12-28' });
+  assert.deepEqual(ops.map((o) => [o.microId ?? o.entregableId, o.fecha]), [['borrador', '2026-12-28'], ['e1', '2026-12-30']]);
+  assert.deepEqual(vencenEse({ proyectos, micros, fecha: '2026-12-28', personas: responsables }).map((v) => [v.personaId, v.microId]), [['u', 'borrador']]);
+  assert.deepEqual(vencenEse({ proyectos, micros, fecha: '2026-12-30', personas: responsables }).map((v) => v.entregableId), ['e1']);
+  assert.deepEqual(opcionesParaPersona({ proyectos, micros, personaId: 'u', consulta: 'revisión' }).map((o) => o.microId), ['revision']);
+  const cerrado = [{ ...proyectos[0], estado: 'finalizado' }];
+  assert.ok(!opcionesParaPersona({ proyectos: cerrado, micros, personaId: 'u' }).some((o) => o.microId));
+});
+
+test('el borrador se recuerda en su día, llega por correo y deja de pedirse al terminarlo', () => {
+  let filas = sumarCosa([], { personaId: 'u', persona: 'Ulises', proyectoId: 'p1', microId: 'borrador', nombre: 'Borrador de la matriz' });
+  filas = sumarCosa(filas, { personaId: 'u', persona: 'Ulises', proyectoId: 'p1', microId: 'borrador', nombre: 'Borrador de la matriz' });
+  assert.equal(filas[0].cosas.length, 1, 'sin repetir');
+  const texto = textoDelEditor({ filas });
+  const recordatorio = recordatorioValido(leerRecordatorio(texto, { datos: conPasos }));
+  assert.deepEqual(recordatorio.items, [{ personaId: 'u', proyectoId: 'p1', microId: 'borrador', nombre: 'Borrador de la matriz', fecha: '2026-12-28' }]);
+  assert.equal(textoDelDia(recordatorio, '2026-12-28', new Map([['u', 'Ulises']])), 'Vence hoy: @[Ulises](persona:u) @[Borrador de la matriz](actividad:p1/borrador)');
+  assert.match(correoDeRecordatorio({ recordatorio, personaId: 'u', texto, datos: conPasos, enlace: 'x' }).texto, /- Borrador de la matriz \(Encuesta\)/);
+  const con = (cambio) => recordatorioAlDia({ recordatorio, texto }, entregasDelPlan({ ...conPasos, micros: [{ ...conPasos.micros[0], ...cambio }] }));
+  assert.equal(con({ dias: 1, fecha: '2026-12-29' }).items[0].fecha, '2026-12-29', 'si el plan se mueve, la fecha también');
+  assert.ok(todoEnviado(con({ estado: 'hecha' }), 'u'));
+  assert.equal(con({ avisoListo: { por: 'u' } }).items[0].terminada, true);
+  assert.ok(leerRecordatorio('/recordar @[X](actividad:p1/noexiste)', { datos: conPasos }).error);
 });

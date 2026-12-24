@@ -333,7 +333,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       const filas = sql.exec(
         'SELECT * FROM mensajes WHERE recordatorio IS NOT NULL AND borrado_en IS NULL AND en > ? AND (recordado IS NULL OR recordado < ?)',
         desde, dia,
-      ).toArray().filter((f) => leerRecordatorio(f.recordatorio)?.items.some((i) => i.fecha || i.entregableId));
+      ).toArray().filter((f) => leerRecordatorio(f.recordatorio)?.items.some((i) => i.fecha || i.entregableId || i.microId));
       return { mensajes: filas.map((f) => ({ ...mensajeDe(f), autorClave: f.autor_clave })) };
     },
     marcarRecordado({ id = '', dia = '' }) {

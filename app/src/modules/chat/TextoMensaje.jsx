@@ -13,6 +13,7 @@ import { ETIQUETA_ESTADO_TAREA, esTarea, estadoDeTarea, leerTarea } from '../../
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import * as mut from '../../lib/mutators.js';
 import { loEscrito } from '../../lib/chat-recordar.js';
+import { rutaActividad } from '../../lib/que-te-toca.js';
 import { conDiasDichos } from '../../lib/chat-dias-dichos.js';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { hoyISO } from '../../lib/domain.js';
@@ -177,6 +178,10 @@ function TextoConPiezas({ texto, data, en = null }) {
   const ir = (parte) => {
     if (parte.clase === 'nota') { const ruta = rutaDeNota(parte.valor); if (ruta) irA(ruta); return; }
     if (parte.clase === 'proyecto') irA(`/proyectos/${encodeURIComponent(parte.valor)}/ficha`);
+    if (parte.clase === 'actividad') {
+      const [proyectoId, microId] = parte.valor.split('/');
+      if (proyectoId && microId) irA(rutaActividad(proyectoId, 'micro', microId));
+    }
     if (parte.clase === 'entregable') {
       const [proyectoId, entregableId] = parte.valor.split('/');
       if (proyectoId && entregableId) irA(`/proyectos/${encodeURIComponent(proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(entregableId)}`);
@@ -214,7 +219,7 @@ function TextoConPiezas({ texto, data, en = null }) {
               data-clase={p.clase}
               onClick={() => ir(p)}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(p); } }}
-              title={p.clase === 'proyecto' ? 'Abrir el proyecto' : p.clase === 'nota' ? 'Abrir la nota en la bitácora' : 'Abrir el entregable'}
+              title={p.clase === 'proyecto' ? 'Abrir el proyecto' : p.clase === 'nota' ? 'Abrir la nota en la bitácora' : p.clase === 'actividad' ? 'Abrir la actividad' : 'Abrir el entregable'}
             >
               {p.clase === 'nota' ? `"${p.texto}"` : p.texto}
             </span>
