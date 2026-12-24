@@ -354,17 +354,23 @@ test('la demo con reunión (?demo=reunion) cuenta desde ella sin cambiar la salu
   assert.deepEqual(conReunion.proyectos.map((p) => [p.codigo, p.salud.nivel]), siempre.proyectos.map((p) => [p.codigo, p.salud.nivel]));
 });
 
-test('gruposDelResumen: mes de cierre o etapa, en el orden recibido', async () => {
-  const { gruposDelResumen } = await import('./resumen-operativo.js');
-  const hoy = '2026-09-28';
-  const p = (id, deadline, etapaEstudio = 'campo') => ({ proyectoId: id, deadline, etapaEstudio });
-  const porFecha = [p('a', '2026-09-01'), p('b', '2026-11-03'), p('c', '2026-11-20'), p('d', '2027-01-15'), p('e', null)];
-  assert.deepEqual(
-    gruposDelResumen(porFecha, 'fecha', hoy).map((g) => [g.titulo, g.proyectos.map((x) => x.proyectoId).join('')]),
-    [['Fecha final vencida', 'a'], ['Cierran en noviembre', 'bc'], ['Cierran en enero de 2027', 'd'], ['Sin fecha final', 'e']],
-  );
-  const porEtapa = [p('a', null, 'inicio'), p('b', null, 'campo'), p('c', null, 'campo')];
-  assert.deepEqual(gruposDelResumen(porEtapa, 'etapa', hoy).map((g) => g.proyectos.length), [1, 2]);
-  assert.equal(gruposDelResumen(porFecha, 'atencion', hoy), null);
-  assert.equal(gruposDelResumen(porFecha, 'mio', hoy), null);
+test('gruposDeCartera: por atención o por etapa, sin grupos vacíos ni proyectos perdidos', async () => {
+  const { gruposDeCartera } = await import('./resumen-operativo.js');
+  const p = (proyectoId, nivel, puntaje, etapaEstudio) => ({ proyectoId, etapaEstudio, enPausa: nivel === 'pausa', deadline: null, salud: { nivel, puntaje } });
+  const lista = [p('a', 'estable', 95, 'campo'), p('b', 'pausa', 40, 'inicio'), p('c', 'vigilado', 70, 'campo'), p('d', 'critico', 20, 'inicio'), p('e', 'sin-plan', 100, 'otra')];
+  const leer = (grupos) => grupos.map((g) => [g.titulo, g.proyectos.map((x) => x.proyectoId).join('')]);
+  assert.deepEqual(leer(gruposDeCartera(lista)), [['Necesitan atención', 'dc'], ['Sin plan', 'e'], ['Van bien', 'a'], ['En pausa', 'b']]);
+  const porEtapa = gruposDeCartera(lista, 'etapa');
+  assert.deepEqual(porEtapa.map((g) => g.id), ['inicio', 'campo', 'otros']);
+  assert.equal(porEtapa.flatMap((g) => g.proyectos).length, lista.length);
 });
+
+test('cada indicador dice qué proyectos cuenta', () => {
+  const { indicadores, proyectos } = resumenOperativo(base(), { hoy: '2026-07-10' });
+  const ids = new Set(proyectos.map((p) => p.proyectoId));
+  const [total, ...niveles] = indicadores.estado;
+  assert.equal(total.ids, undefined);
+  assert.equal(niveles.reduce((n, i) => n + i.ids.length, 0), ids.size);
+  for (const item of [...niveles, ...indicadores.movimientos]) assert.ok(item.ids.length && item.ids.every((id) => ids.has(id)), item.etiqueta);
+});
+

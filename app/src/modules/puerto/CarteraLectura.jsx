@@ -3,40 +3,51 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import Indicadores from '../../components/Indicadores.jsx';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { Avatar, QuietAction } from '../../components/ui.jsx';
-import LineaProyecto, { EjeLinea } from '../../components/LineaProyecto.jsx';
+import { EjeLinea, LineaResumida } from '../../components/LineaProyecto.jsx';
 import { IconDesplegar } from '../../lib/icons.js';
 import { lineaDeProyecto, ventanaDeLineas } from '../../lib/linea-proyecto.js';
-import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto } from '../../lib/domain.js';
-import { resumenOperativo } from '../../lib/resumen-operativo.js';
+import { ETAPA_ESTUDIO_LABEL, diffDays, feriadosSet, fmtCorto } from '../../lib/domain.js';
+import { gruposDeCartera, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { entregasDeLaSemana } from '../../lib/hoy.js';
+import { entregasJuntas } from '../../lib/entregas-juntas.js';
 import CoordinacionCartera from './CoordinacionCartera.jsx';
-import { DetalleProyecto } from './ResumenOperativo.jsx';
+import DetalleProyecto from './DetalleProyecto.jsx';
 import './cartera-lectura.css';
 import { frentesInternos, resumenDeFrente, textoResumenFrente } from '../../lib/frentes.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 
-// Cartera (ola 2 de estética, dic 2026): «Cómo van» se funde aquí. Arriba la
-// los indicadores; debajo, una fila por proyecto con su estado, su plan en una
-// línea de tiempo común, su etapa y su cierre, que se abre ahí mismo con qué
-// pasó y qué viene; al lado, las fechas clave de 30 días como lista. Un solo estado por proyecto:
-// el de su salud, dicho con tono, ícono y palabra.
+// Todos los proyectos en una sola lista (dueño, 23 dic 2026: "Solo la lista
+// única"), agrupada por atención o por etapa. Las cifras de arriba y las
+// personas de al lado la filtran. Cada fila dice su estado una vez: en el
+// título del grupo cuando todo el grupo lo comparte, o en la fila.
 const TONO_SALUD = { estable: 'hecho', vigilado: 'por-vencer', comprometido: 'vencido', critico: 'vencido', pausa: 'espera' };
 const TOPE_FECHAS = 6;
 const TOPE_ICONOS = 4;
 const textoSemanas = (semanas) => `${semanas.length} ${semanas.length === 1 ? 'semana' : 'semanas'} desde el ${fmtCorto(semanas[0])}`;
 
-function loPrincipal(p) {
+// Todo el grupo comparte ese estado: ya lo dice su título.
+const GRUPOS_DE_UN_ESTADO = new Set(['sin-plan', 'bien', 'pausa']);
+
+const enMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
+const textoJuntas = (j) => (j.desde === j.hasta ? fmtCorto(j.desde)
+  : j.desde.slice(0, 7) === j.hasta.slice(0, 7) ? `${Number(j.desde.slice(8))} y ${fmtCorto(j.hasta)}` : `${fmtCorto(j.desde)} y ${fmtCorto(j.hasta)}`);
+
+// Una línea bajo el nombre: por qué pide atención o, si va bien, en qué está.
+function detalleDeFila(p, linea, filtro, atrasado) {
+  const delFiltro = filtro?.detalle?.(p);
+  if (delFiltro) return delFiltro;
   const principal = p.piezasFrase?.find((pieza) => pieza.startsWith('Lo principal: '));
-  if (principal) {
-    const texto = principal.slice('Lo principal: '.length);
-    return texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
-  }
-  const siguiente = p.viene?.items?.[0] ?? p.viene?.[0];
-  return siguiente ? `${siguiente.texto} el ${fmtCorto(siguiente.fecha)}` : null;
+  const causa = principal && enMayuscula(principal.slice('Lo principal: '.length));
+  // Las cifras de avance de la misma fila ya lo dicen.
+  if (causa && !(atrasado && causa === 'Va por detrás del plan')) return causa;
+  if (p.enPausa) return null;
+  const enCurso = linea?.tramos.filter((t) => t.estado === 'en-curso').sort((a, b) => a.fin.localeCompare(b.fin))[0];
+  return enCurso ? `En curso: ${enCurso.nombre}, hasta el ${fmtCorto(enCurso.fin)}` : null;
 }
 
-export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
+export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirProyecto, navegar }) {
   const resumen = useMemo(() => resumenOperativo(data, { hoy }), [data, hoy]);
   const [medidasAbiertas, setMedidasAbiertas] = useState(false);
   const fechas = useMemo(() => entregasDeLaSemana(data, hoy, 30).filter((f) => f.fecha >= hoy), [data, hoy]);
@@ -50,71 +61,102 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   })), [data, resumen, hoy]);
   const ventana = useMemo(() => ventanaDeLineas([...lineas.values()], hoy), [lineas, hoy]);
   const [abierto, setAbierto] = useState(null);
-  // Tocar a una persona con sobrecarga deja en la lista solo sus proyectos.
-  const [personaId, setPersonaId] = useState(null);
-  const elegida = resumen.sobrecargas.find((s) => s.responsableId === personaId) ?? null;
-  const deLaPersona = (id) => !elegida || elegida.proyectoIds.includes(id);
-  const visibles = resumen.proyectos.filter((p) => deLaPersona(p.proyectoId));
+  const juntas = useMemo(() => entregasJuntas(data, hoy, feriadosSet(data)), [data, hoy]);
+  // Un solo filtro a la vez, reconocido por su clave: si el dato que lo sostiene
+  // desaparece, la lista vuelve completa.
+  const [claveFiltro, setClaveFiltro] = useState(null);
+  const filtros = useMemo(() => {
+    const mapa = new Map();
+    for (const item of resumen.indicadores.estado) if (item.ids) mapa.set(`estado:${item.etiqueta}`, { titulo: item.etiqueta, ids: item.ids });
+    for (const item of resumen.indicadores.movimientos) {
+      mapa.set(`movimiento:${item.etiqueta}`, {
+        titulo: item.etiqueta, ids: item.ids,
+        detalle: (p) => (item.hechos[p.proyectoId] ?? []).map((h) => `${fmtCorto(h.fecha)}: ${h.texto}`).join('. '),
+      });
+    }
+    for (const s of resumen.sobrecargas) mapa.set(`carga:${s.responsableId}`, { titulo: `Proyectos de ${s.persona.nombre}`, persona: s.persona, ids: s.proyectoIds });
+    for (const j of juntas) {
+      mapa.set(`juntas:${j.responsableId}`, {
+        titulo: `${j.persona.nombre}: ${j.entregas.length} entregas, ${textoJuntas(j)}`, persona: j.persona, ids: j.proyectoIds,
+        detalle: (p) => j.entregas.filter((e) => e.proyectoId === p.proyectoId).map((e) => `${e.nombre}, ${fmtCorto(e.fecha)}`).join('. '),
+      });
+    }
+    return mapa;
+  }, [resumen, juntas]);
+  const filtro = filtros.get(claveFiltro) ?? null;
+  const entra = (id) => !filtro || filtro.ids.includes(id);
+  const grupos = gruposDeCartera(resumen.proyectos.filter((p) => entra(p.proyectoId)), agrupar);
   // En una sola columna la lista queda arriba: se trae a la vista ya filtrada.
   const tablaRef = useRef(null);
-  const filtrarPor = (id) => {
-    setPersonaId(id);
+  const filtrarPor = (clave) => {
+    const nueva = clave === claveFiltro ? null : clave;
+    setClaveFiltro(nueva);
     const tabla = tablaRef.current;
-    if (id && tabla && tabla.getBoundingClientRect().top < 0) requestAnimationFrame(() => tabla.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    if (nueva && tabla && tabla.getBoundingClientRect().top < 0) requestAnimationFrame(() => tabla.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
-  const frentesVisibles = frentes.filter((f) => deLaPersona(f.id));
+  const conFiltro = (tipo) => (item) => (item.ids
+    ? { ...item, activo: claveFiltro === `${tipo}:${item.etiqueta}`, alTocar: () => filtrarPor(`${tipo}:${item.etiqueta}`) } : item);
+  const frentesVisibles = frentes.filter((f) => entra(f.id));
+  const conLado = resumen.sobrecargas.length > 0 || juntas.length > 0 || fechas.length > 0;
   const referenciaTexto = `${resumen.referencia.origen === 'reunion' ? 'desde la reunión del' : 'desde el'} ${fmtCorto(resumen.referencia.desde)}`;
   return (
-    <div className="cartera-lectura lista-lectura">
+    <div className="cartera-lectura lista-lectura" data-sin-lado={conLado ? undefined : ''}>
       <header className="cartera-frase">
-        <Indicadores label="Estado de los proyectos" items={resumen.indicadores.estado} />
+        <Indicadores label="Estado de los proyectos" items={resumen.indicadores.estado.map(conFiltro('estado'))} />
         {resumen.indicadores.movimientos.length > 0 && (
           <div className="cartera-movimientos">
             <span className="cartera-movimientos-rotulo">
               {resumen.referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} {fmtCorto(resumen.referencia.desde)}
             </span>
-            <Indicadores label="Movimientos" items={resumen.indicadores.movimientos} />
+            <Indicadores label="Movimientos" items={resumen.indicadores.movimientos.map(conFiltro('movimiento'))} />
           </div>
         )}
       </header>
       <section ref={tablaRef} className={`panel cartera-tabla${ventana ? '' : ' cartera-tabla--sin-linea'}`} aria-label="Proyectos a tu cargo">
-        {elegida && (
-          <div className="cartera-filtro">
-            <Avatar resp={elegida.persona} />
-            <span>Proyectos de {elegida.persona.nombre}</span>
-            <button type="button" className="btn-quiet" onClick={() => setPersonaId(null)}>Quitar filtro</button>
+        <Reacomodo clave={`${agrupar}|${claveFiltro}|${grupos.map((g) => g.proyectos.map((p) => p.proyectoId).join()).join('|')}`}
+          raiz=".cartera-tabla" piezas=".cartera-grupo, .cartera-item, .cartera-frentes" />
+        {filtro && (
+          <div className="cartera-filtro" role="status">
+            {filtro.persona && <Avatar resp={filtro.persona} />}
+            <span className="tnum">{filtro.titulo}</span>
+            <button type="button" className="btn-quiet" onClick={() => setClaveFiltro(null)}>Quitar filtro</button>
           </div>
         )}
-        {visibles.length > 0 && (
+        {grupos.length > 0 && (
           <div className="cartera-fila cartera-cabeza" aria-hidden="true">
             <span className="cartera-cabeza-proyecto">Proyecto</span>
             {ventana && <EjeLinea ventana={ventana} hoy={hoy} />}
-            <span className="cartera-cabeza-etapa">Etapa</span><span className="cartera-cabeza-cierre">Fecha final</span>
+            <span className="cartera-cabeza-etapa">{agrupar === 'etapa' ? 'Avance' : 'Etapa'}</span><span className="cartera-cabeza-cierre">Fecha final</span>
           </div>
         )}
+        {grupos.map((grupo) => (
+        <section key={grupo.id} aria-labelledby={`cartera-grupo-${grupo.id}`}>
+        <h2 id={`cartera-grupo-${grupo.id}`} className="cartera-grupo" data-pieza={`grupo-${grupo.id}`}>{grupo.titulo}<span className="tnum">{grupo.proyectos.length}</span></h2>
         <ul>
-          {visibles.map((p, indice) => {
+          {grupo.proyectos.map((p) => {
+            const linea = lineas.get(p.proyectoId);
+            const conEstado = !(agrupar === 'atencion' && GRUPOS_DE_UN_ESTADO.has(grupo.id));
             const { real, esperado } = p.salud.avance;
             const atrasado = !['pausa', 'estable'].includes(p.salud.nivel) && esperado !== null && esperado - real >= 5;
-            const principal = loPrincipal(p);
+            const principal = detalleDeFila(p, linea, filtro, atrasado);
             const dias = p.deadline ? diffDays(hoy, p.deadline) : null;
             const estaAbierto = abierto === p.proyectoId;
             return (
-              <li key={p.proyectoId} data-abierto={estaAbierto || undefined}>
+              <li key={p.proyectoId} className="cartera-item" data-pieza={p.proyectoId} data-abierto={estaAbierto || undefined}>
                 <div className="cartera-renglon">
                   <button type="button" className="cartera-fila" onClick={() => abrirProyecto(p.proyectoId)}>
                     <span className="cartera-proyecto">
                       <span className="cartera-nombre">
                         <ProyectoIdentidad proyecto={proyectoDe(p.proyectoId)} mostrarCodigo={false} />
-                        <MarcaEstado tono={TONO_SALUD[p.salud.nivel] ?? 'pendiente'}>{p.salud.label}</MarcaEstado>
+                        {conEstado && <MarcaEstado tono={TONO_SALUD[p.salud.nivel] ?? 'pendiente'}>{p.salud.label}</MarcaEstado>}
                       </span>
                       {principal && <span className="cartera-principal">{principal}</span>}
                     </span>
-                    {ventana && <LineaProyecto linea={lineas.get(p.proyectoId)} ventana={ventana} hoy={hoy} color={p.color} orden={indice} />}
+                    {ventana && <LineaResumida linea={linea} ventana={ventana} hoy={hoy} color={p.color} />}
                     <span className="cartera-etapa">
-                      {ETAPA_ESTUDIO_LABEL[p.etapaEstudio] ?? 'Sin etapa'}
+                      {agrupar !== 'etapa' && (ETAPA_ESTUDIO_LABEL[p.etapaEstudio] ?? 'Sin etapa')}
                       {/* El avance, solo cuando dice algo: en 0 % y a tiempo no informa. */}
-                      {(real > 0 || atrasado) && <small className="tnum" data-atrasado={atrasado || undefined}>{real}{'\u00a0'}%{atrasado && ` de ${esperado}\u00a0% esperado`}</small>}
+                      {(real > 0 || atrasado) && <small className="tnum" data-atrasado={atrasado || undefined}>Avance {real}{'\u00a0'}%{atrasado && <br />}{atrasado && `Esperado ${esperado}\u00a0%`}</small>}
                     </span>
                     <span className="cartera-cierre tnum">
                       {p.deadline ? <>{fmtCorto(p.deadline)} <small>{dias === 0 ? 'hoy' : dias > 0 ? `en ${dias} ${dias === 1 ? 'día' : 'días'}` : `hace ${-dias} ${dias === -1 ? 'día' : 'días'}`}</small></> : 'Sin fecha'}
@@ -132,12 +174,9 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
             );
           })}
         </ul>
+        </section>
+        ))}
         {resumen.proyectos.length === 0 && <p className="cartera-vacio">Cuando un proyecto pase a ejecución, aparece aquí.</p>}
-        {resumen.proyectos.length > 0 && (
-          <div className="cartera-pie">
-            <QuietAction onClick={() => navegar?.('/panorama/resumen-operativo')}>Abrir Cómo van</QuietAction>
-          </div>
-        )}
         {/* Frentes internos (16 dic 2026): no entran en la salud de la
             cartera, pero se ven aquí para llegar a ellos. */}
         {frentesVisibles.length > 0 && (
@@ -156,7 +195,7 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
           </div>
         )}
       </section>
-      <div className="cartera-lado">
+      {conLado && <div className="cartera-lado">
       {resumen.sobrecargas.length > 0 && (
         <aside className="panel cartera-fechas" aria-labelledby="cartera-carga-titulo">
           <h2 id="cartera-carga-titulo" className="cartera-fechas-titulo">Personas con sobrecarga</h2>
@@ -165,9 +204,9 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
               const suyos = s.proyectoIds.map(proyectoDe).filter(Boolean);
               return (
                 <li key={s.responsableId}>
-                  <button type="button" className="cartera-persona" aria-pressed={personaId === s.responsableId}
+                  <button type="button" className="cartera-persona" aria-pressed={claveFiltro === `carga:${s.responsableId}`}
                     aria-label={`${s.persona.nombre}, ${textoSemanas(s.semanas)}. Ver sus proyectos: ${suyos.map((p) => p.nombre).join(', ')}`}
-                    onClick={() => filtrarPor(personaId === s.responsableId ? null : s.responsableId)}>
+                    onClick={() => filtrarPor(`carga:${s.responsableId}`)}>
                     <Avatar resp={s.persona} />
                     <span className="cartera-fecha-texto"><strong>{s.persona.nombre}</strong><small className="tnum">{textoSemanas(s.semanas)}</small></span>
                     <span className="cartera-persona-proyectos">
@@ -181,9 +220,27 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
           </ul>
         </aside>
       )}
-      <aside className="panel cartera-fechas" aria-labelledby="cartera-fechas-titulo">
+      {juntas.length > 0 && (
+        <aside className="panel cartera-fechas" aria-labelledby="cartera-juntas-titulo">
+          <h2 id="cartera-juntas-titulo" className="cartera-fechas-titulo">Varias entregas en los mismos días</h2>
+          <ul>
+            {juntas.map((j) => (
+              <li key={j.responsableId}>
+                <button type="button" className="cartera-persona" aria-pressed={claveFiltro === `juntas:${j.responsableId}`}
+                  onClick={() => filtrarPor(`juntas:${j.responsableId}`)}>
+                  <Avatar resp={j.persona} />
+                  <span className="cartera-fecha-texto"><strong>{j.persona.nombre}</strong><small className="tnum">{j.entregas.length} entregas, {textoJuntas(j)}</small></span>
+                  <span className="cartera-persona-proyectos">
+                    {j.proyectoIds.slice(0, TOPE_ICONOS).map(proyectoDe).filter(Boolean).map((p) => <IconoProyecto key={p.id} proyecto={p} size="micro" />)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+      {fechas.length > 0 && <aside className="panel cartera-fechas" aria-labelledby="cartera-fechas-titulo">
         <h2 id="cartera-fechas-titulo" className="cartera-fechas-titulo">Próximas entregas</h2>
-        {fechas.length === 0 ? <p className="cartera-vacio">Nada en los próximos 30 días</p> : (
           <ul>
             {fechas.slice(0, TOPE_FECHAS).map((f) => (
               <li key={f.id}>
@@ -195,12 +252,11 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
               </li>
             ))}
           </ul>
-        )}
         {fechas.length > TOPE_FECHAS && (
           <QuietAction onClick={() => navegar?.('/panorama/linea-tiempo')}>{fechas.length - TOPE_FECHAS} más en el cronograma</QuietAction>
         )}
-      </aside>
-      </div>
+      </aside>}
+      </div>}
       {/* Vistas por rol (16 dic, A2): las medidas de cómo trabaja el área,
           que antes vivían en Coordinación, plegadas al pie. */}
       <details className="panel cartera-medidas" open={medidasAbiertas} onToggle={(e) => setMedidasAbiertas(e.currentTarget.open)}>

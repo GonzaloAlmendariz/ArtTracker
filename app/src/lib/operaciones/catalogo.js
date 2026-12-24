@@ -352,9 +352,12 @@ const definiciones = [
     }, ['macroId', 'nombre', 'fecha']),
     construir: (a, d) => {
       const macro = actividad(d, 'macro', a.macroId);
+      const responsableIds = personasValidas(d, a.responsableIds ?? []);
+      // El esfuerzo que la macro tenía por persona pasa a su primera micro.
+      const esfuerzos = Object.entries(macro.esfuerzoPorResponsable ?? {}).filter(([id]) => responsableIds.includes(id));
       return mut.addMicro({
-        proyectoId: macro.proyectoId, macroId: macro.id, nombre: a.nombre.trim(), fecha: a.fecha, dias: a.dias,
-        responsableIds: personasValidas(d, a.responsableIds ?? []),
+        proyectoId: macro.proyectoId, macroId: macro.id, nombre: a.nombre.trim(), fecha: a.fecha, dias: a.dias, responsableIds,
+        ...(esfuerzos.length ? { esfuerzoPorResponsable: Object.fromEntries(esfuerzos) } : {}),
         ...origenValido(d, a.origen),
       });
     },
@@ -754,6 +757,20 @@ const definiciones = [
       return mut.pasarEntregableA({ proyectoId: a.proyectoId, entregableId: a.entregableId, estado: a.estado, fecha: ctx.ahora, extra: sinConformidad });
     },
     resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" → ${a.estado}`,
+  },
+  {
+    nombre: 'entregable.marcar_al_cliente',
+    grupo: 'entregables',
+    titulo: 'Marcar qué entregas van al cliente',
+    descripcion: 'Marca, de una vez por proyecto, qué entregables van al cliente: los de `entregableIds` quedan "al cliente" y los demás que siguen abiertos, internos. Lo ya entregado no cambia. Una lista vacía dice que ninguno va al cliente.',
+    esquema: objeto({ proyectoId: ID, entregableIds: { type: 'array', items: ID, maxItems: 200 } }, ['proyectoId', 'entregableIds']),
+    construir: (a, d) => {
+      a.entregableIds.forEach((id) => entregable(d, a.proyectoId, id));
+      return mut.marcarEntregasAlCliente({ proyectoId: a.proyectoId, ids: a.entregableIds });
+    },
+    resumen: (a, d) => (a.entregableIds.length
+      ? `Van al cliente: ${a.entregableIds.map((id) => `"${nombreDe(entregable(d, a.proyectoId, id))}"`).join(', ')}`
+      : 'Ninguna entrega va al cliente'),
   },
   {
     nombre: 'entregable.registrar_conformidad',

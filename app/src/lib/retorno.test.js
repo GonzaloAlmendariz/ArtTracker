@@ -5,7 +5,7 @@ import { apilar, destacarDeRuta, etiquetaDeRuta, leerPila, lugarDeRuta, pilaAlLl
 const proyectos = [{ id: 'p-1', codigo: 'SAT-2026', nombre: 'Encuesta' }];
 
 test('la etiqueta nombra la sección y el proyecto', () => {
-  assert.equal(etiquetaDeRuta('/panorama/resumen-operativo?modo=mio', proyectos), 'Cómo van');
+  assert.equal(etiquetaDeRuta('/panorama/vista-general?modo=mio', proyectos), 'Todos los proyectos');
   assert.equal(etiquetaDeRuta('/proyectos/p-1/cronograma', proyectos), 'Gantt de SAT-2026');
   assert.equal(etiquetaDeRuta('/proyectos/p-9/cronograma', proyectos), 'Gantt');
   assert.equal(etiquetaDeRuta('/cualquier-cosa', proyectos), 'la vista anterior');
@@ -19,7 +19,7 @@ test('un filtro no cambia el lugar; otra sección o proyecto sí', () => {
 
 test('saltos seguidos se apilan y se vuelve paso a paso, con tope', () => {
   let pila = [];
-  pila = apilar(pila, { origen: '/panorama/resumen-operativo', etiqueta: 'Cómo van', destino: '/proyectos/p-1/cronograma' });
+  pila = apilar(pila, { origen: '/panorama/vista-general', etiqueta: 'Todos los proyectos', destino: '/proyectos/p-1/cronograma' });
   pila = apilar(pila, { origen: '/proyectos/p-1/cronograma', etiqueta: 'Cronograma de SAT-2026', destino: '/proyectos/p-1/insumos-entregables' });
   assert.equal(pila.length, 2);
   assert.equal(pila.at(-1).origen, '/proyectos/p-1/cronograma');
@@ -28,7 +28,7 @@ test('saltos seguidos se apilan y se vuelve paso a paso, con tope', () => {
 });
 
 test('cambiar de sección por cuenta propia vacía la pila; un filtro en el destino no', () => {
-  const pila = apilar([], { origen: '/panorama/resumen-operativo', etiqueta: 'Cómo van', destino: '/proyectos/p-1/cronograma' });
+  const pila = apilar([], { origen: '/panorama/vista-general', etiqueta: 'Todos los proyectos', destino: '/proyectos/p-1/cronograma' });
   assert.equal(pilaAlLlegar(pila, '/proyectos/p-1/cronograma').length, 1);
   assert.equal(pilaAlLlegar(pila, '/proyectos/p-1/cronograma?importar=1').length, 1);
   assert.deepEqual(pilaAlLlegar(pila, '/equipo/integrantes'), []);

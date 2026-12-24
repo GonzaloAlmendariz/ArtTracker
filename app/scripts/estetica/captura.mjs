@@ -123,17 +123,16 @@ const ESCENARIOS = {
     await pagina.waitForTimeout(400);
     return { raiz: 'main', zona: pagina.locator('main') };
   },
-  // U9: Panorama › Resumen operativo, y con reunión de estatus todo abierto.
+  // Todos los proyectos, y con reunión de estatus y un proyecto abierto.
   async resumen(pagina) {
-    await pagina.evaluate(() => { location.hash = '#/panorama/resumen-operativo'; });
+    await pagina.evaluate(() => { location.hash = '#/panorama/vista-general'; });
     await pagina.waitForTimeout(1600);
     return { raiz: 'main', zona: pagina.locator('main') };
   },
   async resumenReunion(pagina) {
-    await pagina.goto(`${BASE}/?demo=reunion#/panorama/resumen-operativo`);
-    await pagina.locator('.resumen-periodo').waitFor({ timeout: 8000 });
-    await pagina.getByRole('button', { name: 'Abrir todos', exact: true }).click({ timeout: 5000 });
-    await pagina.locator('.resumen-conversado').first().waitFor({ timeout: 5000 });
+    await pagina.goto(`${BASE}/?demo=reunion#/panorama/vista-general`);
+    await pagina.locator('.cartera-abrir').first().click({ timeout: 8000 });
+    await pagina.locator('.resumen-detalle').first().waitFor({ timeout: 5000 });
     await pagina.waitForTimeout(500);
     return { raiz: 'main', zona: pagina.locator('main') };
   },
