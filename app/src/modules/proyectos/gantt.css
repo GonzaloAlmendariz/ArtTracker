@@ -2020,6 +2020,15 @@
   .app-shell .gantt-fase-resumen strong { hyphens: auto; hyphenate-limit-chars: 10 5 4; }
   .app-shell .gantt-fase-resumen strong { -webkit-line-clamp: 3; max-height: 3.75em; }
 }
+/* iPad vertical y ventanas angostas: la misma columna mide 176 px, y un nombre
+   largo bajaba en sílabas hasta doce renglones. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .app-shell .gantt-fase-resumen strong {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+    overflow: hidden; white-space: normal; overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 10 5 4;
+    font-size: var(--text-caption); line-height: 1.25; max-height: 3.75em;
+  }
+}
 
 
 /* Teléfono acostado: la página se desliza entera (barra-inferior.css) y el

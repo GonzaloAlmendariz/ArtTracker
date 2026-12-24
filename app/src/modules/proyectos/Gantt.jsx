@@ -2370,7 +2370,7 @@ export default function Gantt({
                             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); seleccionarFila(f, event.currentTarget); }
                           }} title={`${f.nombre}. ${fmtCorto(rangoBanda.inicio)} al ${fmtCorto(rangoBanda.fin)}${ejecutiva && f.rangoReal ? '. rango real de la fase' : ''}. ${f.avance ?? 0}%. clic para ver detalle`}>
                           <i style={{ '--avance': `${f.avance ?? 0}%` }} />
-                          {ejecutiva && <span className="gantt-fase-avance tnum" aria-hidden="true">{f.avance ?? 0}%</span>}
+                          {ejecutiva && f.avance > 0 && <span className="gantt-fase-avance tnum" aria-hidden="true">{f.avance}%</span>}
                         </div>
                       </div>}
                       {ejecutiva && (f.entregablesFase ?? []).map((entregable) => {

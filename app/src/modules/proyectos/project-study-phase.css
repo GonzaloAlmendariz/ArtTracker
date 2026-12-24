@@ -247,6 +247,8 @@
 }
 .study-phase-step-dwell[data-en-curso] { color: var(--primary); }
 .study-phase-step-slot { display: grid; justify-items: end; min-width: 0; }
+/* Con un nombre de proyecto largo, la tarjeta empujaba los días encima de "Supervisión" (24 dic). */
+.study-phase-step[data-state="current"] .study-phase-step-copy { min-width: max-content; }
 /* Recorrido angosto (1180 px): la tarjeta del proyecto baja a su propia fila,
    bajo el nombre de la etapa, en vez de partir el nombre palabra por palabra. */
 @container recorrido (max-width: 480px) {

@@ -150,7 +150,7 @@
 
 /* ── Una columna: lo pendiente, corto, y después las notas ────────────────── */
 @container page-frame (max-width: 819.9px) {
-  .nt { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  .nt { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; }
   .nt-pendiente { order: 0; position: static; max-height: none; }
 }
 @container page-frame (max-width: 560px) {
