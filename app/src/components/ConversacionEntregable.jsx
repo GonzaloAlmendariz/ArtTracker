@@ -2,9 +2,8 @@
 // versiones. Cada mensaje dice quién, cuándo y sobre qué versión. Se escribe
 // abajo y se envía con el botón o con Ctrl/⌘ + Enter. Borrar deja «Mensaje
 // borrado» en su lugar. Solo lectura: se ve la conversación sin el cuadro.
-import { useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { borrarMensaje, MAX_TEXTO_MENSAJE, mensajesDe } from '../lib/conversacion-entregable.js';
 import { cuandoConHora } from '../lib/revision.js';
 import { useMensajeDeEntregable } from '../lib/use-mensaje-entregable.js';
@@ -19,8 +18,17 @@ export default function ConversacionEntregable({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const { autorId, delEquipo, puedeEscribir, enviar: mandar } = useMensajeDeEntregable({ proyectoId, entregable, mutate, perfilId, soloLectura });
+  const errorId = useId();
+  const cajaRef = useRef(null);
+  // Al crecer el cuadro, «Enviar» sigue a la vista mientras se escribe al final.
+  useLayoutEffect(() => {
+    const campo = cajaRef.current?.querySelector('textarea');
+    if (!texto || !campo || campo.ownerDocument.activeElement !== campo || campo.selectionEnd !== texto.length) return;
+    cajaRef.current.lastElementChild.scrollIntoView({ block: 'nearest' });
+  }, [texto]);
   const largo = texto.trim().length;
   const demasiadoLargo = largo > MAX_TEXTO_MENSAJE;
+  const ayuda = `Una duda o respuesta sobre este ${delEquipo ? 'producto' : 'entregable'}`;
   const mensajes = mensajesDe(entregable);
   // La respuesta que llega entra con un leve desplazamiento (movimiento.css).
   const recientes = useRecienAgregados(mensajes.map((m) => m.id), { desplazar: false });
@@ -59,22 +67,27 @@ export default function ConversacionEntregable({
         </ol>
       ) : (!puedeEscribir && <p className="conversacion-vacia">Sin mensajes.</p>)}
       {puedeEscribir && (
-        <div className="conversacion-escribir">
-          <TextArea
-            label="Mensaje"
-            isLabelHidden
-            placeholder={`Una duda o respuesta sobre este ${delEquipo ? 'producto' : 'entregable'}`}
-            value={texto}
-            rows={2}
-            onChange={setTexto}
-            status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_MENSAJE} caracteres. Este tiene ${largo}.` } : undefined}
-            onKeyDown={(evento) => {
-              if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); enviar(); }
-            }}
-          />
+        <div ref={cajaRef} className="conversacion-escribir">
+          {/* La copia invisible del texto da el alto: el cuadro crece y se lee
+              todo lo escrito, también en un Safari anterior a 26. */}
+          <span className="conversacion-campo" data-texto={texto || ayuda}>
+            <textarea
+              aria-label="Mensaje"
+              aria-invalid={demasiadoLargo || undefined}
+              aria-describedby={demasiadoLargo ? errorId : undefined}
+              placeholder={ayuda}
+              value={texto}
+              rows={1}
+              onChange={(evento) => setTexto(evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); enviar(); }
+              }}
+            />
+          </span>
           <Button label="Enviar" variant="primary" size="sm" onClick={enviar} isLoading={enviando} isDisabled={!texto.trim() || demasiadoLargo || enviando} />
         </div>
       )}
+      {demasiadoLargo && <p id={errorId} className="conversacion-error" role="alert">Máximo {MAX_TEXTO_MENSAJE} caracteres. Este tiene {largo}.</p>}
       {error && <p className="conversacion-error" role="alert">{error}</p>}
     </section>
   );

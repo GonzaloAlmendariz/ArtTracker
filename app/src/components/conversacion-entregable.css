@@ -44,10 +44,12 @@
 }
 .conversacion-vacia { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.45; }
 /* El cuadro para escribir es una sola caja con «Enviar» dentro, abajo a la
-   derecha, como en el chat del equipo; el foco se marca en la caja entera. */
+   derecha; el foco se marca en la caja entera. Crece con lo escrito, sin tope,
+   y el botón va en su propia fila para que el texto use todo el ancho (dueño,
+   24 dic: al responder algo largo se tapaba lo anterior). */
 .conversacion-escribir {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) 0;
+  display: grid; gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--border-strong); border-radius: var(--radius-card);
   background: var(--surface);
   transition: border-color var(--mov-rapido) var(--ease-std), box-shadow var(--mov-rapido) var(--ease-std);
@@ -56,8 +58,21 @@
   border-color: color-mix(in srgb, var(--brand-primary) 62%, var(--border-strong));
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
-.conversacion-escribir .astryx-textarea { border-color: transparent; background: transparent; box-shadow: none; }
-.conversacion-escribir .astryx-textarea:focus-within { border-color: transparent; box-shadow: none; outline: 0; }
-.conversacion-escribir textarea { resize: none; }
-.conversacion-escribir textarea:focus-visible { outline: 0 !important; }
+.conversacion-escribir > .astryx-button { justify-self: end; scroll-margin-bottom: var(--space-4); }
+.conversacion-campo { display: grid; min-width: 0; }
+.conversacion-campo::after { content: attr(data-texto) ' '; visibility: hidden; white-space: pre-wrap; }
+.conversacion-campo::after,
+.conversacion-campo > textarea {
+  grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0;
+  min-height: calc(2lh + var(--space-1) * 2); margin: 0; padding: var(--space-1) var(--space-2);
+  border: 0; background: none; color: var(--text); font: inherit; line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.conversacion-campo > textarea { overflow: hidden; resize: none; outline: 0; }
+.conversacion-campo > textarea::placeholder { color: var(--text-soft); opacity: 1; }
+@layer arttracker { .conversacion-campo > textarea:focus-visible { outline: 0 !important; } }
+/* 16 px en el campo y en su copia: con menos, iOS acerca la página. */
+@media (pointer: coarse) {
+  .conversacion-campo::after, .conversacion-campo > textarea { font-size: 16px; }
+}
 .conversacion-error { margin: 0; padding: var(--space-1) var(--space-2); border-radius: var(--radius-small); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-note); }
