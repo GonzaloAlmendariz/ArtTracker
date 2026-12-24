@@ -1161,4 +1161,19 @@
   .app-shell .cal-tira-cab .btn-ghost { padding-inline: var(--space-2); }
   .app-shell .gantt-toolbar.gantt-barra .gantt-escala button { padding-inline: 2px; }
   .app-shell .gantt-toolbar.gantt-barra .gantt-hoy { min-width: 0; padding-inline: var(--space-1); }
+  .ajustes-fila-cuerpo > .ajustes-fila-texto { flex-basis: 8.5rem; }
+  .ajustes-fila { gap: var(--space-2); padding-inline: var(--space-3); }
+  .lista-abrir-cabeza { grid-template-columns: var(--icon-standard) minmax(0, 1fr); gap: 0 var(--space-2); }
+  .lista-abrir-cabeza > .lista-abrir-estado { grid-column: 2; }
+  .espacio-estado { padding: var(--space-3); gap: var(--space-2); }
+  .espacio-estado.espacio-estado { grid-template-columns: minmax(0, 1fr) auto; }
+  .espacio-estado > .espacio-estado-icono.espacio-estado-icono { display: none; }
+  .ajustes-fila:has(> .ajustes-fila-cuerpo .seg-switch, > .seg-switch) { flex-wrap: wrap; }
+  .ajustes-fila .seg-switch.seg-switch { flex: 1 0 100%; }
+  .app-shell .fun-persona { gap: var(--space-1); padding-inline: 2px var(--space-1); font-size: var(--text-caption); letter-spacing: -.01em; }
+  .app-shell .fun-persona > :is(.avatar, .fun-herramienta) { width: var(--space-6); height: var(--space-6); font-size: 10px; }
+  .app-shell .fun-equipo:not([data-muchas]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .app-shell .nt-nota:not([data-sigue]) > header { flex-wrap: wrap; row-gap: 0; }
+  .app-shell .nt-nota:not([data-sigue]) > header > h3 { flex: 1 0 calc(100% - var(--icon-large) - var(--space-2)); }
+  .app-shell .nt-nota:not([data-sigue]) > header > h3 + * { margin-left: auto; }
 }

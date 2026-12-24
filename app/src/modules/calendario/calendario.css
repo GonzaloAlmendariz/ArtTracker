@@ -1318,8 +1318,8 @@
 /* Nota opcional del evento, la macro o la micro. */
 .cal-nota { display: grid; gap: var(--space-1); justify-items: start; }
 .cal-nota > p { margin: 0; font-size: inherit; line-height: inherit; }
-.cal-nota-editor { display: grid; gap: var(--space-2); }
-.cal-nota-editor textarea { width: 100%; min-height: calc(var(--row-standard) * 2); resize: vertical; font: inherit; }
+.cal-nota-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.cal-nota-editor textarea { box-sizing: border-box; width: 100%; min-width: 0; min-height: calc(var(--row-standard) * 2); resize: vertical; font: inherit; }
 .cal-nota-agregar {
   display: inline-flex; align-items: center; gap: var(--space-1);
   padding: 0; border: 0; background: none;
