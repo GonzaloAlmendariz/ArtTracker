@@ -890,7 +890,8 @@ button.chat-pieza { min-height: 0; min-width: 0; line-height: inherit; cursor: p
 .chat-pieza[data-abre] { cursor: pointer; }
 .chat-pieza[data-abre]:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .chat-pieza[data-clase="proyecto"] { background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
-.chat-pieza[data-clase="entregable"] { background: var(--surface-subtle, var(--surface-2)); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
+.chat-pieza[data-clase="entregable"],
+.chat-pieza[data-clase="actividad"] { background: var(--surface-subtle, var(--surface-2)); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
 button.chat-pieza:hover,
 .chat-pieza[data-abre]:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); }
 .chat-pieza[data-clase="fecha"] { color: var(--info-fg, var(--text)); background: color-mix(in srgb, var(--info-fg, var(--primary)) 10%, transparent); }
@@ -1001,7 +1002,8 @@ button.chat-pieza:hover,
   color: var(--text-soft);
 }
 .chat-sug-marca[data-clase="fecha"] { background: var(--info-bg, var(--surface-subtle)); color: var(--info-fg, var(--text-soft)); }
-.chat-sug-marca[data-clase="entregable"] { box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
+.chat-sug-marca[data-clase="entregable"],
+.chat-sug-marca[data-clase="actividad"] { box-shadow: inset 0 0 0 1px var(--border-strong, var(--border)); }
 .chat-sug-marca--signo { font-weight: 700; }
 .chat-sug-proyecto { display: inline-grid; }
 .chat-menu-piezas button:has(.chat-sug-entrar) { grid-template-columns: 1.75rem minmax(0, 1fr) auto; }
@@ -1656,7 +1658,7 @@ button.chat-pieza:hover,
 }
 .chat-recordar-cabeza { display: flex; align-items: center; justify-content: space-between; min-height: 1.75rem; }
 .chat-recordar-cabeza .chat-recordatorio-etiqueta { margin: 0; font-size: 12px; }
-.chat-recordar-fila { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.chat-recordar-fila { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); align-items: baseline; gap: var(--space-2); }
 .chat-recordar-rotulo { color: var(--text-soft); font-size: 12px; font-weight: 600; }
 .chat-recordar-dias { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .chat-recordar-dia,
@@ -1752,13 +1754,15 @@ button.chat-pieza:hover,
   font-size: 14px;
   outline: none;
 }
-.chat-recordar-opciones { max-height: 13rem; overflow-y: auto; }
+/* Cada opción mide lo que su texto: con dos renglones se encimaba con la de abajo. */
+.chat-recordar-opciones { max-height: 13rem; overflow-y: auto; grid-auto-rows: max-content; }
 .chat-recordar-buscador .chat-sug-vacio { margin: 0; padding: var(--space-2) var(--space-3); }
 .chat-escribir[data-recordando] .chat-caja { border-color: var(--primary); }
 @media (max-width: 767px) {
   .chat-recordar { max-height: 48dvh; padding-inline: var(--space-2); }
   .chat-recordar-fila { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .chat-recordar-dias { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .chat-recordar-vencen .chat-recordar-dias { flex-wrap: wrap; }
   .chat-recordar-dia, .chat-recordar-sugerida { min-height: 2.25rem; }
   .chat-recordar-persona { grid-template-columns: auto minmax(0, 1fr) auto; }
   .chat-recordar-persona > strong { grid-column: 2; }
