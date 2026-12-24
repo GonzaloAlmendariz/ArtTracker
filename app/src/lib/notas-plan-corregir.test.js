@@ -8,7 +8,7 @@ import { deIso } from './notas-plan/dias.js';
 import { leerDocumento } from './notas-plan/documento.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 import { crearTaller, leerNota } from './notas-plan/nota.js';
-import { cambiosAlCorregir, datosAntesDeNota, lecturasAlCorregir } from './notas-plan/corregir.js';
+import { cambiosAlCorregir, datosAntesDeNota, lecturasAlCorregir, planAlEliminar } from './notas-plan/corregir.js';
 
 const HOY = '2026-12-23';
 const DEMO = demoDataset({ conReunion: true, hoy: HOY });
@@ -109,4 +109,25 @@ test('un pendiente que cambia de día se mueve, no se repite', () => {
   const si = aplica(con, c);
   assert.equal(si.micros.length, con.micros.length);
   assert.equal(si.micros.find((m) => m.id === creado.id)?.fecha, '2027-01-06');
+});
+
+test('al eliminar una nota, sus cambios en el plan pueden volver atrás', () => {
+  const con = guarda(DEMO, 'El trabajo de campo termina el 27 de enero. Bruno envía el avance del informe para el 4 de enero. Esperamos la lista de colegios de la oficina para el 5 de enero');
+  const nota = con.bitacora.at(-1);
+  const plan = planAlEliminar(con, nota);
+  assert.ok(plan.sePuede);
+  assert.deepEqual(plan.quedan, []);
+  assert.ok(plan.cambios.length >= 3, JSON.stringify(plan.cambios));
+  const vuelta = plan.deshacer(con);
+  const fechas = (d) => [...d.macros.map((m) => [m.id, m.inicio, m.fin]), ...d.micros.map((m) => [m.id, m.fecha, m.dias])];
+  assert.deepEqual(fechas(vuelta), fechas(DEMO));
+  assert.deepEqual(vuelta.proyectos.map((p) => p.insumos?.length ?? 0), DEMO.proyectos.map((p) => p.insumos?.length ?? 0));
+});
+
+test('al eliminar una nota, lo que otra cambió después se conserva', () => {
+  const una = guarda(DEMO, 'El trabajo de campo termina el 27 de enero');
+  const dos = guarda(una, 'El trabajo de campo termina el 3 de febrero');
+  const plan = planAlEliminar(dos, dos.bitacora.at(-2));
+  assert.ok(plan.quedan.some((c) => c.nombre === 'Trabajo de campo'));
+  assert.equal(campo(plan.deshacer(dos)).fin, '2027-02-03');
 });

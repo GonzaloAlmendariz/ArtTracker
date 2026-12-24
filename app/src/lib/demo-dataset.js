@@ -382,8 +382,18 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   const punto = (codigo, n, texto) => ({
     id: `b-demo-punto-${n}`, tipo: 'observacion', proyectoId: proyecto(codigo), fecha: addDays(hoy, -1), autorId, texto: `**Tema para reunión:** ${texto}`,
   });
+  // Una actividad que terminó después de moverse tres veces: deja una lección.
+  const conCambios = (m) => {
+    if (m.estado !== 'hecha' || !m.nombre.startsWith('Sesión 1')) return m;
+    const paso = (dias, de, a, motivo) => ({ cuando: `${addDays(hoy, dias)}T15:00:00.000Z`, autorId, cambios: [{ campo: 'fecha', de: addDays(m.fecha, de), a: addDays(m.fecha, a) }], motivo });
+    return { ...m, historial: [
+      paso(-20, -14, -9, 'la sala no estaba disponible'), paso(-14, -9, -5, 'el equipo estuvo en campo'), paso(-9, -5, 0, 'faltaba instalar el programa'),
+      { cuando: `${addDays(hoy, -1)}T15:00:00.000Z`, autorId, cambios: [{ campo: 'estado', de: 'pendiente', a: 'hecha' }] },
+    ] };
+  };
   return {
     ...conReportes,
+    micros: conReportes.micros.map(conCambios),
     eventos: [...(datos.eventos ?? []), siguiente],
     bitacora: [
       ...datos.bitacora,

@@ -4,12 +4,12 @@
 import { useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import BitacoraFormattedContent from '../../../components/BitacoraFormattedContent.jsx';
-import ConfirmActionDialog from '../../../components/ConfirmActionDialog.jsx';
 import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import MenuMas from '../../../components/MenuMas.jsx';
 import { aplicarConDeshacer } from '../../../components/avisoDeshacer.jsx';
 import { Avatar, IconButton } from '../../../components/ui.jsx';
 import { alternarCompromiso } from '../../../lib/bitacora-format.js';
+import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { addDays, fmtLargo } from '../../../lib/domain.js';
 import { IconBitacora, IconCronograma, IconEditar, IconEliminar, IconProyectos, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecReporte, IconSecReuniones } from '../../../lib/icons.js';
 import * as mut from '../../../lib/mutators.js';
@@ -20,6 +20,7 @@ import { conColor } from '../ProyectosEnBarra.jsx';
 import { FormularioEntrada } from '../FormularioEntrada.jsx';
 import { TextoPlegable } from '../escribir/NotasDelProyecto.jsx';
 import { ListaDeCambios, rotulosDeNota } from '../escribir/rotulos.jsx';
+import EliminarNota from './EliminarNota.jsx';
 import CambiaDecision, { sePuedeLigar } from './CambiaDecision.jsx';
 
 // "Hoy", "Ayer" o su día; con el año, si es de otro.
@@ -30,7 +31,7 @@ function Fecha({ iso, hoy }) {
 }
 
 export function Dia({ iso, hoy, children }) {
-  return <section className="nt-dia"><Fecha iso={iso} hoy={hoy} /><div className="nt-hojas">{children}</div></section>;
+  return <section className="nt-dia" data-pieza={`dia:${iso}`}><Fecha iso={iso} hoy={hoy} /><div className="nt-hojas">{children}</div></section>;
 }
 
 const CABEZA = { reunion: IconSecReuniones, reporte: IconSecReporte };
@@ -39,7 +40,8 @@ const tituloDeHoja = (hoja) => (hoja.que === 'reporte' ? 'Reporte del día' : ho
 // que el texto puede no decir.
 const TIPO_QUE_SE_DICE = { dificultad: { Icono: IconRiesgo, dice: 'Dificultad' }, decision: { Icono: IconSecDecisiones, dice: 'Decisión' } };
 
-function Nota({ nota, proyecto, autor, sola, senalada, conDestino, acciones, recientes }) {
+// `sigue`: va bajo otra del mismo proyecto y su nombre ya está dicho.
+function Nota({ nota, proyecto, autor, sola, sigue, senalada, unida, conDestino, acciones, recientes }) {
   const editable = mut.entradaBitacoraEditable(nota) && proyecto && proyectoOperativo(proyecto);
   const rotulos = rotulosDeNota(nota.plan ?? []);
   const tipo = sola && !rotulos.length && !/decisi[oó]n:/i.test(nota.texto) ? TIPO_QUE_SE_DICE[nota.tipo] : null;
@@ -48,13 +50,16 @@ function Nota({ nota, proyecto, autor, sola, senalada, conDestino, acciones, rec
       className="nt-nota"
       style={conColor(proyecto)}
       data-nota={nota.id}
+      data-pieza={`nota:${nota.id}`}
+      data-sigue={sigue || undefined}
+      data-unida={unida || undefined}
       data-destacable={conDestino ? `entrada:${nota.id}` : undefined}
       aria-current={senalada ? 'true' : undefined}
       {...marcaRecien(recientes, nota.id)}
     >
       <header>
-        {proyecto && <IconoProyecto proyecto={proyecto} size="compacto" />}
-        <h3>{proyecto?.nombre ?? 'Proyecto no disponible'}</h3>
+        {!sigue && proyecto && <IconoProyecto proyecto={proyecto} size="compacto" />}
+        <h3 className={sigue ? 'sr-only' : undefined}>{proyecto?.nombre ?? 'Proyecto no disponible'}</h3>
         {tipo && <span className="nt-tipo" data-tipo={nota.tipo}><tipo.Icono aria-hidden="true" />{tipo.dice}</span>}
         {autor && <Avatar resp={autor} title={autor.nombre} />}
         {editable && <IconButton label={`Editar la nota de ${proyecto.nombre}`} tooltip="Editar" Icon={IconEditar} onClick={() => acciones.editar(nota)} />}
@@ -75,16 +80,16 @@ function Nota({ nota, proyecto, autor, sola, senalada, conDestino, acciones, rec
   );
 }
 
-export function Hoja({ hoja, proyectos, personas, senaladaId, conDestino, acciones, recientes }) {
+export function Hoja({ hoja, proyectos, personas, senaladaId, unidaId, conDestino, acciones, recientes }) {
   const Icono = CABEZA[hoja.que];
   const deUno = hoja.notas.every((n) => n.autorId === hoja.autorId);
   const autor = deUno ? personas.get(hoja.autorId) : null;
   return (
     <article className="nt-hoja" data-que={hoja.que}>
       {Icono && <header className="nt-hoja-titulo"><Icono aria-hidden="true" /><strong>{tituloDeHoja(hoja)}</strong>{autor && <Avatar resp={autor} title={autor.nombre} />}</header>}
-      {hoja.notas.map((n) => (
-        <Nota key={n.id} nota={n} proyecto={proyectos.get(n.proyectoId)} autor={Icono && deUno ? null : personas.get(n.autorId)} sola={!Icono}
-          senalada={n.id === senaladaId} conDestino={conDestino} acciones={acciones} recientes={recientes} />
+      {hoja.notas.map((n, i) => (
+        <Nota key={n.id} nota={n} proyecto={proyectos.get(n.proyectoId)} autor={Icono && deUno ? null : personas.get(n.autorId)} sola={!Icono} sigue={n.proyectoId === hoja.notas[i - 1]?.proyectoId}
+          unida={n.id === unidaId} senalada={n.id === senaladaId} conDestino={conDestino} acciones={acciones} recientes={recientes} />
       ))}
     </article>
   );
@@ -94,13 +99,13 @@ export function Hoja({ hoja, proyectos, personas, senaladaId, conDestino, accion
 // mayúscula. El texto guardado no cambia.
 const comoFrase = (texto) => String(texto ?? '').replace(/^\p{Ll}/u, (letra) => letra.toLocaleUpperCase('es'));
 
-export function Decision({ item, data, mutate, proyecto, personas, nota, alVerNota }) {
+export function Decision({ item, pieza, data, mutate, proyecto, personas, nota, alVerNota }) {
   const [editando, setEditando] = useState(false);
   const quienes = item.responsableIds.map((id) => personas.get(id)).filter(Boolean);
   const caras = quienes.length ? quienes : [personas.get(item.autorId)].filter(Boolean);
   const reunion = item.origen === 'acta' || item.reunion ? item.reunion?.titulo ?? 'Reunión semanal' : null;
   return (
-    <article className="nt-nota nt-decision" style={conColor(proyecto)}>
+    <article className="nt-nota nt-decision" data-pieza={pieza} style={conColor(proyecto)}>
       <header>
         {proyecto && <IconoProyecto proyecto={proyecto} size="compacto" />}
         <h3>{proyecto?.nombre ?? 'Todos los proyectos'}</h3>
@@ -139,21 +144,23 @@ export function useAccionesDeNota({ data, mutate, abrirProyecto, alAbrirNota }) 
   const dialogo = !abierto ? null
     : que === 'datos' ? <FormularioEntrada data={data} mutate={mutate} entrada={nota} onCerrar={cerrar} />
       : (
-          <ConfirmActionDialog
-            title="Eliminar nota"
-            subtitle={data.proyectos.find((p) => p.id === nota.proyectoId)?.nombre}
-            tone="destructive"
-            confirmLabel="Eliminar nota"
-            details={[{ label: 'Fecha', value: conDia(deIso(nota.fecha)) }]}
-            note="Lo que la nota cambió en el plan se queda como está."
-            onClose={cerrar}
-            onConfirm={() => {
-              aplicarConDeshacer({ toast, mutate, cambio: mut.delEntrada(nota.id), colecciones: ['bitacora'], mensaje: 'Nota eliminada', uniqueID: 'nota-eliminada' });
+          <EliminarNota
+            data={data}
+            nota={nota}
+            proyecto={data.proyectos.find((p) => p.id === nota.proyectoId)}
+            alCerrar={cerrar}
+            alEliminar={(deshacerPlan) => {
+              aplicarConDeshacer({
+                toast,
+                mutate,
+                cambio: (d) => mut.delEntrada(nota.id)(deshacerPlan ? deshacerPlan(d) : d),
+                colecciones: deshacerPlan ? COLECCIONES_OPERACION : ['bitacora'],
+                mensaje: deshacerPlan ? 'Nota eliminada, con sus cambios en el plan' : 'Nota eliminada',
+                uniqueID: 'nota-eliminada',
+              });
               cerrar();
             }}
-          >
-            ¿Eliminar esta nota?
-          </ConfirmActionDialog>
+          />
         );
   return { acciones, dialogo };
 }

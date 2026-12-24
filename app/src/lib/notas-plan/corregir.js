@@ -2,6 +2,7 @@
 // (falla B2, 23 dic). La nota se vuelve a leer con el día en que se escribió y
 // con el plan como estaba antes de ella; lo que da distinto se compara con lo
 // que la nota cambió entonces. Nada de esto guarda: devuelve los pedidos.
+import { delSub } from '../mutators.js';
 import { aplicarLote } from '../operaciones/index.js';
 import { aIso, corta, deIso } from './dias.js';
 import { nor } from './palabras.js';
@@ -86,14 +87,14 @@ const actual = (data, c, pid) => (c.kind === 'insumo'
 const fechasDe = (kind, x) => (kind === 'macro' ? { inicio: x.inicio, fin: x.fin } : { fecha: x.fecha, dias: x.dias });
 
 // Lo que deja el plan como si la frase no se hubiera escrito.
-function pedidosDeVuelta(c, { data, antes, pid }) {
+function pedidosDeVuelta(c, { data, antes, pid, motivo = 'Se corrigió la nota' }) {
   const ahora = actual(data, c, pid);
   if (!ahora) return [];
   const previo = actual(antes, c, pid);
   if (c.que === 'pendiente') return c.kind === 'micro' ? [{ op: 'actividad.eliminar', args: { tipo: 'micro', id: c.id } }] : [];
   if (claseDe(c.que) === 'fecha' && previo) {
     return c.kind === 'insumo' ? [{ op: 'insumo.reprogramar', args: { proyectoId: pid, insumoId: c.id, esperadoPara: previo.esperadoPara } }]
-      : [{ op: 'actividad.mover', args: { tipo: c.kind, id: c.id, ...fechasDe(c.kind, previo), motivo: 'Se corrigió la nota' } }];
+      : [{ op: 'actividad.mover', args: { tipo: c.kind, id: c.id, ...fechasDe(c.kind, previo), motivo } }];
   }
   if (c.que === 'responsable' && previo?.responsableIds?.length) return [{ op: 'actividad.asignar', args: { tipo: c.kind, id: c.id, responsableIds: previo.responsableIds } }];
   if (c.que === 'hecha' && ahora.estado === 'hecha') return [{ op: 'actividad.reabrir', args: { tipo: c.kind, id: c.id } }];
@@ -225,6 +226,49 @@ export function cambiosAlCorregir({ data, antes, nota, texto, leida, movidas = n
     return { pedidos, fuera: faltan.map((x) => ({ nombre: x.f.nombre, motivo: x.motivo })) };
   };
   return { filas, pedidosCon };
+}
+
+// Al eliminar una nota: { cambios, conCada, quedan, deshacer }. `cambios`: lo que
+// ella hizo en el plan; `conCada`: lo que se corrió con eso; `quedan`: lo que ya
+// no vuelve atrás porque cambió después. `deshacer(datos)` lo devuelve como estaba.
+export function planAlEliminar(data, nota) {
+  const pid = nota.proyectoId;
+  const { datos: antes, movidas } = datosAntesDeNota(data, nota);
+  const suyos = lista(nota.plan).filter((c) => !SOLO_DICHO.has(c.que));
+  const cambioDespues = (c) => movidas.has(`${c.kind}:${c.id}`)
+    || (c.que === 'pendiente' && c.kind === 'micro' && (actual(data, c, pid)?.estado === 'hecha' || lista(actual(data, c, pid)?.historial).some((h) => h.origen?.entradaId !== nota.id)));
+  const vuelven = [];
+  const quedan = [];
+  for (const c of suyos) {
+    // Algo que se espera de otros y la nota creó: se quita si todavía no llega.
+    if (c.que === 'espera' && c.kind === 'insumo' && actual(data, c, pid)?.estado === 'pendiente') { vuelven.push({ quita: c.id }); continue; }
+    const pedidos = c.id && !cambioDespues(c) ? pedidosDeVuelta(c, { data, antes, pid, motivo: 'Se eliminó la nota' }) : [];
+    if (pedidos.length) vuelven.push(...pedidos); else quedan.push(c);
+  }
+  return {
+    cambios: suyos.filter((c) => !c.arrastre),
+    conCada: suyos.filter((c) => c.arrastre).length,
+    quedan,
+    sePuede: vuelven.length > 0,
+    // Una macro se acorta cuando sus pasos ya volvieron: se intenta hasta que no
+    // entre más.
+    deshacer: (d) => {
+      let datos = d;
+      let faltan = vuelven;
+      for (let avanza = true; avanza && faltan.length;) {
+        avanza = false;
+        faltan = faltan.filter((p) => {
+          if (p.quita) { datos = delSub(pid, 'insumos', p.quita)(datos); return false; }
+          const r = aplicarLote(datos, [p], CTX);
+          if (!r.ok) return r.codigo !== 'sin_efecto';
+          datos = r.datos;
+          avanza = true;
+          return false;
+        });
+      }
+      return datos;
+    },
+  };
 }
 
 // Qué la movió después: { cuando, motivo }.

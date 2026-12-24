@@ -1,7 +1,7 @@
 // Lo que las notas dejaron pendiente, al lado de ellas: por hacer, en espera y
 // por resolver. El círculo lo da por cerrado (con Deshacer) y "…" lleva a la
 // nota o al plan; lo que se puede cambiar se pide con "Editar".
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -85,7 +85,7 @@ function EditarAsunto({ item, data, alGuardar, alCancelar }) {
   );
 }
 
-function Linea({ item, data, mutate, hoy, conProyecto, sale, senalada, conDestino, alCerrar, alEditar, alVerNota }) {
+function Linea({ item, data, mutate, hoy, conProyecto, sale, senalada, conDestino, alCerrar, alEditar, alVerNota, alSenalar }) {
   const irA = useIrA();
   const [abierto, setAbierto] = useState(null);
   const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
@@ -101,14 +101,18 @@ function Linea({ item, data, mutate, hoy, conProyecto, sale, senalada, conDestin
     <li
       className="nt-linea"
       style={{ '--p-color': 'var(--text-soft)' }}
-      data-sale={sale || undefined}
+      data-linea={item.id}
+      data-sale={sale ? '' : undefined}
       data-entrada={item.clase === 'nota' ? item.ref : undefined}
       data-destacable={conDestino && item.clase === 'nota' ? `entrada:${item.ref}` : undefined}
       aria-current={senalada ? 'true' : undefined}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse' && nota && !sale) alSenalar?.({ id: item.id, entradaId: nota.id }); }}
+      onPointerLeave={() => alSenalar?.(null)}
     >
       <div className="nt-linea-caja">
-        <button type="button" className={`np-marca ${sale || resuelto ? 'es-hecha' : ''}`} disabled={sale} title={accion} aria-label={`${accion}: ${item.textos.join(', ')}`} onClick={() => alCerrar(item)}><IconActual aria-hidden="true" /></button>
-        <div className="nt-linea-que">
+        <button type="button" className={`np-marca ${sale === 'hecha' || resuelto ? 'es-hecha' : ''}`} disabled={Boolean(sale)} title={accion} aria-label={`${accion}: ${item.textos.join(', ')}`} onClick={() => alCerrar(item)}><IconActual aria-hidden="true" /></button>
+        {/* El texto lleva a la nota; con teclado, "Ver la nota" está en "…". */}
+        <div className="nt-linea-que" data-lleva={nota ? '' : undefined} onClick={nota ? () => alVerNota(nota) : undefined}>
           {item.textos.map((texto, i) => <p key={i}>{texto}</p>)}
           <small>
             {conProyecto && proyecto && <span title={proyecto.nombre}><IconoProyecto proyecto={proyecto} size="micro" />{proyecto.codigo || proyecto.nombre}</span>}
@@ -168,15 +172,32 @@ function Casillas({ grupos, elegido, alElegir }) {
 // Lo que tarda en irse una línea ya marcada: se ve el visto y se cierra.
 const SE_VA_EN = 700;
 
-export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alElegirPersona, conProyecto, unaColumna = false, entradaId = null, conDestino = false, alVerNota }) {
+export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alElegirPersona, conProyecto, unaColumna = false, entradaId = null, conDestino = false, alVerNota, alSenalar = null, porRegistrar = null }) {
   const toast = useToast();
   const efecto = useEfectoAlCumplir();
   const [saliendo, setSaliendo] = useState(() => new Map());
   const [verResueltos, setVerResueltos] = useState(() => pendiente.resueltos.some((x) => x.entradaId === entradaId && conDestino));
+  // Lo que dejó de estar pendiente desde otro lado (su casilla en la nota) sale
+  // con el mismo movimiento que al marcarlo aquí.
+  const [antes, setAntes] = useState({ pendiente, personaId });
+  if (antes.pendiente !== pendiente || antes.personaId !== personaId) {
+    setAntes({ pendiente, personaId });
+    if (antes.personaId === personaId) {
+      const quedan = new Set(['hacer', 'espera', 'resolver'].flatMap((g) => pendiente[g].map((x) => x.id)));
+      const idas = ['hacer', 'espera', 'resolver'].flatMap((grupo) => antes.pendiente[grupo].map((item, lugar) => ({ item: { ...item, grupo }, lugar })))
+        .filter(({ item }) => !quedan.has(item.id) && !saliendo.has(item.id));
+      if (idas.length) setSaliendo(new Map([...saliendo, ...idas.map((x) => [x.item.id, { ...x, sale: !x.item.entradaId || data.bitacora.some((n) => n.id === x.item.entradaId) ? 'hecha' : 'quitada' }])]));
+    }
+  }
+  useEffect(() => {
+    if (!saliendo.size) return undefined;
+    const reloj = setTimeout(() => setSaliendo(new Map()), SE_VA_EN);
+    return () => clearTimeout(reloj);
+  }, [saliendo]);
   const grupos = useMemo(() => Object.fromEntries(['hacer', 'espera', 'resolver', 'resueltos'].map((grupo) => {
     const items = pendiente[grupo].map((x) => ({ ...x, grupo }));
     // Se queda en su sitio mientras se va.
-    for (const { item, lugar } of saliendo.values()) if (item.grupo === grupo && !items.some((x) => x.id === item.id)) items.splice(lugar, 0, { ...item, sale: true });
+    for (const { item, lugar, sale } of saliendo.values()) if (item.grupo === grupo && !items.some((x) => x.id === item.id)) items.splice(lugar, 0, { ...item, sale });
     return [grupo, items];
   })), [pendiente, saliendo]);
 
@@ -187,8 +208,6 @@ export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alE
     }
     const cierre = cierreDe(item, data);
     if (!cierre || cierre.error) { toast({ body: cierre?.error ?? 'La nota ya no está', uniqueID: 'pendiente-no' }); return; }
-    setSaliendo((antes) => new Map(antes).set(item.id, { item, lugar: grupos[item.grupo].findIndex((x) => x.id === item.id) }));
-    setTimeout(() => setSaliendo((antes) => { const siguen = new Map(antes); siguen.delete(item.id); return siguen; }), SE_VA_EN);
     // Si el verbo propone un paso siguiente, el aviso lo ofrece.
     if (item.compromiso && efecto.ofrecer(item.compromiso)) mutate(cierre.cambio);
     else aplicarConDeshacer({ toast, mutate, cambio: cierre.cambio, colecciones: cierre.colecciones, mensaje: cierre.dice, uniqueID: 'pendiente-hecho' });
@@ -206,8 +225,8 @@ export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alE
   const elegido = [pedido, abiertoPor && 'resolver', conAlgo.find(([grupo]) => grupos[grupo].some((x) => x.tarde))?.[0], conAlgo[0]?.[0]].find((g) => g && grupos[g].length);
   const aLaVista = unaColumna ? 3 : 6;
   const dibujar = (item) => (
-    <Linea key={item.id} item={item} data={data} mutate={mutate} hoy={hoy} conProyecto={conProyecto} sale={Boolean(item.sale)} senalada={conDestino && item.entradaId === entradaId && item.clase === 'nota'}
-      conDestino={conDestino} alCerrar={cerrar} alEditar={editar} alVerNota={alVerNota} />
+    <Linea key={item.id} item={item} data={data} mutate={mutate} hoy={hoy} conProyecto={conProyecto} sale={item.sale ?? null} senalada={conDestino && item.entradaId === entradaId && item.clase === 'nota'}
+      conDestino={conDestino} alCerrar={cerrar} alEditar={editar} alVerNota={alVerNota} alSenalar={alSenalar} />
   );
   return (
     <aside className="nt-pendiente" aria-label="Pendiente">
@@ -230,6 +249,7 @@ export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alE
       {grupos.resueltos.length > 0 && (
         <button type="button" className="lin-accion nt-ver-resueltos" aria-expanded={verResueltos} onClick={() => setVerResueltos(!verResueltos)}><IconBandera aria-hidden="true" />{verResueltos ? 'Ocultar resueltos' : 'Ver resueltos'}</button>
       )}
+      {porRegistrar}
       {efecto.dialogo}
     </aside>
   );

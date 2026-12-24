@@ -245,6 +245,9 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El Reporte del día muestra los últimos cinco días de trabajo y quién reportó en cada uno. Tocar a una persona deja solo lo suyo. Lo guardado se corrige y se copia ahí mismo | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
 | En su reporte, el equipo elige la nueva fecha aparte del motivo, y puede repetir el motivo del reporte anterior. "En avance" no se ofrece en un evento: ocurre o no ocurre | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
 | Lo que sigue en espera tres días o más dice cuántos lleva | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
+| En Notas, las de un mismo proyecto y día van bajo un solo nombre. Señalar un pendiente lo une con una línea a su nota y tocarlo lleva a ella | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
+| Una actividad que termina después de cambiar de fecha dos veces o más propone su lección durante un mes, con la situación ya escrita. Lo aprendido lo escribe la persona. Descartada, no vuelve | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
+| Al eliminar una nota se ven los cambios que hizo en el plan y se elige conservarlos o deshacerlos. Lo que cambió después de la nota se conserva | 23 dic 2026 | «para todas las de impacto medio para abajo ve con tu recomendación» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
