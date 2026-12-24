@@ -233,7 +233,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
                   <div className="salud-factores">
                     {seleccion.factores.length ? seleccion.factores.map((factor) => (
                       <span key={factor.id} title={factor.detalle}><b>{factor.label}</b><small className="tnum">−{factor.penalizacion}</small></span>
-                    )) : <span className="is-clean"><b>Sin descuentos</b><small>0</small></span>}
+                    )) : <span className="is-clean"><b>Sin descuentos</b></span>}
                   </div>
                 </div>
                 <div className="salud-accion">
