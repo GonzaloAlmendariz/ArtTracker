@@ -2262,6 +2262,7 @@
 .gantt-inspector-fecha > .gantt-inspector-alert { flex: none; }
 /* El proyecto, ya sin la línea de arriba (la pone la cabecera). */
 .gantt-inspector.inspector .gantt-inspector-proyecto.proyecto-identidad { padding-top: var(--space-3); }
+.gantt-inspector-proyecto .proyecto-identidad-texto strong { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 
 /* Teléfono: el detalle crecía al alto de todo el cronograma (en Recorrido,
    casi 3000 px) y la X quedaba arriba, fuera de la pantalla. Aquí el detalle

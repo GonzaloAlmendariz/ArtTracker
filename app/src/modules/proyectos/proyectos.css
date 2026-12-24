@@ -516,7 +516,7 @@
 .ficha-dato-sugerencia { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .ficha-dato-acciones { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 @container proyecto (max-width: 640px) {
-  .ficha-datos > div { grid-template-columns: minmax(6.5rem, 8rem) minmax(0, 1fr) auto; gap: var(--space-2); }
+  .ficha-datos > div { grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: var(--space-2); }
   .ficha-dato-editor { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .ficha-dato-editor > label { line-height: 1.4; }
 }
@@ -2396,6 +2396,9 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   .app-shell .acts-fila:not(:has(> .acts-edicion, > .esfuerzo-nivel:not([data-supuesto]))) { flex-wrap: nowrap; }
   .app-shell .acts-fila:not(:has(> .acts-edicion, > .esfuerzo-nivel:not([data-supuesto]))) > .acts-fila-info { flex: 1 1 0; min-width: 0; }
   .app-shell .acts-fila > .acts-mini { background: none; color: var(--text-soft); }
+  /* Plegada: la cuenta va debajo del nombre; al lado lo dejaba en 80 px. */
+  .app-shell .acts-fila:has(> .acts-colapso-count):not(:has(> .acts-edicion)) { flex-wrap: wrap; }
+  .app-shell .acts-fila > .acts-colapso-count { order: 9; flex: 1 0 100%; padding: 0 0 0 4.5rem; border: 0; }
   .app-shell .acts-results--linea,
   .app-shell .acts-results--linea.is-micro { grid-template-columns: var(--icon-compact) minmax(0, 1fr); }
 }
