@@ -298,7 +298,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                 <header>
                   <Avatar resp={persona} />
                   <strong>{persona.nombre}</strong>
-                  <b className="tnum">{actividades.length}</b>
+                  {actividades.length > 0 && <b className="tnum">{actividades.length}</b>}
                 </header>
                 {actividades.length > 0 ? (
                   <ul>
