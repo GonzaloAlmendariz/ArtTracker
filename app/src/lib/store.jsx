@@ -558,27 +558,39 @@ export function StoreProvider({ children }) {
   // Lo marcado sin conexión: cuántos cambios esperan y los que no se pudieron
   // guardar al volver (lib/cola-del-equipo.js).
   const [porGuardar, setPorGuardar] = useState({ cuantos: 0, rechazados: [] });
-  const enviandoCola = useRef(false);
+  const enviandoCola = useRef(null); // el envío en marcha, para esperarlo
   const aplicarAqui = async (actual, pedidos, personaId) => {
     const { aplicarLote } = await import('./operaciones/index.js');
     const nombre = (actual?.responsables ?? []).find((r) => r.id === personaId)?.nombre ?? null;
     return aplicarLote(actual, pedidos, { canal: 'sesion', autorId: personaId, autor: nombre });
   };
-  const enviarCola = useCallback(async () => {
+  const enviarCola = useCallback(() => {
+    // Lo que se marca mientras se envía espera a que termine: así llega en orden.
+    if (enviandoCola.current) return enviandoCola.current;
     const personaId = autorDeSesion();
     const cola = leerCola();
-    if (enviandoCola.current || !personaId || !cola.some((x) => x.personaId === personaId) || !backendRef.current?.equipo) return;
-    enviandoCola.current = true;
-    try {
+    if (!personaId || !cola.some((x) => x.personaId === personaId) || !backendRef.current?.equipo) return Promise.resolve();
+    const enviar = async () => {
       const { rechazados, datos, quedan } = await vaciarCola(cola, personaId, (pedidos) => backendRef.current.equipo.operar(pedidos));
       // Lo que se marcó mientras se enviaba sigue en la cola.
       const enviados = new Set(cola.filter((x) => !quedan.includes(x)).map((x) => JSON.stringify(x)));
       const ahora = leerCola().filter((x) => !enviados.has(JSON.stringify(x)));
       guardarCola(ahora);
-      if (datos && !ahora.length) setData(migrarDatos(datos));
-      else if (rechazados.length) backendRef.current.refrescar?.().catch(() => {});
       setPorGuardar((previo) => ({ cuantos: ahora.length, rechazados: rechazados.length ? rechazados : previo.rechazados }));
-    } finally { enviandoCola.current = false; }
+      // Lo rechazado no puede seguir marcado en la pantalla: se vuelve a la vista
+      // del servidor, con lo que todavía espera puesto encima.
+      const vista = datos ?? (rechazados.length ? await backendRef.current.load().catch(() => null) : null);
+      if (!vista) return;
+      let alDia = migrarDatos(vista);
+      for (const { op, args } of ahora.filter((x) => x.personaId === personaId)) {
+        const r = await aplicarAqui(alDia, [{ op, args }], personaId).catch(() => null);
+        if (r?.ok) alDia = r.datos;
+      }
+      latestData.current = alDia;
+      setData(alDia);
+    };
+    enviandoCola.current = enviar().finally(() => { enviandoCola.current = null; });
+    return enviandoCola.current;
   }, []);
   useEffect(() => {
     if (!conServidor) return undefined;
@@ -613,8 +625,9 @@ export function StoreProvider({ children }) {
     // Con algo en la cola, lo nuevo espera detrás: así llega en orden.
     const quien = autorDeSesion() ?? personaId;
     const espera = puedenEsperar(pedidos) && Boolean(quien);
-    if (espera && leerCola().some((x) => x.personaId === quien)) await enviarCola();
-    const r = await backendRef.current?.equipo?.operar(pedidos);
+    const enCola = () => leerCola().some((x) => x.personaId === quien);
+    if (espera && (enCola() || enviandoCola.current)) await enviarCola();
+    const r = espera && enCola() ? { ok: false, codigo: 'red' } : await backendRef.current?.equipo?.operar(pedidos);
     if (espera && r?.codigo === 'red') {
       const local = await aplicarAqui(latestData.current, pedidos, quien).catch(() => null);
       if (!local?.ok) return r;
@@ -632,6 +645,11 @@ export function StoreProvider({ children }) {
   const olvidarRechazados = useCallback(() => setPorGuardar((previo) => ({ ...previo, rechazados: [] })), []);
 
   const vistaDelEquipo = esVistaDelEquipo(data);
+  // Lo que aplica una marca sin conexión se trae mientras hay conexión: después
+  // ya no se puede descargar.
+  useEffect(() => {
+    if (conServidor && vistaDelEquipo) import('./operaciones/index.js').catch(() => {});
+  }, [conServidor, vistaDelEquipo]);
 
   // El reporte del día y la pregunta semanal de una persona (tanda 12). En la
   // vista del equipo los arma el servidor (la vista no lleva reportes ni

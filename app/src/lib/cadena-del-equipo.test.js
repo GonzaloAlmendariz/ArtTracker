@@ -103,3 +103,14 @@ test('Fechas por días: solo lo propio, y los días sin cambios juntos', () => {
   ]);
   assert.deepEqual(dias.filter((x) => x.desde), [{ desde: '2026-12-24', hasta: '2026-12-28' }, { desde: '2026-12-31', hasta: '2027-01-07' }]);
 });
+
+test('cerrar el último paso no avisa a la macro que sigue si queda otro sin terminar', () => {
+  const macro = (id, extra = {}) => ({ id, proyectoId: 'p1', nombre: id, inicio: '2026-12-01', fin: '2026-12-22', estado: 'en_curso', ...extra });
+  const micro = (id, fecha, estado = 'pendiente') => ({ id, proyectoId: 'p1', macroId: 'campo', nombre: id, fecha, dias: 1, estado });
+  const datos = (final, estadoMacro = 'en_curso') => ({
+    macros: [macro('campo', { estado: estadoMacro }), macro('informe', { inicio: '2026-12-28', fin: '2027-01-08', estado: 'pendiente', predecesoraClave: 'macro:campo', responsableIds: ['carla'] })],
+    micros: [micro('primero', '2026-12-18'), micro('ultimo', '2026-12-22', final)],
+  });
+  assert.deepEqual(listasParaEmpezar(datos('pendiente'), datos('hecha')), []);
+  assert.deepEqual(listasParaEmpezar(datos('hecha'), datos('hecha', 'hecha')).map((x) => x.nombre), ['informe']);
+});

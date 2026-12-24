@@ -22,13 +22,14 @@ const eslabon = ({ kind, a }) => ({
 
 // Lo que empieza cuando esta termina, por fecha. Si es la última de su macro,
 // también lo que sigue a la macro. Con esa cadena cargada; no adivina.
-function sucesoras(data, clave) {
+// `porMacro: false`: solo lo que depende de esta misma actividad.
+function sucesoras(data, clave, { porMacro = true } = {}) {
   const aqui = buscar(data, clave);
   if (!aqui) return [];
   const de = (k) => ['micro', 'macro'].flatMap((kind) => lista(data[`${kind}s`])
     .filter((a) => a.predecesoraClave === k && !a.noAplica).map((a) => ({ kind, a })));
   let salida = de(clave);
-  if (!salida.length && aqui.kind === 'micro' && aqui.a.macroId) {
+  if (porMacro && !salida.length && aqui.kind === 'micro' && aqui.a.macroId) {
     const fin = rango('micro', aqui.a).fin ?? '';
     const ultima = !lista(data.micros).some((mi) => mi.macroId === aqui.a.macroId && mi.id !== aqui.a.id && !mi.noAplica && mi.estado !== 'hecha' && (rangoMicro(mi).fin ?? '') > fin);
     if (ultima) salida = de(`macro:${aqui.a.macroId}`);
@@ -79,7 +80,9 @@ export function listasParaEmpezar(antes, despues) {
       const previa = previas.get(a?.id);
       if (!previa || previa.estado === 'hecha' || a.estado !== 'hecha') continue;
       const fin = rango(kind, a).fin ?? '';
-      for (const s of sucesoras(despues, `${kind}:${a.id}`)) {
+      // Lo que sigue a la macro se avisa cuando se cierra la macro, no su último
+      // paso: antes puede quedar otro sin terminar.
+      for (const s of sucesoras(despues, `${kind}:${a.id}`, { porMacro: false })) {
         const x = buscar(despues, s.clave).a;
         if (vistas.has(s.clave) || s.hecha || x.estado === 'en_curso' || (s.inicio && s.inicio < fin)) continue;
         vistas.add(s.clave);
