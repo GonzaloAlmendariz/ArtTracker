@@ -107,13 +107,27 @@ test('unir dos actividades, detectar el conflicto y moverla a continuación', ()
   assert.equal(vinculoEnConflicto(d, campo, tablas), true);
   d = moverAContinuacion({ origen: campo, destino: tablas })(d);
   const movida = d.macros.at(-1);
-  assert.deepEqual([movida.inicio, movida.fin], ['2026-10-12', '2026-10-17']);
+  assert.deepEqual([movida.inicio, movida.fin], ['2026-10-12', '2026-10-14'], 'tres días hábiles, como antes');
   assert.equal(vinculoEnConflicto(d, campo, tablas), false);
   // El círculo se rechaza con su motivo.
   assert.match(motivoVinculoInvalido(d, tablas, campo), /ya va después/);
   assert.equal(vincularEnCronograma({ origen: tablas, destino: campo })(d), d);
   d = quitarVinculo(tablas)(d);
   assert.equal(d.macros.at(-1).predecesoraClave, null);
+});
+
+test('una macro movida a continuación lleva sus micros abiertas', () => {
+  let d = crearEnCronograma({ tipo: 'macro', proyectoId: 'p1', etapaId: 'e1', nombre: 'Tablas', fechas: { inicio: '2026-10-06', fin: '2026-10-09' } })(base());
+  const tablas = d.macros.at(-1).id;
+  d = { ...d, micros: [
+    { id: 'a', proyectoId: 'p1', macroId: tablas, nombre: 'Correr', fecha: '2026-10-06', dias: 1, estado: 'hecha' },
+    { id: 'b', proyectoId: 'p1', macroId: tablas, nombre: 'Revisar', fecha: '2026-10-07', dias: 1, estado: 'pendiente' },
+    { id: 'c', proyectoId: 'p1', macroId: tablas, nombre: 'Enviar', fecha: '2026-10-09', dias: 1, estado: 'pendiente' },
+  ] };
+  d = moverAContinuacion({ origen: { kind: 'macro', id: 'm1' }, destino: { kind: 'macro', id: tablas } })(d);
+  const macro = d.macros.at(-1);
+  assert.deepEqual([macro.inicio, macro.fin], ['2026-10-12', '2026-10-14']);
+  assert.deepEqual(d.micros.map((mi) => mi.fecha), ['2026-10-06', '2026-10-13', '2026-10-14']);
 });
 
 test('la plantilla de encuesta encadena macros y pone en paralelo la supervisión', () => {
@@ -167,7 +181,7 @@ test('las fases pueden ir en paralelo: nueva junto a otra o moviendo una entera'
   const conMicro = crearEnCronograma({ tipo: 'micro', proyectoId: 'p1', macroId: 'm1', nombre: 'Cierre', fechas: { fecha: '2026-10-09', dias: 1, inicio: '2026-10-09', fin: '2026-10-09' } })(d);
   const movida = moverFase('p1', 'e1', 1)(conMicro);
   assert.deepEqual([movida.proyectos[0].etapas[0].inicio, movida.proyectos[0].etapas[0].fin], ['2026-10-06', '2026-10-17']);
-  assert.deepEqual([movida.macros[0].inicio, movida.macros[0].fin], ['2026-10-06', '2026-10-10']);
+  assert.deepEqual([movida.macros[0].inicio, movida.macros[0].fin], ['2026-10-06', '2026-10-12']); // cubre su micro
   // El viernes 9 + 1 cae sábado: la micro pasa al lunes.
   assert.equal(movida.micros[0].fecha, '2026-10-12');
 });
@@ -178,4 +192,15 @@ test('dejar la entrega en su día: la micro termina con la macro y empieza antes
   // En una macro corta dura lo que cabe.
   assert.deepEqual(fechasSinAlargar({ inicio: '2027-01-18', fin: '2027-01-19' }, 4), { fecha: '2027-01-18', dias: 2, inicio: '2027-01-18', fin: '2027-01-19' });
   assert.equal(fechasSinAlargar({ inicio: '2027-01-14', fin: '2027-01-17' }, 1).fin, '2027-01-15');
+});
+
+test('al mover una fase, la micro que pasa al lunes sigue dentro de su macro', () => {
+  const d = {
+    proyectos: [{ id: 'p', nombre: 'P', estado: 'ejecucion', entregables: [], etapas: [{ id: 'e', nombre: 'Uno', inicio: '2026-11-09', fin: '2026-11-13' }] }],
+    macros: [{ id: 'm', proyectoId: 'p', etapaId: 'e', nombre: 'Campo', inicio: '2026-11-09', fin: '2026-11-13', estado: 'pendiente' }],
+    micros: [{ id: 'mi', proyectoId: 'p', macroId: 'm', nombre: 'Cierre', fecha: '2026-11-13', dias: 1, estado: 'pendiente' }], responsables: [],
+  };
+  const x = moverFase('p', 'e', 1)(d);
+  assert.deepEqual([x.micros[0].fecha, x.macros[0].fin, x.proyectos[0].etapas[0].fin], ['2026-11-16', '2026-11-16', '2026-11-16']);
+  assert.equal(moverFase('p', 'e', 7)(d).macros[0].fin, '2026-11-20');
 });

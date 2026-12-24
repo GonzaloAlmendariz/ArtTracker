@@ -3,6 +3,8 @@
 // entregable. Las reglas viven en lib/pasos.js y lib/aprobacion-final.js;
 // aquí solo se leen y se piden los cambios por las mismas operaciones.
 import { useState } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
+import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { useStore } from '../lib/store.jsx';
 import * as mut from '../lib/mutators.js';
 import { fmtLargo, hoyISO } from '../lib/domain.js';
@@ -96,6 +98,7 @@ export function InstruccionesActividad({ actividad, kind, readOnly = false }) {
 // Pasos de una macro o micro: se marcan aquí mismo; agregar, quitar y
 // guardar como pasos tipo se piden con un botón (separar lectura y edición).
 export function PasosActividad({ actividad, kind, readOnly = false }) {
+  const toast = useToast();
   const { data, mutate, soloLectura } = useStore();
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState('');
@@ -168,7 +171,10 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
         <div className="pasos-actividad-editor">
           <EditorPasos pasos={pasos} nuevo={texto} onNuevo={setTexto} onAgregar={agregar}
             onEditar={(pasoId, nuevoTexto) => mutate(mut.editarPaso({ ...base, pasoId, texto: nuevoTexto }))}
-            onQuitar={(pasoId) => mutate(mut.quitarPaso({ ...base, pasoId }))}
+            onQuitar={(pasoId) => aplicarConDeshacer({
+              toast, mutate, cambio: mut.quitarPaso({ ...base, pasoId }), colecciones: ['macros', 'micros'], uniqueID: 'paso-quitado',
+              mensaje: `Se quitó el paso "${pasos.find((paso) => paso.id === pasoId)?.texto ?? ''}"`,
+            })}
             onOrdenar={(orden) => mutate(mut.ordenarPasos({ ...base, orden }))} />
           {tipos.length > 0 && (
             <div className="pasos-actividad-fila">

@@ -2,6 +2,7 @@ import { RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO, responsableIdsOperat
 import { proyectosConCliente } from './frentes.js';
 import { funcionesNecesarias } from './funciones-plan.js';
 import { proyectosOperativos } from './project-lifecycle.js';
+import { responsablesActivos } from './team-management.js';
 
 const PREFERENCIA_ROL = {
   coordina: ['analista', 'consultor', 'practicante'],
@@ -48,7 +49,7 @@ function sugerirResponsable(data, proyecto, funcion, carga, provisionales) {
   const equipo = new Set(responsableIdsOperativosProyecto(proyecto));
   const preferencia = PREFERENCIA_ROL[funcion] ?? [];
   return (data.responsables ?? [])
-    .filter((persona) => equipo.has(persona.id))
+    .filter((persona) => equipo.has(persona.id) && persona.estado !== 'retirado')
     .map((persona) => {
       const ocupacion = carga.get(persona.id) ?? { total: 0, porFuncion: new Map() };
       const rol = preferencia.indexOf(persona.rol);
@@ -135,7 +136,7 @@ export function sugerirResponsableCompuerta(data, proyectoId, compuertaId) {
   const proyecto = (data.proyectos ?? []).find((item) => item.id === proyectoId);
   if (!proyecto) throw new TypeError('El proyecto de gobernanza no existe.');
   const prioridades = FUNCIONES_POR_COMPUERTA[compuertaId] ?? ['coordina', 'ejecuta', 'informa'];
-  const personas = new Map((data.responsables ?? []).map((persona) => [persona.id, persona]));
+  const personas = new Map(responsablesActivos(data).map((persona) => [persona.id, persona]));
   for (const responsabilidad of prioridades) {
     const asignacion = (proyecto.asignaciones ?? []).find((item) =>
       item.responsabilidad === responsabilidad && personas.has(item.responsableId));

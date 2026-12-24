@@ -5,10 +5,11 @@ import { capacidadDisponibleDias } from './capacity-planning.js';
 import { compromisosDeEntrada } from './compromisos.js';
 import { desdeCuandoCuenta, asignacionesDe, entregableCerrado, hoyISO, lunesDe, matrizCarga, responsablesDeActividad, responsablesDeEntregable, responsablesMedibles } from './domain.js';
 import { cambiarFunciones, candidatosDeFuncion, claveFuncion } from './funciones-equipo.js';
-import { updEntrada, updEvento, updMacro, updMicro, updOportunidad, updSub } from './mutators.js';
+import { setControlProyecto, updEntrada, updEvento, updMacro, updMicro, updOportunidad, updRiesgo, updSub } from './mutators.js';
+import { CONTROLES_CUMPLIDOS } from './fechas-clave.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { cambioDePersona } from './quien-la-toma.js';
-import { referenciasOperativasResponsable } from './team-management.js';
+import { eventoPorVenir, referenciasOperativasResponsable } from './team-management.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const COLECCIONES = { macros: updMacro, micros: updMicro };
@@ -71,18 +72,24 @@ export const pasarProyecto = ({ proyectoId, de, a, fecha }) => (d) => {
       ...(e.encargadoEntregaId === de ? { encargadoEntregaId: a } : {}),
     }, nota)(siguiente);
   }
+  for (const r of lista(proyecto.riesgos)) {
+    if (r.responsableId === de && r.estado !== 'cerrado') siguiente = updRiesgo(proyectoId, r.id, { responsableId: a })(siguiente);
+  }
+  for (const c of lista(proyecto.controles)) {
+    if (c.responsableId === de && !CONTROLES_CUMPLIDOS.has(c.estado)) siguiente = setControlProyecto(proyectoId, c.id, { responsableId: a }, nota.motivo)(siguiente);
+  }
   return siguiente;
 };
 
-const TERMINADOS = { eventos: ['cancelado', 'completado'], oportunidades: ['ganada', 'no_continuar', 'no_ganada'] };
+const OPORTUNIDADES_TERMINADAS = ['ganada', 'no_continuar', 'no_ganada'];
 export const pasarOtros = ({ de, a }) => (d) => {
   if (!d.responsables.some((p) => p.id === a && p.estado !== 'retirado') || a === de) return d;
   let siguiente = d;
   for (const e of lista(d.eventos)) {
-    if (!TERMINADOS.eventos.includes(e.estado) && lista(e.responsableIds).includes(de)) siguiente = updEvento(e.id, { responsableIds: cambiarId(e.responsableIds, de, a) })(siguiente);
+    if (eventoPorVenir(e) && lista(e.responsableIds).includes(de)) siguiente = updEvento(e.id, { responsableIds: cambiarId(e.responsableIds, de, a) })(siguiente);
   }
   for (const o of lista(d.oportunidades)) {
-    if (o.responsableId === de && !TERMINADOS.oportunidades.includes(o.estado)) siguiente = updOportunidad(o.id, { responsableId: a })(siguiente);
+    if (o.responsableId === de && !OPORTUNIDADES_TERMINADAS.includes(o.estado)) siguiente = updOportunidad(o.id, { responsableId: a })(siguiente);
   }
   for (const n of lista(d.bitacora)) {
     if (n.seguimientoResponsableId === de && !['resuelto', 'registrado'].includes(n.seguimientoEstado)) siguiente = updEntrada(n.id, { seguimientoResponsableId: a })(siguiente);

@@ -244,6 +244,8 @@ test('/tarea: coordinación deja el compromiso; el equipo, una propuesta para co
   assert.equal(propuesta.origen, 'chat');
   assert.equal(propuesta.operaciones[0].op, 'nota.registrar');
   assert.equal(d2.bitacora.length, d1.bitacora.length, 'lo del equipo no entra solo al plan');
+  const { novedades } = await (await pedir(env, '/api/novedades')).json();
+  assert.deepEqual(novedades.map((n) => [n.tipo, n.objetivo?.id]), [['propuesta', propuestaId]], 'coordinación se entera en Novedades');
 
   const citada = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea Mandar la base', respondeA: cuerpo.mensaje.id, urgente: true } });
   const conCita = (await citada.json()).mensaje;
@@ -706,4 +708,15 @@ test('avisos: un directo dice quién escribe y no qué; un proyecto sí muestra 
   assert.equal(directo.titulo, 'Ana');
   assert.equal(directo.cuerpo, 'Mensaje nuevo\nY otra conversación');
   assert.equal(directo.ruta, '/equipo/chat?canal=d%3Ar1%2Br2');
+});
+
+test('un mensaje escrito sin conexión no da por leído lo que llegó mientras tanto', () => {
+  let t = 1_000_000; let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `x${++n}` });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'llegó mientras no había conexión' });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'escrito antes, sale ahora' });
+  const sinLeer = () => chat.resumen({ lector: 'p:a', canales: ['general'], personaId: 'a' }).canales.general.noLeidos;
+  assert.equal(sinLeer(), 1);
+  chat.leido({ lector: 'p:a', canal: 'general', personaId: 'a' });
+  assert.equal(sinLeer(), 0);
 });

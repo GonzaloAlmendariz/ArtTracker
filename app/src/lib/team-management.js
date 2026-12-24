@@ -1,7 +1,7 @@
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { compromisosDeEntrada } from './compromisos.js';
-import { entregableCerrado, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { entregableCerrado, fechasDeEvento, hoyISO, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 
 export const FILTRO_EQUIPO_TODOS = 'todos-los-equipos';
 export const FILTRO_EQUIPO_SIN_GRUPO = 'sin-grupo';
@@ -33,6 +33,10 @@ function eventoUsaResponsable(evento, responsableId) {
     || contieneResponsable(origen.resoluciones, responsableId)
     || contieneResponsable(origen.logisticaHistorial, responsableId);
 }
+
+// Una reunión que ya pasó no es trabajo por pasar a otra persona.
+export const eventoPorVenir = (evento, hoy = hoyISO()) => !['cancelado', 'completado'].includes(evento?.estado)
+  && (!evento?.fecha || evento.fecha >= hoy || (fechasDeEvento(evento).at(-1) ?? '') >= hoy);
 
 const TERMINALES_OPORTUNIDAD = new Set(['ganada', 'no_continuar', 'no_ganada']);
 const ABIERTOS_SEGUIMIENTO = new Set(['requiere_accion', 'en_seguimiento']);
@@ -84,7 +88,7 @@ export function referenciasOperativasResponsable(data, responsableId) {
       && item.estado !== 'hecha' && proyectosAbiertos.has(item.proyectoId)).length;
   const entregas = entregasDe(data, responsableId, (proyecto, e) => proyectosAbiertos.has(proyecto.id) && !entregableCerrado(e));
   const agenda = lista(data?.eventos).filter((evento) =>
-    !['cancelado', 'completado'].includes(evento?.estado) && eventoUsaResponsable(evento, responsableId)).length;
+    eventoPorVenir(evento) && eventoUsaResponsable(evento, responsableId)).length;
   const oportunidades = lista(data?.oportunidades).filter((item) =>
     item.responsableId === responsableId && !TERMINALES_OPORTUNIDAD.has(item.estado)).length;
   const bitacora = lista(data?.bitacora).filter((item) =>
@@ -107,7 +111,7 @@ export function referenciasHistoricasResponsable(data, responsableId) {
       && (item.estado === 'hecha' || !proyectosAbiertos.has(item.proyectoId))).length;
   const entregas = entregasDe(data, responsableId, (proyecto, e) => !proyectosAbiertos.has(proyecto.id) || entregableCerrado(e));
   const agenda = lista(data?.eventos).filter((evento) =>
-    ['cancelado', 'completado'].includes(evento?.estado) && eventoUsaResponsable(evento, responsableId)).length;
+    !eventoPorVenir(evento) && eventoUsaResponsable(evento, responsableId)).length;
   const oportunidades = lista(data?.oportunidades).filter((item) =>
     item.responsableId === responsableId && TERMINALES_OPORTUNIDAD.has(item.estado)).length;
   const bitacora = lista(data?.bitacora).filter((item) =>
@@ -180,6 +184,17 @@ export function nombreCorto(responsable, responsables = []) {
   return repetido && palabras[1] ? `${primero} ${palabras[1][0].toUpperCase()}.` : primero;
 }
 
+// Varias personas en una sola etiqueta: "Ana y Hugo", "Ana y 2 más". Con una
+// sola, ella misma.
+export function personasJuntas(personas) {
+  const [primera, ...otras] = lista(personas).filter(Boolean);
+  if (!primera || !otras.length) return primera ?? null;
+  return {
+    ...primera, otras, nombre: [primera, ...otras].map((p) => p.nombre).join(', '),
+    corto: otras.length === 1 ? `${primera.corto} y ${otras[0].corto}` : `${primera.corto} y ${otras.length} más`,
+  };
+}
+
 export function responsablesPorGrupo(data, filtroGrupoId) {
   const responsables = responsablesActivos(data);
   if (!filtroGrupoId || filtroGrupoId === FILTRO_EQUIPO_TODOS) return responsables;
@@ -198,7 +213,7 @@ export function datosCargaPorGrupo(data, filtroGrupoId) {
   return {
     ...data,
     responsables,
-    macros: lista(data?.macros).filter((actividad) => ids.has(actividad.responsableId)),
-    micros: lista(data?.micros).filter((actividad) => ids.has(actividad.responsableId)),
+    macros: lista(data?.macros).filter((actividad) => responsablesDeActividad(actividad).some((id) => ids.has(id))),
+    micros: lista(data?.micros).filter((actividad) => responsablesDeActividad(actividad).some((id) => ids.has(id))),
   };
 }

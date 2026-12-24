@@ -8,7 +8,7 @@
 // - tramosDeRevision: los días en tus manos y en corrección, para dibujarlos
 //   en la fila del entregable del cronograma.
 // - recorridoDeEntregable: los hechos en orden, para su detalle de lectura.
-import { fechaDeEntrega, fmtCorto, fmtFechaHora, toISO } from './domain.js';
+import { fechaDeEntrega, fmtCorto, fmtFechaHora } from './domain.js';
 import { leerDevolucion } from './devolucion.js';
 import { cicloDe, lecturaPlazo, normalizarRondas } from './revision.js';
 import { TEXTO_FUERA_DE_HORARIO, diaDeTrabajo, fueraDeHorario } from './momento-dia.js';
@@ -16,12 +16,9 @@ import { TEXTO_FUERA_DE_HORARIO, diaDeTrabajo, fueraDeHorario } from './momento-
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
-// El día local de un instante guardado («2026-10-03T11:51:00.000Z» → «2026-10-03»).
-export const diaDe = (instante) => {
-  if (!instante) return null;
-  const d = new Date(instante);
-  return Number.isNaN(d.getTime()) ? null : toISO(d);
-};
+// El día al que pertenece un instante guardado: lo de la madrugada es de la
+// noche anterior, como el "hoy" con el que se compara.
+export const diaDe = (instante) => (instante ? diaDeTrabajo(instante) : null);
 
 // Contra qué fecha se entregó cada ronda: la primera, contra la fecha
 // pactada; las siguientes, contra la nueva fecha de la devolución anterior.
@@ -36,8 +33,7 @@ export function puntualidadDeRonda(entregable, indice) {
   const rondas = normalizarRondas(entregable?.rondas);
   const ronda = rondas[indice];
   const plazo = ronda ? plazoDeRonda(entregable, rondas, indice) : null;
-  // Registrada sin su hora, solo se sabe el día.
-  const enviado = ronda?.llegoSinHora ? diaDe(ronda.enviadoEn) : diaDeTrabajo(ronda?.enviadoEn);
+  const enviado = diaDe(ronda?.enviadoEn);
   if (!plazo || !enviado) return { plazo, dias: null };
   const dias = Math.round((new Date(`${enviado}T12:00:00`) - new Date(`${plazo}T12:00:00`)) / 86400000);
   return { plazo, dias: Math.max(0, dias) };
@@ -215,6 +211,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null, 
     comentarios: { titulo: 'En subsanación', detalle: plazo.vencido ? plazo.texto : ciclo.plazo ? `Nueva fecha: ${fmtCorto(ciclo.plazo)}` : null },
     visto_bueno: { titulo: 'Con visto bueno', detalle: 'Falta enviarlo' },
     entregado: null,
+    no_aplica: { titulo: 'Ya no aplica', detalle: null },
   }[ciclo.fase];
   return {
     hechos,

@@ -6,7 +6,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
-import { fmtCorto } from '../../lib/domain.js';
+import { fechaDeEntrega, fmtCorto } from '../../lib/domain.js';
 import { entregasPorMarcar } from '../../lib/entregas-al-cliente.js';
 import { IconEntregable, IconRiesgo } from '../../lib/icons.js';
 import { COLECCIONES_OPERACION } from '../../lib/deshacer.js';
@@ -46,7 +46,7 @@ export function PedirMarca({ proyecto, mutate }) {
                 <li key={e.id}><label className="fila-tinte">
                   <input type="checkbox" checked={elegidas.includes(e.id)} onChange={() => alternar(e.id)} />
                   <span>{e.nombre}</span>
-                  {e.fecha && <span className="tnum">{fmtCorto(e.fecha)}</span>}
+                  {fechaDeEntrega(e) && <span className="tnum">{fmtCorto(e.fecha)}</span>}
                 </label></li>
               ))}
             </ul>

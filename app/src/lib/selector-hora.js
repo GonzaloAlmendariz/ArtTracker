@@ -43,3 +43,15 @@ export function duracionEntre(inicio, fin) {
   const m = total % 60;
   return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ');
 }
+
+const enMinutos = (hora) => { const m = /^(\d{1,2}):(\d{2})$/.exec(hora ?? ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+// Cambiar el inicio corre el fin: la reunión sigue durando lo mismo. Sin un fin
+// de antes dura `minutos`, o queda sin fin si `minutos` es null.
+export function finTrasInicio({ horaInicio, horaFin }, nuevo, minutos = 60) {
+  const [antes, fin, va] = [horaInicio, horaFin, nuevo].map(enMinutos);
+  if (va == null) return '';
+  const dura = antes != null && fin != null && fin > antes ? fin - antes : minutos;
+  if (dura == null) return fin != null && fin > va ? horaFin : '';
+  const total = Math.min(23 * 60 + 59, va + dura);
+  return `${dos(Math.floor(total / 60))}:${dos(total % 60)}`;
+}

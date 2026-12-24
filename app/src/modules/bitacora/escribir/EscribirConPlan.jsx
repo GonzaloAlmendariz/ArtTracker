@@ -57,6 +57,10 @@ import LoDeEsaSemana from './LoDeEsaSemana.jsx';
 import { useLoGris, useNotaViva, vuelaALaHoja } from './useNotaViva.js';
 import './escribir.css';
 
+// La hoja abierta de cada borrador: ahí vuelve lo que se deshace, aunque se haya
+// salido de la que lo guardó.
+const hojasAbiertas = new Map();
+
 const CLAVE_REUNION = 'arttracker:borrador-nota-reunion';
 // Cada día del reporte conserva lo suyo: "mañana" depende del día en que se escribió.
 export const CLAVE_REPORTE = 'arttracker:borrador-reporte:';
@@ -113,9 +117,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const { sinEnvio } = useStoreOpcional() ?? {};
   const CLAVE_BORRADOR = reporte ? `${CLAVE_REPORTE}${reporte.fecha}` : reunion ? (reunion.titulo ? `${CLAVE_REUNION}:${reunion.id}` : CLAVE_REUNION) : edicion ? `${CLAVE_NOTA}:${edicion.nota.id}` : CLAVE_NOTA;
   const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
+  const [texto, setTexto] = useState(() => recuperado?.texto ?? edicion?.nota.texto ?? '');
   // Lo que quedó sin guardar se lee con el día en que se escribió: "mañana"
-  // sigue siendo el mismo día aunque se abra después.
-  const hoy = deIso(reporte?.fecha ?? edicion?.nota.fecha ?? (recuperado && diaDelBorrador(recuperado)) ?? reunion?.fecha ?? hoyISO());
+  // sigue siendo el mismo día aunque se abra después o pase la medianoche.
+  const escritoEl = useRef(null);
+  escritoEl.current = texto.trim() ? escritoEl.current ?? hoyISO() : null;
+  const hoy = deIso(reporte?.fecha ?? edicion?.nota.fecha ?? (recuperado && diaDelBorrador(recuperado)) ?? reunion?.fecha ?? escritoEl.current ?? hoyISO());
   const taller = useMemo(() => crearTaller(data, { hoy, yoId: data.ajustes?.miResponsableId ?? null }), [data, hoy]);
   // En la reunión, los proyectos van en el orden en que se recorren.
   const proyectos = useMemo(() => {
@@ -126,7 +133,6 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taller, reunion?.orden.join(), reunion?.solo]);
   const existe = useCallback((id) => taller.proyectos.some((p) => p.id === id), [taller]);
-  const [texto, setTexto] = useState(() => recuperado?.texto ?? edicion?.nota.texto ?? '');
   // El proyecto de lo que va antes del primer encabezado: el del borrador, el
   // pedido en la dirección o el de la última nota.
   const [baseElegida, setBase] = useState(() => edicion?.nota.proyectoId || recuperado?.proyectoId || proyectoInicial
@@ -519,7 +525,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       setError(r.error ?? 'No se pudo guardar: los datos cambiaron. Vuelve a intentarlo.');
       return;
     }
-    const antes = { texto, base, anclas };
+    const antes = { texto, base, anclas, sola: r.notas.length === 1 && r.notas[0].proyectoId === base };
     if (reunion) viajaASuProyecto(editor.view.dom, pestanas.current?.querySelector(`[data-proyecto="${CSS.escape(r.notas[0].proyectoId)}"]`), proyecto);
     else if (!quieto() && hoja.current) {
       const copia = document.createElement('div');
@@ -540,21 +546,18 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
       },
       mensaje: `${reporte ? 'Reporte guardado' : 'Nota guardada'}${sinEnvio?.() ? ' en este equipo, pendiente de envío' : ''}${r.notas.length === 1 ? '' : ` en ${r.notas.length} proyectos`}${extrasEnTexto(r.notas).map((x) => `; ${x}`).join('')}`,
       alDeshacer: () => {
-        const { vivo, texto: escrito, encabezado } = enPantalla.current;
-        // Fuera de la reunión, lo deshecho queda como borrador.
-        if (reporte && !vivo) {
+        // Con la hoja cerrada, lo deshecho queda como borrador.
+        if (reporte && !enPantalla.current.vivo) {
           const nuevo = leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] })?.texto;
           guardarBorrador(CLAVE_BORRADOR, { texto: nuevo ? `${antes.texto.trimEnd()}\n${nuevo}` : antes.texto, anclas: antes.anclas, fecha: aIso(hoy) }, { campos: ['texto'] });
           reporte.alDevolver();
           return;
         }
-        if (reunion && !vivo) { guardarBorrador(CLAVE_BORRADOR, { texto: antes.texto, proyectoId: antes.base, anclas: antes.anclas, fecha: aIso(hoy) }, { campos: ['texto'] }); return; }
-        puente.anclasPorPoner = antes.anclas;
-        setVisto(null);
-        setBase(antes.base);
-        // Lo que ya se escribe del proyecto siguiente se conserva debajo.
-        setTexto(reunion && escrito.trim() ? `${antes.texto.trimEnd()}\n${encabezado}\n${escrito}` : antes.texto);
-        setFuera([]);
+        // La hoja abierta puede ser otra, si se salió y se volvió a entrar.
+        const devolver = hojasAbiertas.get(CLAVE_BORRADOR);
+        if (devolver) { devolver(antes); return; }
+        const nuevo = leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] })?.texto;
+        guardarBorrador(CLAVE_BORRADOR, { texto: nuevo ? `${antes.texto.trimEnd()}\n${nuevo}` : antes.texto, proyectoId: antes.base, anclas: antes.anclas, fecha: aIso(hoy) }, { campos: ['texto'] });
       },
     });
     borrarBorrador(CLAVE_BORRADOR);
@@ -578,12 +581,22 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     }, ANTES_DE_SEGUIR);
   };
   const guardar = () => guardarHacia(null);
-  const enPantalla = useRef({ vivo: false, texto: '', encabezado: '' });
+  // Lo que se deshizo vuelve a la hoja. Lo que ya se escribe se conserva debajo.
+  const devolver = (antes) => {
+    puente.anclasPorPoner = antes.anclas;
+    setVisto(null);
+    setBase(antes.base);
+    setTexto(texto.trim() ? [antes.texto.trimEnd(), !reporte && !(antes.sola && antes.base === base) && `${taller.de(base)?.base.c ?? ''}:`, texto].filter(Boolean).join('\n') : antes.texto);
+    setFuera([]);
+  };
+  const enPantalla = useRef({ vivo: false });
   useLayoutEffect(() => {
-    enPantalla.current = { vivo: true, texto, encabezado: `${taller.de(base)?.base.c ?? ''}:` };
+    enPantalla.current = { vivo: true };
+    hojasAbiertas.set(CLAVE_BORRADOR, devolver);
     if (escritura) escritura.current = { pendiente: () => Boolean(editor && texto.trim()), guardarYTerminar: () => guardarHacia('terminar') };
   });
   useEffect(() => () => { enPantalla.current.vivo = false; if (escritura) escritura.current = null; }, [escritura]);
+  useLayoutEffect(() => () => { hojasAbiertas.delete(CLAVE_BORRADOR); }, [CLAVE_BORRADOR]);
   const seguirRef = useRef(seguir);
   useLayoutEffect(() => { seguirRef.current = seguir; });
 

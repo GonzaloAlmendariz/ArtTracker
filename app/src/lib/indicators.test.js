@@ -60,3 +60,30 @@ test('mide el embudo comercial incluyendo decisiones de no continuar', () => {
   assert.equal(porId(indicadores, 11).valor, 50);
   assert.equal(porId(indicadores, 12).valor, 100);
 });
+
+test('las oportunidades cuentan por su estado de hoy, no por una marca vieja', () => {
+  const indicadores = calcularIndicadores({
+    proyectos: [],
+    oportunidades: [
+      // Se marcó ganada por error y volvió a evaluación.
+      { id: 'op-1', estado: 'evaluacion', resultado: 'ganada', presentada: true, motivoNoPresentada: 'plazo' },
+      // El motivo se eligió al editar, sin arrastrar la tarjeta.
+      { id: 'op-2', estado: 'no_ganada', motivoResultado: 'presupuestal' },
+    ],
+  });
+  assert.equal(porId(indicadores, 2).valor, 0);
+  assert.equal(porId(indicadores, 6).valor, 1);
+  assert.equal(porId(indicadores, 7).valor, 100);
+  assert.equal(porId(indicadores, 10).valor, 0);
+});
+
+test('un cierre sin calificar ni cobro anotado no cuenta como dato', () => {
+  const proyecto = {
+    id: 'p1', estado: 'cerrado', activo: false, etapas: [], entregables: [],
+    desempeno: { conformidadCalificacion: '', facturaTotal: '100', facturaCobrada: '' },
+  };
+  const indicadores = calcularIndicadores({ proyectos: [proyecto] });
+  assert.equal(porId(indicadores, 13).valor, 1);
+  assert.equal(porId(indicadores, 22).display, 'Sin datos');
+  assert.equal(porId(indicadores, 23).display, 'Sin datos');
+});

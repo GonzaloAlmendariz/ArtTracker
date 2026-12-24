@@ -3,6 +3,7 @@
 // lista se puede seguir tocando. Se cierra con su botón, con Escape o
 // arrastrándola hacia abajo.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { avisosEncima } from '../lib/avisos-encima.js';
 import './hoja-detalle.css';
 
 const CIERRA_CON = 90; // px que hay que bajarla para que se cierre
@@ -18,6 +19,7 @@ export default function HojaDetalle({ children, clave, saliendo = false, alSubir
     const el = hoja.current;
     if (el?.showPopover && !el.matches(':popover-open')) el.showPopover();
   }, []);
+  useEffect(() => avisosEncima(), []);
   const sube = useRef(alSubir);
   sube.current = alSubir;
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function HojaDetalle({ children, clave, saliendo = false, alSubir
     <div ref={hoja} popover="manual" className="hoja-detalle" data-se-va={saliendo || undefined} data-arrastra={dedo.current != null || undefined}
       style={baja ? { '--baja': `${baja}px` } : undefined}
       onAnimationEnd={(e) => { if (saliendo && e.target === e.currentTarget) alSalir?.(); }}>
-      <div className="hoja-detalle-asa" aria-hidden="true" onPointerDown={alAgarrar} onPointerMove={alArrastrar} onPointerUp={alSoltar} onPointerCancel={alSoltar} />
+      <div className="hoja-detalle-asa" aria-hidden="true" onPointerDown={alAgarrar} onPointerMove={alArrastrar} onPointerUp={alSoltar} onPointerCancel={() => { dedo.current = null; setBaja(0); }} />
       {children}
     </div>
   );

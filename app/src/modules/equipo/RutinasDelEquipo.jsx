@@ -170,11 +170,11 @@ export function PreguntaSemanal({ pregunta, accion, personaId, alResponder }) {
           {faltan > 0 && <span> Antes de la reunión de estatus, {textoSalida(pregunta.cierra)}.</span>}
         </p>
       </div>
-      {conTrabajo.length > 0 && <ul className="rutina-lista">{conTrabajo.map((p) => <RespuestaProyecto key={p.id} proyecto={p} enviar={enviar} />)}</ul>}
+      {conTrabajo.length > 0 && <ul className="rutina-lista">{conTrabajo.map((p) => <RespuestaProyecto key={`${pregunta.semana}:${p.id}`} proyecto={p} enviar={enviar} />)}</ul>}
       {sinTrabajo.length > 0 && (
         <details className="rutina-sin-trabajo">
           <summary>Sin actividades esta semana <span className="tnum">{sinTrabajo.length} {sinTrabajo.length === 1 ? 'proyecto' : 'proyectos'}</span></summary>
-          <ul className="rutina-lista">{sinTrabajo.map((p) => <RespuestaProyecto key={p.id} proyecto={p} enviar={enviar} />)}</ul>
+          <ul className="rutina-lista">{sinTrabajo.map((p) => <RespuestaProyecto key={`${pregunta.semana}:${p.id}`} proyecto={p} enviar={enviar} />)}</ul>
         </details>
       )}
     </section>
@@ -277,7 +277,9 @@ function ReporteDialog({ reporte, enviar, clave, onClose }) {
   const ponerExtra = (id, cambio) => setForm((f) => ({ ...f, extras: f.extras.map((x) => (x.id === id ? { ...x, ...cambio } : x)) }));
 
   const mandar = async () => {
-    const tareas = Object.entries(form.tareas).filter(([, v]) => v?.avance).map(([clave, v]) => ({ clave, avance: v.avance, nota: (v.nota ?? '').trim(), ...(v.avance === 'reprogramada' && v.nuevaFecha ? { nuevaFecha: v.nuevaFecha } : {}) }));
+    const tareas = Object.entries(form.tareas)
+      // Una tarea que ya salió de la lista no se envía ni pide su motivo.
+      .filter(([clave, v]) => v?.avance && reporte.tareas.some((t) => t.clave === clave)).map(([clave, v]) => ({ clave, avance: v.avance, nota: (v.nota ?? '').trim(), ...(v.avance === 'reprogramada' && v.nuevaFecha ? { nuevaFecha: v.nuevaFecha } : {}) }));
     const tituloDe = (t) => reporte.tareas.find((x) => x.clave === t.clave)?.titulo ?? 'una tarea';
     const sinFecha = tareas.find((t) => t.avance === 'reprogramada' && !t.nuevaFecha);
     if (sinFecha) { setError(`Falta la nueva fecha de "${tituloDe(sinFecha)}".`); return; }

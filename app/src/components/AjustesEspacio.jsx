@@ -135,7 +135,7 @@ function ListaEditable({ etiqueta, elementos, onCambio, ordenable = false, agreg
       ) : vacia && <span className="espacio-vacio">{vacia}</span>}
       <span className="espacio-lista-agregar">
         <TextInput label={`${agregar} a ${minuscula(etiqueta)}`} isLabelHidden size="sm" placeholder={agregar}
-          value={nuevo} onChange={setNuevo}
+          value={nuevo} onChange={setNuevo} onBlur={sumar}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sumar(); } }} />
         <Button label="Agregar" variant="secondary" size="sm" isDisabled={!nuevo.trim()} onClick={sumar} />
       </span>
@@ -211,6 +211,8 @@ function ColumnasObservaciones({ columnas, onCambio }) {
 // Campo de texto que se guarda al salir.
 function CampoTexto({ label, tooltip, valor, onGuardar }) {
   const [texto, setTexto] = useState(valor);
+  // Si otra persona lo cambia, se ve lo suyo: salir del campo no lo pisa.
+  useEffect(() => { setTexto(valor); }, [valor]);
   return (
     <TextInput label={label} isLabelHidden labelTooltip={tooltip} value={texto} onChange={setTexto}
       onBlur={() => texto.trim() !== valor && onGuardar(texto)} />
@@ -219,6 +221,8 @@ function CampoTexto({ label, tooltip, valor, onGuardar }) {
 
 function CampoLargo({ label, tooltip, valor, filas, onGuardar }) {
   const [texto, setTexto] = useState(valor);
+  // Si otra persona lo cambia, se ve lo suyo: salir del campo no lo pisa.
+  useEffect(() => { setTexto(valor); }, [valor]);
   return (
     <TextArea label={label} labelTooltip={tooltip} value={texto} rows={filas} onChange={setTexto}
       onBlur={() => texto !== valor && onGuardar(texto)} />

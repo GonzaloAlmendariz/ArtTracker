@@ -19,6 +19,7 @@ import { rolDeUsuario } from './equipo.js';
 import { enviarOGuardar } from './correos-programados.js';
 import { conexionGmail, POR_QUE_NO_SALIO } from './gmail.js';
 import { cuandoSale } from '../../../app/src/lib/horario-correo.js';
+import { enlaceDirecto } from '../../../app/src/lib/entrada.js';
 import { diaEnLima } from '../../../app/src/lib/momento-dia.js';
 import { correoValido } from './calendario-google.js';
 import { personaDelDueno, quienEs } from '../../../app/src/lib/identidad.js';
@@ -53,7 +54,7 @@ function correoVigente(datos, { tipo, proyectoId, entregableId, ronda, autor, or
     entrega,
     ruta,
     de: `${esVistoBueno ? 'Visto bueno' : 'Observaciones'} de "${entrega.entregable.nombre || 'Entrega'}".`,
-    ...(esVistoBueno ? correoDeVistoBueno : correoDeDevolucion)({ ...entrega, plazo, autor, enlace: `${origen}/#${ruta}` }),
+    ...(esVistoBueno ? correoDeVistoBueno : correoDeDevolucion)({ ...entrega, plazo, autor, enlace: enlaceDirecto(origen, ruta) }),
   };
 }
 
@@ -147,7 +148,7 @@ export async function avisarEntrega(env, antes, despues, usuario, { origen, fetc
     return await enviarOGuardar(env, bucket, despues, entregas.map((entrega) => {
       const { proyecto, entregable, ronda } = entrega;
       const { asunto, texto, html } = correoDeEntregaRecibida({
-        ...entrega, autor: yo.nombre, puedeResponder: correoValido(yo.correo), enlace: `${origen}/#${rutaProducto(proyecto.id, entregable.id)}`,
+        ...entrega, autor: yo.nombre, puedeResponder: correoValido(yo.correo), enlace: enlaceDirecto(origen, rutaProducto(proyecto.id, entregable.id)),
       });
       const correo = { para, responderA: yo.correo, asunto, texto, html };
       return {

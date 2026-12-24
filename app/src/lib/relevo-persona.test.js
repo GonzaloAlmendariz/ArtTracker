@@ -41,3 +41,29 @@ test('se propone a quien tiene espacio, no a quien ya está con carga de más', 
   assert.equal(sugeridaParaRecibir([a, b], new Map([['a', -7], ['b', -1]])), b);
   assert.equal(sugeridaParaRecibir([], new Map()), null);
 });
+
+test('una reunión que ya pasó no impide retirar a nadie ni cambia de asistente', () => {
+  const evento = (id, fecha, extra = {}) => ({ id, titulo: id, fecha, estado: 'programado', responsableIds: ['a'], ...extra });
+  const d = {
+    responsables: [{ id: 'a', nombre: 'Ana' }, { id: 'b', nombre: 'Beto' }], proyectos: [], macros: [], micros: [], bitacora: [], oportunidades: [],
+    eventos: [evento('pasada', '2020-01-10'), evento('serie', '2020-01-10', { recurrencia: 'mensual', recurrenciaHasta: '2020-06-10' })],
+  };
+  assert.equal(trabajoPorPasar(d, 'a').total, 0);
+  assert.deepEqual(pasarOtros({ de: 'a', a: 'b' })(d).eventos, d.eventos);
+  const conFutura = { ...d, eventos: [...d.eventos, evento('futura', '2099-01-10')] };
+  assert.equal(trabajoPorPasar(conFutura, 'a').otros.agenda, 1);
+  assert.deepEqual(pasarOtros({ de: 'a', a: 'b' })(conFutura).eventos.map((e) => e.responsableIds[0]), ['a', 'a', 'b']);
+});
+
+test('los riesgos y controles abiertos también pasan a quien recibe el proyecto', () => {
+  const data = demoDataset({ hoy });
+  const [de, a] = data.responsables.map((p) => p.id);
+  const pid = trabajoPorPasar(data, de).proyectos[0].proyecto.id;
+  const con = { ...data, proyectos: data.proyectos.map((p) => (p.id === pid ? { ...p,
+    riesgos: [{ id: 'r1', estado: 'abierto', responsableId: de }, { id: 'r2', estado: 'cerrado', responsableId: de }],
+    controles: [{ id: 'c1', estado: 'pendiente', responsableId: de }, { id: 'c2', estado: 'aprobado', responsableId: de }],
+  } : p)) };
+  const p = pasarProyecto({ proyectoId: pid, de, a, fecha: hoy })(con).proyectos.find((x) => x.id === pid);
+  assert.deepEqual(p.riesgos.map((r) => r.responsableId), [a, de]);
+  assert.deepEqual(Object.fromEntries(p.controles.map((c) => [c.id, c.responsableId])), { c1: a, c2: de });
+});

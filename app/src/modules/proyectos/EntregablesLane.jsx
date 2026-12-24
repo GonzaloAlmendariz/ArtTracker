@@ -27,7 +27,7 @@ import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
-  entregableCerrado,
+  entregableCerrado, entregableNoAplica,
   fechaDeEntrega,
   feriadosSet,
   fmtLargo,
@@ -334,7 +334,10 @@ export default function EntregablesLane({
             </span>
           </p>
         </header>
-      <div
+      {/* Lo que ya no se hará no tiene paso siguiente: se reabre desde su actividad. */}
+      {entregableNoAplica(entregable) ? entregable.noAplica.motivo && (
+        <p className="entregable-no-aplica">Motivo: {entregable.noAplica.motivo}</p>
+      ) : <div
         className="entregable-ciclo"
         role="group"
         aria-label={`Estados del ${palabra} ${entregable.nombre}, estado actual ${estado.label}`}
@@ -372,7 +375,7 @@ export default function EntregablesLane({
             );
           })}
         </ol>
-      </div>
+      </div>}
 
         {/* Un toque (dic 2026): «Entregado» sin pasar por el diálogo; «⋯»
             para «Lo entregué otro día» o mover la fecha. No mientras se revisa

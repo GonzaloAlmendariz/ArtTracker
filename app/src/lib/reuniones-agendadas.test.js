@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   camposReunionAgendada, etiquetaDeVinculo, eventoDeSesion, idDeSesion, propuestaDeAgendada, puntosDeAgenda, LIMITE_PUNTOS, notaDeAgenda, puntosLimpios,
-  puntosSinComentar, reunionesAgendadas, vinculoParaGuardar, vinculosDeProyecto,
+  puntosSinComentar, reunionesAgendadas, vinculoParaGuardar, vinculosDeProyecto, esVinculo,
 } from './reuniones-agendadas.js';
 import { addEntradasReunion, addEvento, updEvento } from './mutators.js';
 import { bloquesBitacora } from './bitacora-format.js';
@@ -110,4 +110,16 @@ test('una agendada de varios proyectos se lleva en la vista de la reunión y dej
   assert.deepEqual(puntosDeAgenda(evento, 'Muestra: 1200 casos').map((p) => p.texto), ['Plazos']);
   const con = { ...d, bitacora: [...d.bitacora, { id: 'n', proyectoId: 'p-1', tipo: 'reunion', reunionId: idDeSesion(evento), titulo: 'Avances', fecha: '2026-10-05', texto: 'x' }] };
   assert.equal(reunionesAgendadas(con).length, 0);
+});
+
+test('al editar una reunión, su entregable o compromiso ya cerrado sigue vinculado', () => {
+  const data = base();
+  const [entregable] = vinculosDeProyecto(data, 'p-1');
+  const guardado = vinculoParaGuardar(entregable);
+  assert.equal(vinculosDeProyecto(data, 'p-1', guardado).length, vinculosDeProyecto(data, 'p-1').length, 'abierto, no se repite');
+  const cerrado = { ...data, proyectos: data.proyectos.map((p) => ({ ...p, entregables: p.entregables.map((e) => ({ ...e, estado: 'entregado' })) })) };
+  const opcion = vinculosDeProyecto(cerrado, 'p-1', guardado).find((o) => esVinculo(o, guardado));
+  assert.deepEqual(vinculoParaGuardar(opcion), guardado);
+  const compromiso = { clase: 'compromiso', entradaId: 'nota-x', indice: 2, etiqueta: 'Enviar la base' };
+  assert.deepEqual(vinculoParaGuardar(vinculosDeProyecto(data, 'p-1', compromiso).find((o) => esVinculo(o, compromiso))), compromiso);
 });

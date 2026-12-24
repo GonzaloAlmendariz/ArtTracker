@@ -383,3 +383,18 @@ test('lo terminado o entregado esta noche ya cuenta en lo que pasó', () => {
   const hechos = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos.find((p) => p.proyectoId === 'p-1').paso.items.filter((h) => h.fecha === '2026-09-28');
   assert.deepEqual(hechos.map((h) => h.tipo).sort(), ['entregable', 'terminado']);
 });
+
+test('las cifras cuentan todo lo que pasó, no solo lo que cabe en la fila', () => {
+  const data = base();
+  for (let i = 0; i < 9; i += 1) data.micros.push({ id: `mi-${i}`, proyectoId: 'p-1', nombre: `Paso ${i}`, fecha: '2026-09-24', dias: 1, estado: 'hecha', realizacion: { confirmadoEn: '2026-09-24T15:00:00.000Z' } });
+  const { indicadores } = resumenOperativo(data, { hoy: '2026-09-28' });
+  assert.equal(indicadores.movimientos.find((m) => m.etiqueta === 'Actividades terminadas').valor, 9);
+});
+
+test('lo que viene no anuncia una entrega que ya está en revisión', () => {
+  const data = base();
+  const entregable = data.proyectos[0].entregables[0];
+  Object.assign(entregable, { estado: 'en_revision', fecha: '2026-10-02' });
+  const viene = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos.find((p) => p.proyectoId === 'p-1').viene.items.map((i) => i.texto);
+  assert.ok(!viene.some((t) => t.startsWith('Entrega de')), viene.join(', '));
+});

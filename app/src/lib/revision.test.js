@@ -312,3 +312,14 @@ test('las próximas revisiones: lo que no llegó aparte y el resto por día', ()
     ['no_llego', ['tarde']], ['2026-12-23', ['ya', 'hoy']], ['2026-12-28', ['lunes']],
   ]);
 });
+
+test('un producto que ya no aplica no espera revisión ni corrección', () => {
+  const ronda = { n: 1, enviadoEn: '2026-12-21T15:00:00.000Z', revisionDesde: '2026-12-22T15:00:00.000Z' };
+  const e = { id: 'e1', nombre: 'Informe', fecha: '2026-12-29', estado: 'en_revision', rondas: [ronda] };
+  const datos = (x) => ({ proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'activo', entregables: [x] }] });
+  assert.equal(bandejaRevision(datos(e), '2026-12-23').revisando.length, 1);
+  const fuera = { ...e, noAplica: { en: '2026-12-23' } };
+  assert.equal(cicloDe(fuera).fase, 'no_aplica');
+  assert.ok(Object.values(bandejaRevision(datos(fuera), '2026-12-23')).flat().every((x) => x?.entregable?.id !== 'e1'));
+  assert.equal(lecturaPlazo(fuera, '2026-12-23').texto, 'Ya no aplica');
+});

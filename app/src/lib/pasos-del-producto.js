@@ -120,15 +120,38 @@ export const nombreSubsanacion = (revision, ronda) => conTema(ronda > 1 ? `Subsa
 export const nombreRevision = (revision, ronda) => conTema(`Revisión ${ronda}`, temaDe(revision?.nombre));
 
 // Las fechas de una micro que termina en `fin` y empieza, si cabe, en
-// `desde`. Una micro dura de 1 a `max` días hábiles.
-export function fechasHasta(desde, fin, max = 4) {
+// `desde`. Una micro dura de 1 a `max` días hábiles y no empieza en feriado.
+export function fechasHasta(desde, fin, max = 4, feriados = new Set()) {
   let fecha = fin;
   let dias = 1;
-  for (let dia = addDays(fin, -1); dia >= desde && dias < max; dia = addDays(dia, -1)) {
+  let contados = 1;
+  for (let dia = addDays(fin, -1); dia >= desde && contados < max; dia = addDays(dia, -1)) {
     if (esFinDeSemana(dia)) continue;
+    contados += 1;
+    if (feriados.has(dia)) continue;
     fecha = dia;
-    dias += 1;
+    dias = contados;
   }
   // Un fin en sábado o domingo no se alcanza contando días hábiles.
+  return rangoMicro({ fecha, dias }).fin === fin ? { fecha, dias } : { fecha: fin, dias: 1 };
+}
+
+// La misma micro, corrida para terminar en `fin` con los mismos días de trabajo.
+// rangoMicro cuenta de lunes a viernes: si en medio cae un feriado, toma uno más.
+export function microHasta(micro, fin, max = 4, feriados = new Set()) {
+  const { inicio, fin: termina } = rangoMicro(micro);
+  let faltan = 0;
+  for (let dia = inicio; dia <= termina; dia = addDays(dia, 1)) if (!esFinDeSemana(dia) && !feriados.has(dia)) faltan += 1;
+  let fecha = fin;
+  let dias = 1;
+  faltan -= 1;
+  for (let dia = addDays(fin, -1), contados = 1; faltan > 0 && contados < max; dia = addDays(dia, -1)) {
+    if (esFinDeSemana(dia)) continue;
+    contados += 1;
+    if (feriados.has(dia)) continue;
+    fecha = dia;
+    dias = contados;
+    faltan -= 1;
+  }
   return rangoMicro({ fecha, dias }).fin === fin ? { fecha, dias } : { fecha: fin, dias: 1 };
 }

@@ -9,7 +9,7 @@ const datos = () => ({
     entregables: [{
       id: 'e-1', nombre: 'Informe', fecha: '2026-12-10', estado: 'en_revision', macroId: 'm-1', responsableIds: ['r-1'],
       rondas: [
-        { n: 1, enviadoEn: '2026-12-08T15:00:00.000Z', enviadoPor: 'r-1', revisionDesde: '2026-12-09T09:00:00.000Z', resultado: 'comentarios', plazoCorreccion: '2026-12-12', cerradaEn: '2026-12-10T10:00:00.000Z' },
+        { n: 1, enviadoEn: '2026-12-08T15:00:00.000Z', enviadoPor: 'r-1', revisionDesde: '2026-12-09T14:00:00.000Z', resultado: 'comentarios', plazoCorreccion: '2026-12-12', cerradaEn: '2026-12-10T16:00:00.000Z' },
         { n: 2, enviadoEn: '2026-12-14T15:00:00.000Z' },
       ],
     }],
@@ -30,7 +30,7 @@ const datos = () => ({
 test('el camino empieza con la actividad que produce el entregable', () => {
   const d = datos();
   assert.equal(inicioDeEntregable(d, d.proyectos[0].entregables[0]), '2026-12-01');
-  assert.equal(inicioDeEntregable(d, { rondas: [{ enviadoEn: '2026-12-05T10:00:00Z' }] }), '2026-12-05');
+  assert.equal(inicioDeEntregable(d, { rondas: [{ enviadoEn: '2026-12-05T16:00:00Z' }] }), '2026-12-05');
   assert.equal(inicioDeEntregable(d, {}), null);
 });
 
@@ -57,7 +57,7 @@ test('una corrección abierta con nueva fecha futura se mide solo hasta hoy', ()
   const d = datos();
   const e = {
     ...d.proyectos[0].entregables[0], estado: 'en_curso',
-    rondas: [{ n: 1, enviadoEn: '2026-12-08T15:00:00.000Z', revisionDesde: '2026-12-08T16:00:00.000Z', resultado: 'comentarios', plazoCorreccion: '2026-12-30', cerradaEn: '2026-12-10T10:00:00.000Z' }],
+    rondas: [{ n: 1, enviadoEn: '2026-12-08T15:00:00.000Z', revisionDesde: '2026-12-08T16:00:00.000Z', resultado: 'comentarios', plazoCorreccion: '2026-12-30', cerradaEn: '2026-12-10T16:00:00.000Z' }],
   };
   const camino = caminoDeEntregable(d, e, HOY);
   const correccion = camino.tramos.find((t) => t.tipo === 'correccion');
@@ -69,8 +69,8 @@ test('un entregable entregado cierra su camino el día de la entrega', () => {
   const d = datos();
   const e = {
     ...d.proyectos[0].entregables[0], estado: 'entregado',
-    rondas: [{ n: 1, enviadoEn: '2026-12-08T15:00:00.000Z', resultado: 'visto_bueno', revisionDesde: '2026-12-08T16:00:00.000Z', cerradaEn: '2026-12-09T10:00:00.000Z' }],
-    transiciones: [{ de: 'aprobado', a: 'entregado', fecha: '2026-12-11T10:00:00.000Z' }],
+    rondas: [{ n: 1, enviadoEn: '2026-12-08T15:00:00.000Z', resultado: 'visto_bueno', revisionDesde: '2026-12-08T16:00:00.000Z', cerradaEn: '2026-12-09T16:00:00.000Z' }],
+    transiciones: [{ de: 'aprobado', a: 'entregado', fecha: '2026-12-11T16:00:00.000Z' }],
   };
   const camino = caminoDeEntregable(d, e, HOY);
   assert.equal(camino.hoy, null);

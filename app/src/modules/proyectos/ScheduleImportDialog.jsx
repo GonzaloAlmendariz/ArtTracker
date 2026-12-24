@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
-import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { contar, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
 import { FASES_IMPORTACION, analizarLibroCronograma, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, personaDelExcel, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
 import CambiosDelExcel from './CambiosDelExcel.jsx';
@@ -65,7 +65,7 @@ function DetectionSummary({ plan }) {
     <div><small>Interpretación</small><strong>{FORMAT_LABEL[plan.format] ?? plan.format}</strong></div>
     <div><small>Hoja elegida</small><strong>{plan.sheet}</strong></div>
     <div><small>Fechas</small><strong className="tnum">Del {fmtLargo(plan.horizon.start)} al {fmtLargo(plan.horizon.end)}</strong></div>
-    <div><small>Contenido</small><strong>{plan.stats.activities} macros y micros en {plan.stats.phases} fases</strong></div>
+    <div><small>Contenido</small><strong>{plan.stats.activities} macros y micros en {contar(plan.stats.phases, 'fase', 'fases')}</strong></div>
   </section>;
 }
 
@@ -109,7 +109,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     setPlan(null);
     try {
       const sheets = await leerArchivoCronograma(nextFile);
-      const next = analizarLibroCronograma({ sheets, fileName: nextFile.name, defaultYear: year, fasesAprendidas: data.fasesImportacion });
+      const next = analizarLibroCronograma({ sheets, fileName: nextFile.name, defaultYear: year >= 2020 && year <= 2100 ? year : new Date().getFullYear(), fasesAprendidas: data.fasesImportacion });
       setFile(nextFile);
       setRawSheets(sheets);
       setCandidateSheets(next.sheets.filter((sheet) => sheet.activities > 0));
@@ -128,7 +128,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     }
   };
 
-  const reanalyze = ({ nextYear = year, sheet = selectedSheet } = {}) => {
+  const reanalyze = ({ nextYear = year >= 2020 && year <= 2100 ? year : new Date().getFullYear(), sheet = selectedSheet } = {}) => {
     if (!rawSheets || !file) return;
     setError('');
     try {
@@ -277,7 +277,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         <div className={`schedule-dropzone ${file ? 'has-file' : ''}`} onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => { event.preventDefault(); receiveFile(event.dataTransfer.files?.[0]); }}>
           <input ref={inputRef} type="file" aria-label="Archivo Excel del cronograma" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            onChange={(event) => receiveFile(event.target.files?.[0])} />
+            onChange={(event) => { receiveFile(event.target.files?.[0]); event.target.value = ''; }} />
           <IconCronograma aria-hidden="true" />
           {file ? <><strong>{file.name}</strong><span>{fileSize(file.size)}, listo para revisar</span></>
             : <><strong>Arrastra un cronograma .xlsx</strong><span>o selecciona un archivo de hasta 8 MB</span></>}
@@ -295,12 +295,12 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
 
       {step === 2 && plan && <div className="schedule-import-stage is-review">
         <header className="schedule-review-head">
-          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.filter((item) => !item.nueva).length} macros y micros seleccionadas, {phaseOptions.length} fases, versión {plan.version ?? 'sin fecha declarada'}</p></div>
+          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.filter((item) => !item.nueva).length} macros y micros seleccionadas, versión {plan.version ?? 'sin fecha declarada'}</p></div>
           <span className={`schedule-confidence is-${plan.confidence}`}><i />{CONFIDENCE_LABEL[plan.confidence]}</span>
         </header>
         {plan.warnings.length > 0 && <div className="schedule-warning"><IconAlerta aria-hidden="true" /><div><strong>Aspectos que requieren revisión</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
         <section className="schedule-mapping">
-          <header><div><IconParticipantes aria-hidden="true" /><span><strong>Asignación de responsables</strong><small>El Excel nombra funciones y organizaciones. Elige a la persona del equipo que asume cada grupo.</small></span></div><b>{responsibilityGroups.length} grupos</b></header>
+          <header><div><IconParticipantes aria-hidden="true" /><span><strong>Asignación de responsables</strong><small>El Excel nombra funciones y organizaciones. Elige a la persona del equipo que asume cada grupo.</small></span></div><b>{contar(responsibilityGroups.length, 'grupo', 'grupos')}</b></header>
           <div className="schedule-mapping-list">
             {responsibilityGroups.map(([raw, count]) => <label key={raw}><span><strong>{raw}</strong><small>{count} {count === 1 ? 'macro o micro' : 'macros y micros'}</small></span>
               <select value={mappings[raw] ?? ''} onChange={(event) => { setMappings((current) => ({ ...current, [raw]: event.target.value })); setPersonasElegidas((current) => [...new Set([...current, raw])]); setConfirmed(false); }}>
@@ -342,7 +342,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
               })}</tbody>
             </AppDataTable>
           </div>
-          {plan.unresolved.length > 0 && <p className="schedule-unresolved"><IconAlerta aria-hidden="true" />{plan.unresolved.length} filas quedaron fuera porque no contienen una fecha aplicable. Permanecen visibles en el Excel fuente.</p>}
+          {plan.unresolved.length > 0 && <p className="schedule-unresolved"><IconAlerta aria-hidden="true" />{plan.unresolved.length === 1 ? '1 fila quedó fuera porque no contiene una fecha aplicable. Permanece visible' : `${plan.unresolved.length} filas quedaron fuera porque no contienen una fecha aplicable. Permanecen visibles`} en el Excel fuente.</p>}
         </section>
       </div>}
 
@@ -356,7 +356,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         {existingCount > 0 ? <section className="schedule-mode-grid">
           <label className={mode === 'integrate' ? 'is-selected' : ''}><input type="radio" name="import-mode" value="integrate" checked={mode === 'integrate'} onChange={() => { setMode('integrate'); setConfirmed(false); }} /><span><strong>Actualizar e integrar</strong><small>Aplica los cambios del Excel y conserva lo que se hizo en ArtTracker.</small></span><b>Recomendado</b></label>
           <label className={mode === 'replace' ? 'is-selected is-danger' : ''}><input type="radio" name="import-mode" value="replace" checked={mode === 'replace'} onChange={() => { setMode('replace'); setConfirmed(false); }} /><span><strong>Reemplazar el cronograma</strong><small>Retira fases, macros y micros actuales del proyecto antes de crear el plan importado.</small></span></label>
-        </section> : <div className="schedule-create-mode"><IconCronograma aria-hidden="true" /><div><strong>Crear un cronograma nuevo</strong><span>El proyecto no tiene macros ni micros. Se crearán {selectedActivities.length} elementos en {new Set(selectedActivities.map((item) => item.phase)).size} fases.</span></div></div>}
+        </section> : <div className="schedule-create-mode"><IconCronograma aria-hidden="true" /><div><strong>Crear un cronograma nuevo</strong><span>El proyecto no tiene macros ni micros. Se crearán {selectedActivities.length} elementos en {contar(new Set(selectedActivities.map((item) => item.phase)).size, 'fase', 'fases')}.</span></div></div>}
         {mode === 'integrate' && conciliacion ? (
           <CambiosDelExcel conciliacion={conciliacion} responsables={data.responsables} elecciones={elecciones}
             onElegir={(siguientes) => { setElecciones(siguientes); setConfirmed(false); }} />

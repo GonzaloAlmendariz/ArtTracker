@@ -8,6 +8,7 @@ import { fmtCorto, lunesDe } from '../../lib/domain.js';
 import { hitoVencido, semanaDeInicio } from '../../lib/recorrido.js';
 import { IconBandera } from '../../lib/icons.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import { personasJuntas } from '../../lib/team-management.js';
 import PersonaGantt from './PersonaGantt.jsx';
 import IconoPaso from './IconoPaso.jsx';
 import { tipoDeMicro } from '../../lib/tipo-micro.js';
@@ -38,7 +39,9 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
   const inicio = useMemo(() => semanaDeInicio(semanas, hoy), [semanas, hoy]);
   const [verAnteriores, setVerAnteriores] = useState(false);
   const anteriores = semanas.filter((s) => s.lunes < inicio);
-  const visibles = verAnteriores ? semanas : semanas.filter((s) => s.lunes >= inicio);
+  // Con todo ya pasado no hay nada más que mostrar: se ve de una vez.
+  const todoPasado = anteriores.length === semanas.length;
+  const visibles = verAnteriores || todoPasado ? semanas : semanas.filter((s) => s.lunes >= inicio);
   const estaSemana = lunesDe(hoy);
 
   if (!semanas.length) {
@@ -46,7 +49,7 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
   }
   return (
     <div className="recorrido-semanas" role="list" aria-label="Recorrido del plan por semanas">
-      {anteriores.length > 0 && (
+      {anteriores.length > 0 && !todoPasado && (
         <button type="button" className="recorrido-anteriores" onClick={() => setVerAnteriores((v) => !v)} aria-expanded={verAnteriores}>
           {verAnteriores ? 'Ocultar las semanas anteriores' : `Ver ${anteriores.length} ${anteriores.length === 1 ? 'semana anterior' : 'semanas anteriores'}`}
         </button>
@@ -76,7 +79,7 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
               const { verbo, nombre, extra } = textoDe(hito);
               const vencido = hitoVencido(hito, hoy);
               const hasta = ultimoDia(hito);
-              const quien = hito.responsableId ? persona(hito.responsableId) : null;
+              const quien = personasJuntas(hito.quienes.map(persona));
               const elegido = seleccion?.kind === hito.kind && seleccion?.id === hito.id;
               return (
                 <li key={`${hito.tipo}-${hito.kind}-${hito.id}`}>

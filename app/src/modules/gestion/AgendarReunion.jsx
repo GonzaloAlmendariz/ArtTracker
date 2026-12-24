@@ -16,7 +16,7 @@ import * as mut from '../../lib/mutators.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { proyectosParaReunionParticular } from '../../lib/transcripcion.js';
 import {
-  camposReunionAgendada, LIMITE_PUNTO, LIMITE_PUNTOS, puntosLimpios, proyectosDeAgendada, vinculoParaGuardar, vinculosDeProyecto,
+  camposReunionAgendada, LIMITE_PUNTO, LIMITE_PUNTOS, puntosLimpios, proyectosDeAgendada, vinculoParaGuardar, vinculosDeProyecto, esVinculo,
 } from '../../lib/reuniones-agendadas.js';
 import ProyectosDeReunion from '../../components/ProyectosDeReunion.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
@@ -24,6 +24,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import CrucesDeHorario from '../../components/CrucesDeHorario.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
+import { finTrasInicio } from '../../lib/selector-hora.js';
 import { Avatar } from '../../components/ui.jsx';
 import { IconAgregar, IconCerrar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
 import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCalendar } from '../../components/InvitacionGoogle.jsx';
@@ -31,19 +32,12 @@ import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCal
 let secuencia = 0;
 const nuevoPunto = (titulo = '') => ({ id: `p${Date.now().toString(36)}${(secuencia += 1)}`, titulo });
 
-// Valor del selector de vínculo para un vínculo ya guardado.
-const valorDeVinculo = (vinculo, opciones) => {
-  if (!vinculo) return null;
-  if (vinculo.clase === 'entregable') return `entregable:${vinculo.entregableId}`;
-  return opciones.find((opcion) => opcion.clase === 'compromiso'
-    && opcion.entradaId === vinculo.entradaId && opcion.indice === vinculo.indice)?.value ?? null;
-};
-
 export default function AgendarReunion({ data, mutate, evento = null, propuesta = null, onCerrar, restoreFocusRef = null }) {
   const toast = useToast();
   const personas = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
   const previa = evento?.reunionParticular ?? null;
+  const vinculoPrevio = previa?.vinculo ?? null;
   const [titulo, setTitulo] = useState((evento ?? propuesta)?.titulo ?? '');
   const [contraparte, setContraparte] = useState((previa ?? propuesta)?.contraparte ?? '');
   const [fecha, setFecha] = useState((evento ?? propuesta)?.fecha ?? hoyISO());
@@ -52,8 +46,8 @@ export default function AgendarReunion({ data, mutate, evento = null, propuesta 
   // De qué proyectos se habla; el primero es el del entregable o compromiso.
   const [proyectoIds, setProyectoIds] = useState(() => (evento ? proyectosDeAgendada(evento) : propuesta?.proyectoId ? [propuesta.proyectoId] : proyectos.length === 1 ? [proyectos[0].id] : []));
   const proyectoId = proyectoIds[0] ?? null;
-  const opcionesVinculo = useMemo(() => vinculosDeProyecto(data, proyectoId), [data, proyectoId]);
-  const [vinculoValor, setVinculoValor] = useState(() => valorDeVinculo(previa?.vinculo, vinculosDeProyecto(data, evento?.proyectoId)));
+  const opcionesVinculo = useMemo(() => vinculosDeProyecto(data, proyectoId, proyectoId === evento?.proyectoId ? vinculoPrevio : null), [data, proyectoId, evento?.proyectoId, vinculoPrevio]);
+  const [vinculoValor, setVinculoValor] = useState(() => opcionesVinculo.find((opcion) => esVinculo(opcion, vinculoPrevio))?.value ?? null);
   const [enlace, setEnlace] = useState(evento?.enlace ?? '');
   const [responsableIds, setResponsableIds] = useState((evento ?? propuesta)?.responsableIds ?? []);
   const [puntos, setPuntos] = useState(() => (previa?.agenda?.length ? previa.agenda.map((punto) => ({ ...punto })) : [nuevoPunto()]));
@@ -209,7 +203,7 @@ export default function AgendarReunion({ data, mutate, evento = null, propuesta 
           <div className="field">
             <label htmlFor="agendar-inicio">Inicio</label>
             <SelectorHora id="agendar-inicio" etiqueta="Inicio" valor={horaInicio || null}
-              invalido={!horarioValido} onCambio={(v) => setHoraInicio(v ?? '')} />
+              invalido={!horarioValido} onCambio={(v) => { setHoraInicio(v ?? ''); setHoraFin(finTrasInicio({ horaInicio, horaFin }, v)); }} />
           </div>
           <div className="field">
             <label htmlFor="agendar-fin">Fin</label>

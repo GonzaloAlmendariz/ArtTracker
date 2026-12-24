@@ -18,8 +18,11 @@ const CAMPOS_HORAS = Object.freeze(['id', 'personaId', 'actividadClave', 'planif
 export function normalizarPresupuestoProyecto(presupuesto, desempenoLegacy = {}) {
   const origen = presupuesto && typeof presupuesto === 'object' && !Array.isArray(presupuesto)
     ? presupuesto : {};
-  const planLegacy = numeroNoNegativo(desempenoLegacy?.presupuestoPlan);
-  const usadoLegacy = numeroNoNegativo(desempenoLegacy?.presupuestoUsado);
+  // Lo escrito en "Datos de cierre" hace de partida mientras no hay propias.
+  // `sinHistorico`: se eliminó esa partida, y no vuelve sola.
+  const historico = origen.sinHistorico ? null : desempenoLegacy;
+  const planLegacy = numeroNoNegativo(historico?.presupuestoPlan);
+  const usadoLegacy = numeroNoNegativo(historico?.presupuestoUsado);
   const partidasOrigen = lista(origen.partidas);
   // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js),
   // en el presupuesto, en cada partida y en cada registro de horas.
@@ -88,4 +91,29 @@ export function resumirPresupuestoCartera(proyectos) {
     horasPlanificadas: total.horasPlanificadas + actual.horasPlanificadas,
     horasReales: total.horasReales + actual.horasReales,
   }), { moneda: resumenes[0]?.moneda ?? 'PEN', asignado: 0, ejecutado: 0, disponible: 0, horasPlanificadas: 0, horasReales: 0 });
+}
+
+// Lo asignado sigue a la suma de las partidas, también cuando baja. Solo se
+// queda quieto si era un monto propio, mayor que esa suma.
+export function presupuestoEditado(anterior, siguiente, desempeno) {
+  const antes = normalizarPresupuestoProyecto(anterior, desempeno);
+  const suma = antes.partidas.reduce((total, partida) => total + partida.planificado, 0);
+  const seguia = antes.asignado <= suma && numeroNoNegativo(siguiente?.asignado) === antes.asignado;
+  const editado = { ...siguiente, ...(seguia ? { asignado: 0 } : {}) };
+  if (antes.partidas.length && !lista(siguiente?.partidas).length) editado.sinHistorico = true;
+  return normalizarPresupuestoProyecto(editado, desempeno);
+}
+
+// Al cambiar los montos de "Datos de cierre", la partida que salió de ellos y
+// nadie tocó se vuelve a armar con los nuevos.
+export function presupuestoConCierre(presupuesto, antes, despues) {
+  const montos = (d) => [numeroNoNegativo(d?.presupuestoPlan), numeroNoNegativo(d?.presupuestoUsado)];
+  const [plan, usado] = montos(antes);
+  if (!presupuesto || montos(despues).join() === [plan, usado].join()) return presupuesto;
+  const { sinHistorico, ...actual } = presupuesto;
+  const partidas = lista(actual.partidas);
+  const intacta = partidas.length === 1 && partidas[0].id === 'partida-legacy'
+    && partidas[0].planificado === plan && partidas[0].ejecutado === usado;
+  if (!intacta) return partidas.length ? presupuesto : actual;
+  return { ...actual, partidas: [], asignado: actual.asignado === plan ? 0 : actual.asignado };
 }

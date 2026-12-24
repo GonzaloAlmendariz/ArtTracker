@@ -73,6 +73,9 @@ export const ESTADO_ENTREGABLE_LABEL = {
 // conserva su estado y lleva `noAplica: { en, motivo? }`: no cuenta como
 // pendiente ni como entregado.
 export const entregableNoAplica = (entregable) => Boolean(entregable?.noAplica);
+// En qué estado se dice que está: lo que ya no aplica no se lee como pendiente.
+export const estadoEntregableDicho = (entregable) => (entregableNoAplica(entregable)
+  ? 'Ya no aplica' : ESTADO_ENTREGABLE_LABEL[entregable?.estado] ?? entregable?.estado ?? 'Pendiente');
 // Cerrado = ya no pide trabajo: entregado o «ya no aplica».
 // «Por definir» (lista «Lo que entregamos»): su fecha guardada es provisional
 // y no genera eventos, plazos ni avisos de atraso.
@@ -735,15 +738,18 @@ export function detectarProyecto(data, p, hoy = hoyISO()) {
   const acts = [...macrosDe(data, p.id), ...microsDe(data, p.id)];
 
   // Pipeline: la etapa que contiene a hoy manda; su nombre se clasifica.
+  // Las fases van en el orden que se les dio en el Plan, no siempre por fecha.
+  const inicios = p.etapas.map((e) => e.inicio).filter(Boolean).sort();
+  const fines = p.etapas.map((e) => e.fin).filter(Boolean).sort();
   const etapaHoy = p.etapas.find((e) => e.inicio <= hoy && hoy <= e.fin);
   let pipeline = null;
   if (etapaHoy) {
     for (const [slug, re] of PIPELINE_PATRONES) {
       if (re.test(etapaHoy.nombre)) { pipeline = slug; break; }
     }
-  } else if (p.etapas.length > 0 && hoy > p.etapas[p.etapas.length - 1].fin) {
+  } else if (fines.length > 0 && hoy > fines.at(-1)) {
     pipeline = 'cierre';
-  } else if (p.etapas.length > 0 && hoy < p.etapas[0].inicio) {
+  } else if (inicios.length > 0 && hoy < inicios[0]) {
     pipeline = 'diseno';
   }
   if (pipeline && pipeline !== p.etapaPipeline) sugerencia.pipeline = pipeline;
@@ -753,7 +759,7 @@ export function detectarProyecto(data, p, hoy = hoyISO()) {
   if (
     ['iniciado', 'planificacion', 'planificado'].includes(p.estado) &&
     (acts.some((a) => a.estado !== 'pendiente') ||
-      (p.etapas.length > 0 && hoy >= p.etapas[0].inicio))
+      (inicios.length > 0 && hoy >= inicios[0]))
   ) {
     sugerencia.estado = 'ejecucion';
   }
@@ -813,6 +819,10 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'o
 const DIAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 // «1 proyecto», «2 proyectos»: un conteo con su sustantivo en número.
 export const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// "1 hecha, 2 en curso, 3 pendientes", sin lo que está en cero.
+export const conteoDeEstados = ({ hecha = 0, enCurso = 0, pendiente = 0 }) => [
+  hecha > 0 && contar(hecha, 'hecha', 'hechas'), enCurso > 0 && `${enCurso} en curso`, pendiente > 0 && contar(pendiente, 'pendiente', 'pendientes'),
+].filter(Boolean).join(', ');
 
 // Sin fecha (null, '') no hay texto: una fecha que falta no debe romper la vista.
 const fechaFalta = (iso) => typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(iso);
@@ -921,7 +931,8 @@ export function rangoProyecto(data, proyecto) {
   for (const e of proyecto.etapas) { fechas.push(e.inicio, e.fin); }
   for (const m of macrosDe(data, proyecto.id)) { fechas.push(m.inicio, m.fin); }
   for (const mi of microsDe(data, proyecto.id)) {
-    fechas.push(mi.fecha, addDays(mi.fecha, (mi.dias ?? 1) - 1));
+    const { inicio, fin } = rangoMicro(mi);
+    if (inicio) fechas.push(inicio, fin);
   }
   // Un frente interno no tiene fecha final: sin ella, el rango es su plan.
   if (proyecto.deadline) fechas.push(proyecto.deadline);

@@ -150,7 +150,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
                 <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />
                 <span>
                   <small>Desde el {fmtCorto(tendencia.ultimo.fecha)}</small>
-                  <strong className="tnum">{tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} puntos`}</strong>
+                  <strong className="tnum">{tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} ${Math.abs(tendencia.delta) === 1 ? 'punto' : 'puntos'}`}</strong>
                 </span>
               </>
             )}

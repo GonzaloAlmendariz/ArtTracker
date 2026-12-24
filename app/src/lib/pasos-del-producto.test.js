@@ -108,10 +108,10 @@ test('una entrega al cliente conserva su fecha aunque la vuelta la pase', () => 
   assert.ok(plan(d).includes('Subsanación de la base: en_curso'));
 });
 
-test('una subsanación larga termina el día del plazo y no pasa del máximo de una micro', () => {
+test('una subsanación larga termina el día del plazo, no pasa del máximo de una micro ni empieza en feriado', () => {
   const d = correr(base(), enviar('21'), devolver('21', '2026-12-30'));
   const sub = d.micros.find((mi) => mi.nombre.startsWith('Subsanación'));
-  assert.equal(sub.dias, 4);
+  assert.deepEqual([sub.fecha, sub.dias], ['2026-12-28', 3]); // el cuarto día sería el 25
   assert.equal(rangoMicro(sub).fin, '2026-12-30');
 });
 

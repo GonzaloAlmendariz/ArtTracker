@@ -11,7 +11,7 @@
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
 import {
-  addDays, diffDays, entregableCerrado, esFinDeSemana, fechaDeEntrega, feriadosSet, fmtCorto, fmtLargo,
+  addDays, diffDays, entregableCerrado, entregableNoAplica, esFinDeSemana, fechaDeEntrega, feriadosSet, fmtCorto, fmtLargo,
   proyectoFinalizado, responsablesDeEntregable, toISO,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
@@ -107,7 +107,8 @@ export function eventosDeRevision(data) {
 
 // Plazo de corrección por defecto: el mismo día en que se devuelve (dueño,
 // 21 dic: «ese mismo día él me tiene que entregar eso»); si ese día no se
-// trabaja, el día hábil siguiente. Al devolver se puede elegir otra fecha.
+// trabaja, el día hábil siguiente. Al devolver se puede elegir otra fecha. De
+// madrugada es el día que empieza: el de la noche anterior vence a las 6:00 a. m.
 export function plazoCorreccionPorDefecto(fecha, feriados = null) {
   return esFinDeSemana(fecha) || feriados?.has(fecha) ? moverDiasHabiles(fecha, 1, feriados) : fecha;
 }
@@ -218,6 +219,8 @@ export function cicloDe(entregable) {
   const rondas = lista(entregable?.rondas);
   const ultima = rondas.at(-1) ?? null;
   const base = { ronda: rondas.length, comentarios: '', plazo: null };
+  // Lo que ya no se hará conserva su estado, pero no espera a nadie.
+  if (entregableNoAplica(entregable)) return { ...base, fase: 'no_aplica', turno: null };
   if (entregable?.estado === 'entregado') return { ...base, fase: 'entregado', turno: null };
   if (entregable?.estado === 'aprobado') return { ...base, fase: 'visto_bueno', turno: 'dueno' };
   if (ultima && !ultima.resultado) {
@@ -252,7 +255,7 @@ const contarDias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
 // El plazo vigente leído contra hoy. `texto` es null cuando no corre ninguno
 // (en tu revisión, con visto bueno): ahí lo dice el ciclo, no un plazo.
 export function lecturaPlazo(entregable, hoy) {
-  if (entregableCerrado(entregable)) return { dias: null, vencido: false, texto: 'Cerrado', plazo: null };
+  if (entregableCerrado(entregable)) return { dias: null, vencido: false, texto: entregableNoAplica(entregable) ? 'Ya no aplica' : 'Cerrado', plazo: null };
   const plazo = plazoVigente(entregable);
   if (!plazo || !ISO.test(hoy ?? '')) return { dias: null, vencido: false, texto: null, plazo };
   const dias = diffDays(hoy, plazo.fecha);
@@ -266,6 +269,11 @@ export function lecturaPlazo(entregable, hoy) {
 }
 
 export const entregableVencido = (entregable, hoy) => lecturaPlazo(entregable, hoy).vencido;
+// Su fecha ya pasó y nadie la debe: en qué está, para decirlo en vez del atraso.
+export function faseSinAtraso(entregable, hoy) {
+  if (!entregable?.fecha || entregable.fecha >= hoy || entregableVencido(entregable, hoy)) return null;
+  return { listo: 'En revisión', revision: 'En revisión', comentarios: 'En subsanación', visto_bueno: 'Con visto bueno' }[cicloDe(entregable).fase] ?? null;
+}
 
 // ── Bandeja del dueño ───────────────────────────────────────────────────────
 // Los productos ordenados por turno: lo que espera su revisión, lo que tiene
@@ -417,6 +425,7 @@ export function textoDeProducto(entregable, hoy, { delEquipo = false } = {}) {
   if (ciclo.fase === 'listo') return delEquipo ? 'Espera la revisión de coordinación' : 'Espera tu revisión';
   if (ciclo.fase === 'revision') return delEquipo ? 'En revisión de coordinación' : 'En tu revisión';
   if (ciclo.fase === 'visto_bueno') return 'Con visto bueno';
+  if (ciclo.fase === 'no_aplica') return 'Ya no aplica';
   const fecha = fechaDeEntrega(entregable);
   return fecha ? `Entrega ${diaEnFrase(fecha, hoy)}` : 'Fecha por definir';
 }

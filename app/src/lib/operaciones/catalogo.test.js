@@ -403,3 +403,18 @@ test('periodo.marcar se puede usar desde la API de agentes', () => {
   assert.equal(r.ok, true, JSON.stringify(r.errores));
   assert.ok(r.datos.periodos.some((p) => p.nombre === 'Baja carga' && p.inicio === '2026-12-21' && p.fin === '2027-01-10'));
 });
+
+test('quien ya no está en el equipo no impide marcar hecha su actividad', () => {
+  const d = datos();
+  const m = macroHoja(d);
+  const [queda, sale] = d.responsables;
+  const con = {
+    ...d,
+    responsables: d.responsables.map((r) => (r.id === sale.id ? { ...r, estado: 'retirado' } : r)),
+    macros: d.macros.map((x) => (x.id === m.id ? { ...x, responsableIds: [queda.id, sale.id], entregables: [] } : x)),
+    proyectos: d.proyectos.map((p) => ({ ...p, entregables: (p.entregables ?? []).filter((e) => e.macroId !== m.id) })),
+  };
+  const r = aplicar(con, { op: 'actividad.marcar_hecha', args: { tipo: 'macro', id: m.id } }, { ...ctx, canal: 'interfaz' });
+  assert.equal(r.ok, true, r.errores?.join());
+  assert.deepEqual(r.datos.macros.find((x) => x.id === m.id).realizacion.responsableIds, [queda.id]);
+});

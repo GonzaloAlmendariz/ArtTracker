@@ -9,7 +9,9 @@ import {
   macrosDe, microsDe, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { esOficial, tieneCronogramaOficial } from './cronograma-oficial.js';
+import { estaVencida } from './estado-actividad.js';
 import { actividadCoincideCronograma } from './gantt-model.js';
+import { entregableVencido } from './revision.js';
 import { anchoDeTexto, enRenglones, textoDePdf } from './pdf-simple.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -41,26 +43,27 @@ export function filasDeHoja(data, proyecto, { para = 'equipo', hoy = hoyISO(), i
   const oficial = (item, kind) => !conOficial || esOficial(item, { proyecto, kind });
   const pasa = (item, fin) => cliente || ((incluirHechas || item.estado !== 'hecha')
     && actividadCoincideCronograma({ ...item, finReal: fin }, { responsableId, soloFueraDeFecha, hoy }));
-  const estado = (item, fin) => (cliente ? null : item.estado === 'hecha' ? 'terminada' : fin < hoy ? 'atrasada' : null);
+  const estado = (item, fin) => (cliente ? null : item.estado === 'hecha' ? 'terminada' : estaVencida(item, fin, hoy) ? 'atrasada' : null);
 
   const entregas = lista(proyecto.entregables).filter((e) => !entregableNoAplica(e) && !entregablePorDefinir(e)
     && (cliente ? e.clase === 'cliente' : pasaEntrega(e)));
   function pasaEntrega(e) {
     const cerrado = entregableCerrado(e);
     return (incluirHechas || !cerrado) && (responsableId === 'todos' || responsablesDeEntregable(e).includes(responsableId))
-      && (!soloFueraDeFecha || (!cerrado && e.fecha < hoy));
+      && (!soloFueraDeFecha || entregableVencido(e, hoy));
   }
   const filaDeEntrega = (e) => {
     const fecha = cliente && esFecha(e.fechaComprometida) ? e.fechaComprometida : e.fecha;
     const cerrado = entregableCerrado(e);
     return {
       tipo: 'entrega', nombre: e.nombre, inicio: fecha, fin: fecha,
-      estado: cliente ? null : cerrado ? 'entregada' : fecha < hoy ? 'atrasada' : null,
+      estado: cliente ? null : cerrado ? 'entregada' : entregableVencido(e, hoy) ? 'atrasada' : null,
       responsable: cliente ? '' : nombres(data, responsablesDeEntregable(e)),
     };
   };
-  const micros = microsDe(data, proyecto.id);
-  const macros = macrosDe(data, proyecto.id).filter((m) => esFecha(m.inicio) && esFecha(m.fin))
+  // Lo que ya no aplica no es parte del cronograma que se entrega.
+  const micros = microsDe(data, proyecto.id).filter((m) => !m.noAplica);
+  const macros = macrosDe(data, proyecto.id).filter((m) => !m.noAplica && esFecha(m.inicio) && esFecha(m.fin))
     .sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin));
   const puestas = new Set();
   const conFecha = (filas) => filas.filter((f) => esFecha(f.inicio)).sort((a, b) => a.inicio.localeCompare(b.inicio));

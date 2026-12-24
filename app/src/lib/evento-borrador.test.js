@@ -35,3 +35,10 @@ test('el borrador se reconoce entre los demás eventos', () => {
   assert.equal(esBorrador({ sourceKind: 'evento', sourceId: ID_BORRADOR }), true);
   assert.equal(esBorrador({ sourceKind: 'evento', sourceId: 'otro' }), false);
 });
+
+test('"todo el día" quita la hora que venía puesta', () => {
+  for (const texto of ['Feria todo el día el lunes', 'Feria todo el día 5 de enero', 'Feria el 5 de enero todo el día']) {
+    const { campos } = camposEscritos({ texto, base: { ...base, horaInicio: '09:00', horaFin: '10:00' } }, contexto);
+    assert.deepEqual([campos.titulo, campos.horaInicio, campos.horaFin], ['Feria', '', ''], texto);
+  }
+});

@@ -1,18 +1,23 @@
 import { filtrarAlertasPorModulos } from './modulos.js';
-import { addDays, desdeCuandoCuenta, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe, rangoMicro } from './domain.js';
+import { addDays, contar, desdeCuandoCuenta, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { analizarPlanCapacidad } from './capacity-planning.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
 import { evaluarGobernanzaCartera } from './responsibility-governance.js';
-import { proyectoFinalizado } from './project-lifecycle.js';
+import { proyectoEnPausa, proyectoFinalizado } from './project-lifecycle.js';
 import { compromisosVencidos } from './compromisos.js';
 import { esperaActiva, esperaVencida, loQueEsperoDeOtros } from './esperas.js';
 import { vencioAhora } from './momento-dia.js';
 import { riesgosDeCascadaCartera } from './cascada.js';
 import { cronogramaDicho } from './reuniones.js';
 import { plazoVigente } from './revision.js';
+import { textoPlano } from './bitacora-format.js';
 
 // Primera letra en mayúscula: los detalles son frases.
 const mayuscula = (texto) => (texto ? texto[0].toUpperCase() + texto.slice(1) : texto);
+
+const cifra = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+const enDias = (n) => `${cifra(n)} ${n === 1 ? 'día' : 'días'}`;
+const loQueFalta = (n, para = '') => (n === 0 ? 'Vence hoy.' : `${n === 1 ? 'Falta' : 'Faltan'} ${enDias(n)}${para}.`);
 
 export const PRIORIDAD_ATENCION = ['critica', 'alta', 'media'];
 export const PRIORIDAD_ATENCION_LABEL = {
@@ -122,6 +127,9 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
   const responsables = Array.isArray(data.responsables) ? data.responsables : [];
   const proyectoPorId = new Map(proyectos.map((p) => [p.id, p]));
   const agregar = (item) => {
+    // Un proyecto en pausa no pide atención mientras espera. Lo que se
+    // anotó para darle seguimiento, lo que se espera de otros y sus reuniones sí.
+    if (!['agenda', 'bitacora', 'compromiso', 'dependencia', 'espera'].includes(item.tipo) && proyectoEnPausa(proyectoPorId.get(item.proyectoId))) return;
     const responsableIds = [...new Set([
       ...(item.responsableIds ?? []),
       item.responsableId,
@@ -138,7 +146,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       id: `proyecto:${proyecto.id}`, tipo: 'proyecto', origen: 'Cronograma',
       proyectoId: proyecto.id, responsableId, responsableIds, fecha: proyecto.deadline, ...plazo,
       titulo: plazo.dias < 0 ? `Proyecto vencido: ${proyecto.nombre}` : `Fecha final próxima: ${proyecto.nombre}`,
-      detalle: plazo.dias < 0 ? `${Math.abs(plazo.dias)} días fuera del plazo contractual.` : `Faltan ${plazo.dias} días para la fecha final.`,
+      detalle: plazo.dias < 0 ? `${enDias(Math.abs(plazo.dias))} fuera del plazo contractual.` : loQueFalta(plazo.dias, ' para la fecha final'),
     });
 
     const lineaBase = analizarLineaBaseCronograma(data, proyecto.id);
@@ -157,9 +165,9 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
     if (lineaBase.existe && !lineaBase.flexible && lineaBase.desviadas > 0) {
       const partes = [
         lineaBase.atrasadas && `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'frente atrasado' : 'frentes atrasados'}`,
-        lineaBase.adelantadas && `${lineaBase.adelantadas} adelantados`,
-        lineaBase.nuevas && `${lineaBase.nuevas} nuevos`,
-        lineaBase.eliminadas && `${lineaBase.eliminadas} retirados`,
+        lineaBase.adelantadas && contar(lineaBase.adelantadas, 'adelantado', 'adelantados'),
+        lineaBase.nuevas && contar(lineaBase.nuevas, 'nuevo', 'nuevos'),
+        lineaBase.eliminadas && contar(lineaBase.eliminadas, 'retirado', 'retirados'),
       ].filter(Boolean);
       if (!partes.length) partes.push(`${lineaBase.desviadas} ${lineaBase.desviadas === 1 ? 'frente reprogramado' : 'frentes reprogramados'}`);
       agregar({
@@ -176,17 +184,17 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       const plazo = plazoVigente(entregable);
       const ventana = plazo && prioridadFecha(plazo.fecha, hoy);
       if (!ventana) continue;
+      const suyos = responsablesDeEntregable(entregable);
       const que = plazo.tipo === 'correccion' ? 'Corrección' : 'Entregable';
       agregar({
         id: `entregable:${proyecto.id}:${entregable.id}`, tipo: 'entregable', origen: 'Entregables',
         proyectoId: proyecto.id,
-        responsableId: entregable.responsableId ?? responsableId,
-        responsableIds: entregable.responsableId ? [entregable.responsableId] : responsableIds,
+        ...(suyos.length ? { responsableIds: suyos } : responsabilidad),
         fecha: plazo.fecha, ...ventana,
         titulo: `${que} ${ventana.dias < 0 ? 'vencid' : 'próxim'}${que === 'Corrección' ? 'a' : 'o'}: ${entregable.nombre || 'sin nombre'}`,
         detalle: ventana.dias < 0
-          ? `${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} de atraso.`
-          : ventana.dias === 1 ? 'Falta 1 día.' : `Faltan ${ventana.dias} días.`,
+          ? `${enDias(Math.abs(ventana.dias))} de atraso.`
+          : loQueFalta(ventana.dias),
       });
     }
 
@@ -247,8 +255,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
         const fecha = a.fin ?? a.fecha;
         return !min || fecha < min ? fecha : min;
       }, null);
-      const actividadResponsableIds = [...new Set(actividadesVencidas
-        .map((item) => item.responsableId).filter(Boolean))];
+      const actividadResponsableIds = [...new Set(actividadesVencidas.flatMap(responsablesDeActividad))];
       agregar({
         id: `actividades:${proyecto.id}`, tipo: 'actividad', origen: 'Plan',
         proyectoId: proyecto.id,
@@ -276,6 +283,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
   for (const entrada of data.bitacora ?? []) {
     if (!ABIERTOS_SEGUIMIENTO.has(estadoSeguimiento(entrada))) continue;
     const proyecto = proyectoPorId.get(entrada.proyectoId);
+    if (proyecto && proyectoFinalizado(proyecto)) continue;
     const ventana = entrada.seguimientoFecha
       ? prioridadFecha(entrada.seguimientoFecha, hoy)
       : { prioridad: 'media', dias: null };
@@ -285,7 +293,8 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       proyectoId: entrada.proyectoId, responsableId: entrada.seguimientoResponsableId ?? entrada.autorId,
       fecha: entrada.seguimientoFecha || null, ...ventana,
       titulo: entrada.seguimientoFecha && entrada.seguimientoFecha < hoy ? 'Seguimiento vencido' : 'Seguimiento abierto en bitácora',
-      detalle: entrada.texto,
+      // Lo escrito, sin sus marcas: decía "**Decisión:** @[Ana](persona:…)".
+      detalle: textoPlano(entrada.texto, { unaLinea: true }),
     });
   }
 
@@ -368,7 +377,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       id: `oportunidad:${oportunidad.id}`, tipo: 'oportunidad', origen: 'Oportunidades',
       responsableId: oportunidad.responsableId, fecha: oportunidad.fechaLimitePropuesta, ...ventana,
       titulo: ventana.dias < 0 ? `Propuesta fuera de fecha: ${oportunidad.nombre}` : `Propuesta próxima: ${oportunidad.nombre}`,
-      detalle: `${oportunidad.cliente || 'Cliente por definir'}: ${ventana.dias < 0 ? `vencida hace ${Math.abs(ventana.dias)} días` : `faltan ${ventana.dias} días`}.`,
+      detalle: `${oportunidad.cliente || 'Cliente por definir'}: ${ventana.dias < 0 ? `vencida hace ${enDias(Math.abs(ventana.dias))}.` : loQueFalta(ventana.dias).toLowerCase()}`,
     });
   }
 
@@ -408,7 +417,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       id: `carga:${semana}:${responsableId}`, tipo: 'carga', origen: 'Capacidad',
       responsableId, fecha: semana, prioridad: carga.dias >= 8 ? 'alta' : 'media', dias: 0,
       titulo: `Sobrecarga semanal: ${responsable?.nombre ?? 'Responsable'}`,
-      detalle: `${carga.dias} días de carga asignados para una capacidad de ${carga.capacidadDias} días.`,
+      detalle: `${enDias(carga.dias)} de carga para una capacidad de ${enDias(carga.capacidadDias)}.`,
     });
   }
 
@@ -429,7 +438,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       tipo: 'capacidad-futura', origen: 'Capacidad futura', responsableId: pico.responsableId,
       fecha: pico.semana, dias: diffDays(hoy, pico.semana), prioridad: pico.exceso >= 3 ? 'alta' : 'media',
       titulo: `Sobrecarga prevista: ${responsable?.nombre ?? 'Responsable'}`,
-      detalle: `Semana del ${fmtCorto(pico.semana)}: ${pico.dias} días de trabajo para ${pico.capacidadDias} disponibles (${pico.exceso} ${pico.exceso === 1 ? 'día' : 'días'} de más). ${ajuste ? `Un ajuste sugerido libera ${ajuste.beneficio} ${ajuste.beneficio === 1 ? 'día' : 'días'}.` : 'Sin ajuste sugerido por ahora.'}`,
+      detalle: `Semana del ${fmtCorto(pico.semana)}: ${enDias(pico.dias)} de trabajo para ${cifra(pico.capacidadDias)} disponibles (${enDias(pico.exceso)} de más). ${ajuste ? `Un ajuste sugerido libera ${enDias(ajuste.beneficio)}.` : 'Sin ajuste sugerido por ahora.'}`,
     });
   }
 

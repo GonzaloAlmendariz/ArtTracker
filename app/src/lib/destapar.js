@@ -17,6 +17,18 @@ function bajadas(el, borde) {
 // Lo que no alcanza a bajar porque la página se acaba antes.
 export const loQueFalta = (el, borde) => bajadas(el, borde).falta;
 
+// Lo que le sobra a la página por debajo de `el`, su último elemento: hasta que
+// no se llene, agregarle alto no la deja bajar. Hay listas que se desplazan
+// dentro de otras, y el hueco puede estar en cualquiera.
+export function loQueSobra(el) {
+  let sobra = 0;
+  for (let padre = el?.parentElement; padre; padre = padre.parentElement) {
+    if (!/auto|scroll/.test(getComputedStyle(padre).overflowY)) continue;
+    sobra = Math.max(sobra, padre.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
+  }
+  return sobra;
+}
+
 export function destapar(el, borde) {
   for (const { padre, baja } of bajadas(el, borde).pasos) padre.scrollBy({ top: baja, behavior: 'smooth' });
 }

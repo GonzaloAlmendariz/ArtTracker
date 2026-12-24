@@ -2,7 +2,7 @@
 // el entregable ES el rombo — el icono de documento queda en la columna WBS
 // como tipo, pero la marca sobre el eje de días es siempre un rombo con tono
 // por estado (mismo glifo que la cinta de compromisos al pie).
-import { ESTADO_ENTREGABLE_LABEL, fmtCorto } from '../../lib/domain.js';
+import { ESTADO_ENTREGABLE_LABEL, estadoEntregableDicho, fechaDeEntrega, fmtCorto } from '../../lib/domain.js';
 import { entregableVencido, textoDeProducto } from '../../lib/revision.js';
 import { tramosDeRevision } from '../../lib/recorrido-entregable.js';
 import { IconEntregable } from '../../lib/icons.js';
@@ -25,6 +25,8 @@ export default function GanttDeliverableRow({
   fila, col, totalDias, hoy, rango = null, vinculada = false, seleccionada = false, onSeleccionar, onResaltar, onLiberar,
 }) {
   const delEquipo = Boolean(useStoreOpcional()?.vistaDelEquipo);
+  // Sin fecha acordada no hay rombo: la provisional que guarda no se muestra.
+  const conFecha = Boolean(fechaDeEntrega(fila));
   const columna = col(fila.fecha);
   const vencido = Boolean(hoy) && entregableVencido(fila, hoy);
   // Con rondas, el ciclo dice en qué va («En tu revisión», «Corrección para
@@ -33,8 +35,8 @@ export default function GanttDeliverableRow({
   const conCiclo = ciclo.tramos.length > 0 && fila.estado !== 'entregado';
   const estado = vencido
     ? 'Vencido'
-    : conCiclo ? textoDeProducto(fila, hoy, { delEquipo }) : ESTADO_ENTREGABLE_LABEL[fila.estado] ?? fila.estado ?? 'Pendiente';
-  const fecha = fmtCorto(fila.fecha);
+    : conCiclo ? textoDeProducto(fila, hoy, { delEquipo }) : estadoEntregableDicho(fila);
+  const fecha = conFecha ? fmtCorto(fila.fecha) : 'por definir';
   const alFinal = columna > Math.max(0, totalDias - 11);
 
   return (
@@ -54,7 +56,7 @@ export default function GanttDeliverableRow({
           className="gantt-deliverable-action"
           data-gantt-inspector-trigger={`entregable:${fila.proyectoId}:${fila.id}:label`}
           aria-label={`Ver detalle del ${delEquipo ? 'producto' : 'entregable'} ${fila.nombre}. ${estado}. Fecha ${fecha}${fila.esExterno && !delEquipo ? '. Entregable sin macro vinculada' : ''}`}
-          title={`Ver el detalle de ${fila.nombre}, del ${fecha}`}
+          title={`Ver el detalle de ${fila.nombre}, ${conFecha ? `del ${fecha}` : 'con fecha por definir'}`}
           onClick={(event) => onSeleccionar?.(event.currentTarget)}
         >
           <span className="gantt-deliverable-icon" aria-hidden="true"><IconEntregable /></span>
@@ -65,8 +67,8 @@ export default function GanttDeliverableRow({
             {/* El icono ya dice que es un entregable: la línea de abajo solo
                 aparece si añade algo (sin macro, o un estado distinto de
                 pendiente), y la fila queda una línea más baja. */}
-            {(fila.esExterno || estado !== (ESTADO_ENTREGABLE_LABEL.pendiente ?? 'Pendiente')) && (
-              <small><span className="gantt-dato">{delEquipo ? 'Producto' : fila.esExterno ? 'Entregable sin macro' : 'Entregable'}</span>{estado !== (ESTADO_ENTREGABLE_LABEL.pendiente ?? 'Pendiente') && <>{' '}<span className="gantt-dato">{estado}</span></>}</small>
+            {(fila.esExterno || !conFecha || estado !== (ESTADO_ENTREGABLE_LABEL.pendiente ?? 'Pendiente')) && (
+              <small><span className="gantt-dato">{delEquipo ? 'Producto' : fila.esExterno ? 'Entregable sin macro' : 'Entregable'}</span>{estado !== (ESTADO_ENTREGABLE_LABEL.pendiente ?? 'Pendiente') && <>{' '}<span className="gantt-dato">{estado}</span></>}{!conFecha && <>{' '}<span className="gantt-dato">Fecha por definir</span></>}</small>
             )}
           </span>
         </button>
@@ -93,8 +95,8 @@ export default function GanttDeliverableRow({
             })}
           </span>
         )}
-        <MarcaFuera ini={columna} fin={columna} inicio={fila.fecha} />
-        <span
+        {conFecha && <MarcaFuera ini={columna} fin={columna} inicio={fila.fecha} />}
+        {conFecha && <span
           className={`gantt-deliverable-event ${alFinal ? 'is-before' : ''}`}
           style={{ '--col': columna }}
         >
@@ -116,7 +118,7 @@ export default function GanttDeliverableRow({
                 solo va un estado que pida atención (18 dic). */}
             {estado !== (ESTADO_ENTREGABLE_LABEL.pendiente ?? 'Pendiente') && <small>{estado}</small>}
           </span>
-        </span>
+        </span>}
       </span>
     </div>
   );

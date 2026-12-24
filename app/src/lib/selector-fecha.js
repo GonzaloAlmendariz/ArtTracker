@@ -7,7 +7,7 @@
 // `limite` es { inicio, fin } (cualquiera puede faltar). `contexto` agrega lo
 // que se muestra: { tipo: 'macro' | 'fase', nombre, inicio, fin, fase,
 // micros: [{ fecha, nombre }], otras: [{ fecha, nombre }] }.
-import { addDays, diffDays, esFinDeSemana, fmtCorto, parseISO, primerDiaHabil, toISO } from './domain.js';
+import { addDays, contar, diffDays, esFinDeSemana, fmtCorto, parseISO, primerDiaHabil, toISO } from './domain.js';
 
 export const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 export const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -151,11 +151,12 @@ export function atajosDeFecha({ hoy, contexto = null, limite = null, modoRango =
   // Un atajo que cae en feriado propone el siguiente día de trabajo y lo dice.
   const enTrabajo = (etiqueta, dia) => (feriados?.has(dia)
     ? { etiqueta: 'Siguiente día hábil', inicio: primerDiaHabil(dia, feriados) } : { etiqueta, inicio: dia });
+  const ultimoDeTrabajo = (dia) => { let d = dia; while (!esHabil(d, feriados)) d = addDays(d, -1); return d; };
   const generales = modoRango
     ? [
-      { etiqueta: 'Esta semana', inicio: hoy, fin: proximoDia(addDays(hoy, -1), 5) },
+      !esFinDeSemana(hoy) && { etiqueta: 'Esta semana', inicio: hoy, fin: proximoDia(addDays(hoy, -1), 5) },
       { etiqueta: 'Próxima semana', inicio: lunesQueViene, fin: addDays(lunesQueViene, 4) },
-      { etiqueta: 'Dos semanas', inicio: hoy, fin: addDays(lunesQueViene, 11) },
+      { etiqueta: 'Dos semanas', inicio: hoy, fin: ultimoDeTrabajo(addDays(hoy, 13)) },
       fechaFinal && fechaFinal > hoy && { etiqueta: 'Hasta la fecha final', inicio: hoy, fin: fechaFinal },
     ]
     : [
@@ -194,13 +195,13 @@ export function fichasDeFecha({ modoRango, pendiente, valor, rango, seleccion, e
     fichas.push(enCurso
       ? { etiqueta: 'Rango', valor: `Desde el ${fmtCorto(enCurso)}`, sub: 'Elige el último día', espera: true }
       : a && b
-        ? { etiqueta: 'Rango', valor: rangoCorto(a, b), sub: `${diasHabiles(a, b, feriados)} días hábiles`,
+        ? { etiqueta: 'Rango', valor: rangoCorto(a, b), sub: contar(diasHabiles(a, b, feriados), 'día hábil', 'días hábiles'),
           pastillas: [fechaFinal && b > fechaFinal && { tono: 'critica', texto: 'Pasa la fecha final' }].filter(Boolean) }
         : { etiqueta: 'Rango', valor: 'Elige el primer día', sub: 'Con un atajo o en el mes', espera: true });
     const fase = contexto?.tipo === 'fase' ? contexto : contexto?.fase;
     if (fase) fichas.push({ etiqueta: 'Fase', marca: 'fase', valor: fase.nombre, sub: rangoDe(fase) });
     if (!enCurso && rango?.[0] && rango?.[1] && a && (a !== rango[0] || b !== rango[1])) {
-      fichas.push({ etiqueta: 'Antes', valor: rangoCorto(rango[0], rango[1]), sub: `${diasHabiles(rango[0], rango[1], feriados)} días hábiles`, tenue: true });
+      fichas.push({ etiqueta: 'Antes', valor: rangoCorto(rango[0], rango[1]), sub: contar(diasHabiles(rango[0], rango[1], feriados), 'día hábil', 'días hábiles'), tenue: true });
     }
     return fichas;
   }

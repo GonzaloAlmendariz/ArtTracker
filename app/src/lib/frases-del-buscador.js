@@ -3,14 +3,13 @@
 // la pantalla donde se confirma; aquí no se guarda nada.
 import { nor } from './notas-plan/palabras.js';
 import { aIso, corta, deIso, conDia } from './notas-plan/dias.js';
-import { calendarioDe } from './notas-plan/desde-datos.js';
-import { crearFechas } from './notas-plan/fechas-dichas.js';
+import { leerTituloDeEvento } from './evento-escrito.js';
 import { crearTaller, leerNota, loLeido } from './notas-plan/nota.js';
 import { crearPersonas } from './notas-plan/personas.js';
-import { horasEn } from './notas-plan/horas.js';
 import { responsablesActivos } from './team-management.js';
 
 const REUNION = /^\s*(?:(?:agendar|programar|nueva|crear)\s+(?:una\s+)?)?reunion\b/;
+const ORDEN = /^\s*(?:agendar|programar|nueva|crear)\s+(?:una\s+)?/i;
 const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 // Los nombres del equipo se escriben como en Equipo, aunque se busquen en minúscula.
 const conNombres = (t, personas) => t.replace(/\p{L}+/gu, (w) => personas.flatMap((r) => r.nombre.split(/\s+/)).find((n) => nor(n) === nor(w)) ?? w);
@@ -21,22 +20,19 @@ const unaHoraDespues = (h) => (h < '23:00' ? `${String(Number(h.slice(0, 2)) + 1
 export function reunionDicha(texto, { data, taller }) {
   const z = nor(texto);
   if (!REUNION.test(z)) return null;
-  const { hoy } = taller;
-  const horas = horasEn(texto);
-  const sinHora = horas.reduce((t, h) => t.slice(0, h.desde) + ' '.repeat(h.fin - h.desde) + t.slice(h.fin), texto);
-  const fechas = crearFechas({ hoy, esHabil: calendarioDe(data) }).fechas(nor(sinHora).replaceAll('ñ', 'n')).filter((f) => !f.nula && Number.isFinite(f.v) && f.v >= hoy);
-  if (!fechas.length && !horas.length) return null;
-  const quitar = [...horas.map((h) => [h.desde, h.fin]), ...fechas.slice(0, 1).map((f) => [f.i, f.i + f.l])].sort((a, b) => b[0] - a[0]);
+  // El día y la hora se leen igual que al crear un evento: "de 9 a 11" son las
+  // dos horas, y "mañana" es mañana aunque sea feriado.
+  const leida = leerTituloDeEvento(texto.replace(ORDEN, ''), { hoy: aIso(taller.hoy) });
+  if (!leida?.fecha && !leida?.horaInicio) return null;
   const activas = responsablesActivos(data);
   const equipo = activas.map((r) => ({ n: r.id, como: [...new Set([nor(r.nombre), nor(r.nombre).split(/\s+/)[0]])] }));
   const responsableIds = [...new Set(crearPersonas({ equipo, yo: null })({ fuera: [], cliente: '' }, z).filter((g) => g.eq).map((g) => g.n))];
   const proyecto = taller.proyectos.find((p) => [...p.alias, ...p.apodos].some((a) => a.length > 2 && ` ${z.replace(/[^a-z0-9ñ-]+/g, ' ')} `.includes(` ${nor(a)} `)));
-  const titulo = quitar.reduce((t, [i, fin]) => `${t.slice(0, i).replace(/(?:^|\s)(?:para|el|la|este|esta|a)?\s*$/i, ' ')}${t.slice(fin)}`, texto)
-    .replace(/^\s*(?:agendar|programar|nueva|crear)\s+(?:una\s+)?/i, '').replace(/\s+(?:el|la|para|a|de|y)?\s*[.,]?\s*$/i, '').replace(/\s+/g, ' ').trim();
-  const con = titulo.match(/\bcon\s+(?:(?:el|la|los|las)\s+)?(.+)$/i)?.[1] ?? '';
-  const horaInicio = horas[0]?.v ?? '10:00';
+  const { titulo } = leida;
+  const con = titulo.match(/\bcon\s+(?:(?:el|la|los|las)\s+)?(.+?)(?:\s+(?:para|sobre|por)\s.*)?$/i)?.[1] ?? '';
+  const horaInicio = leida.horaInicio ?? '10:00';
   return {
-    titulo: mayuscula(conNombres(titulo, activas.filter((r) => responsableIds.includes(r.id)))), fecha: aIso(fechas[0]?.v ?? hoy), horaInicio, horaFin: horas[1]?.v > horaInicio ? horas[1].v : unaHoraDespues(horaInicio),
+    titulo: mayuscula(conNombres(titulo, activas.filter((r) => responsableIds.includes(r.id)))), fecha: leida.fecha ?? aIso(taller.hoy), horaInicio, horaFin: leida.horaFin ?? unaHoraDespues(horaInicio),
     responsableIds, contraparte: con && !responsableIds.length ? mayuscula(con) : '', proyectoId: proyecto?.id ?? null,
   };
 }

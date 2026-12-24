@@ -18,6 +18,7 @@ import {
   ESFUERZO_NIVELES, factorDeEsfuerzo, nivelDeEsfuerzo,
 } from '../lib/domain.js';
 import { normalizarEstadoProyecto } from '../lib/project-lifecycle.js';
+import { enlaceParaAbrir, rutaPropia } from '../lib/enlace.js';
 import { ISOTIPO } from '../lib/marca.js';
 import { colorPintado } from '../lib/colorProyecto.js';
 import { useStoreOpcional } from '../lib/store.jsx';
@@ -26,8 +27,11 @@ import { usePixelesDe } from './pixeles-de-persona.js';
 import { DibujoPixeles } from '../modules/chat/Avatar.jsx';
 
 // Abre un enlace externo (Drive, cronograma) en el navegador del sistema.
-export function abrirEnlace(url) {
+export function abrirEnlace(valor) {
+  const url = enlaceParaAbrir(valor);
   if (!url) return;
+  const ruta = rutaPropia(url);
+  if (ruta) { window.location.hash = `#${ruta}`; return; }
   if (window.arttracker?.openExternal) window.arttracker.openExternal(url);
   else window.open(url, '_blank', 'noopener');
 }
@@ -84,8 +88,9 @@ export function metaComoCifras(meta) {
 // fino (en vez de «5 activos · 0 retirados · …»). `tono: 'alerta'` marca la
 // cifra que pide atención cuando no es cero.
 export function Cifras({ items }) {
-  // Sin cifras que decir (cartera vacía), no queda una línea en blanco.
-  const visibles = items.filter(Boolean);
+  // Sin cifras que decir (cartera vacía), no queda una línea en blanco. Un cero
+  // no dice nada: "0 proyectos" sobre "Todavía no participas en un proyecto".
+  const visibles = items.filter((item) => item && item.valor !== 0);
   if (!visibles.length) return null;
   return (
     <span className="cifras">

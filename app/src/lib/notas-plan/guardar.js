@@ -135,14 +135,16 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
     if (op.o === 'fin' && !op.prevista && t && antes.abierta && !t.abierta) pide('espera.cerrar', { tipo: t.kind, id: t.ref }, t.n);
     if (op.o === 'ini' && !op.rango && op.v <= taller.hoy && t && !antes.hecho) {
       if (!antes.empezo) pide('actividad.cambiar_estado', { tipo: t.kind, id: t.ref, estado: 'en_curso' }, t.n);
-      anota('empezo', t, n);
+      // Si ya estaba en curso, la nota no la empezó: al eliminarla sigue igual.
+      anota(antes.empezo ? 'nombrada' : 'empezo', t, n);
     } else if (op.o === 'hecho' && t && !antes.hecho) {
       // "Se la envié al cliente": con el envío, lo que se enviaba queda entregado.
       if (/^envio\b/.test(nor(t.n))) {
         for (const e of bloqueoFinalizacionActividad(data, t.kind, t.ref).pendientes) pide('entregable.cambiar_estado', { proyectoId: pid, entregableId: e.id, estado: 'entregado' }, e.nombre);
       }
       pide('actividad.marcar_hecha', { tipo: t.kind, id: t.ref }, t.n);
-      anota('hecha', t, n);
+      // Ya iba en curso: al eliminar la nota vuelve a eso y no a "sin empezar".
+      anota('hecha', t, n, antes.empezo ? { de: 'en_curso' } : {});
     } else if (op.o === 'hechop' && suelto) {
       pide('actividad.marcar_hecha', { tipo: 'micro', id: suelto.ref }, suelto.n);
       anota('hecha', suelto, n);

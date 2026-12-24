@@ -295,6 +295,18 @@ export async function guardarEventoGoogle(env, bucket, { evento, invitados, crea
   // Una conferencia pedida que aún no tiene enlace también cuenta: no se pide otra.
   const conMeetPrevio = Boolean(enlaceMeetDe(previo) || previo?.conferenceData);
   const cuerpo = cuerpoEventoGoogle(evento, { invitados: lista, crearMeet: Boolean(crearMeet), conMeetPrevio });
+  if (previo) {
+    // PATCH junta lo nuevo con lo guardado: la fecha de antes se borra a mano al
+    // pasar de una hora a todo el día, o al revés.
+    for (const punta of ['start', 'end']) cuerpo[punta] = { date: null, dateTime: null, timeZone: null, ...cuerpo[punta] };
+    // Y la lista de invitados se reemplaza entera: sin su respuesta, quien ya
+    // aceptó volvería a "Sin responder".
+    const antes = new Map((previo.attendees ?? []).map((a) => [String(a.email ?? '').toLowerCase(), a]));
+    cuerpo.attendees = lista.map((email) => {
+      const { responseStatus, comment, additionalGuests, optional } = antes.get(email) ?? {};
+      return { email, ...Object.fromEntries(Object.entries({ responseStatus, comment, additionalGuests, optional }).filter(([, v]) => v != null)) };
+    });
+  }
   // Quitar Meet de un evento que ya lo tiene: se borra la conferencia.
   if (googleId && conMeetPrevio && !crearMeet) cuerpo.conferenceData = null;
   const consulta = 'conferenceDataVersion=1&sendUpdates=all';

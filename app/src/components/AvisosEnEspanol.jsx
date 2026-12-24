@@ -6,12 +6,14 @@
 // Cada aviso nuevo se lee una vez, sin el texto de sus botones.
 import { useEffect } from 'react';
 import { anunciar } from '../lib/anunciar.js';
+import { avisosEnVentana } from '../lib/avisos-encima.js';
 
 const SELECTOR = '[data-toast-id] button[aria-label="Dismiss notification"]';
 // La zona que los agrupa también se anunciaba «Notifications».
 const ZONA = '[role="region"][aria-label="Notifications"]';
 
 export default function AvisosEnEspanol() {
+  useEffect(() => avisosEnVentana(), []);
   useEffect(() => {
     const leidos = new Set();
     const renombrar = () => {

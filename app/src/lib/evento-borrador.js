@@ -19,11 +19,12 @@ export function propuestaDeTitulo(form, { hoy, ahora = null, data, responsables,
   if (leido.fecha && leido.fecha !== form.fecha) cambios.fecha = leido.fecha;
   if (leido.horaInicio && (leido.horaInicio !== form.horaInicio || leido.horaFin !== form.horaFin)) Object.assign(cambios, { horaInicio: leido.horaInicio, horaFin: leido.horaFin });
   // "Taller 3 horas", sin decir a qué hora: dura eso desde la que está puesta.
-  if (leido.duracion && form.horaInicio) {
+  if (leido.duracion && !leido.todoElDia && form.horaInicio) {
     const [h, m] = form.horaInicio.split(':').map(Number);
     const horaFin = horaDeMinutos(Math.min(1425, h * 60 + m + leido.duracion));
     if (horaFin !== form.horaFin) cambios.horaFin = horaFin;
   }
+  if (leido.todoElDia && form.horaInicio) Object.assign(cambios, { horaInicio: '', horaFin: '' });
   if (leido.recurrencia) {
     const serie = { recurrencia: leido.recurrencia, recurrenciaDias: leido.recurrenciaDias ?? [] };
     const fecha = primerDiaDeSerie({ ...serie, fecha: leido.fecha ?? form.fecha });

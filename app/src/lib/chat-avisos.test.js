@@ -91,3 +91,10 @@ test('empezar a revisar, devolver y dar visto bueno se avisan en el proyecto y e
   const aprobado = conRonda({ revisionDesde: '2026-12-21T11:00:00Z', resultado: 'visto_bueno', cerradaEn: '2026-12-21' }, 'aprobado');
   assert.deepEqual(avisosDelCambio(revisando, aprobado).map((a) => a.canal), ['p:p1', 'general']);
 });
+
+test('ponerle fecha a lo que estaba por definir no se cuenta como un cambio de plazo', () => {
+  const con = (e) => ({ ...base(), proyectos: [{ ...base().proyectos[0], entregables: [{ ...base().proyectos[0].entregables[0], ...e }] }] });
+  const [aviso] = avisosDelCambio(con({ porDefinir: true }), con({ fecha: '2026-12-20' }));
+  assert.match(textoLegible(aviso.texto), /ya tiene fecha: 20 dic$/);
+  assert.deepEqual(avisosDelCambio(con({ porDefinir: true }), con({ porDefinir: true, fecha: '2026-12-20' })), []);
+});

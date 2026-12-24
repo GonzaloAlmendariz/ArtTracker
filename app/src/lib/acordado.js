@@ -12,7 +12,7 @@ const DIAS_MACRO_SIN_FECHA = 6;
 // La fase que cubre la fecha; si ninguna, la siguiente que empieza; si la
 // fecha es posterior a todas, la más reciente (no la última de la lista, que
 // no siempre está en orden).
-function faseDeLaFecha(proyecto, fecha) {
+export function faseDeLaFecha(proyecto, fecha) {
   const etapas = [...(proyecto?.etapas ?? [])].filter((etapa) => etapa.inicio && etapa.fin)
     .sort((a, b) => a.inicio.localeCompare(b.inicio));
   return etapas.find((etapa) => etapa.inicio <= fecha && fecha <= etapa.fin)
@@ -107,8 +107,9 @@ export function propuestasDeLaReunion(data, notas, hoy, fecha = hoy) {
           faltan: propuesta.faltan.filter((falta) => falta !== 'fase'),
         }];
       }
-      const inicio = propuesta.inicio ?? hoy;
       const fin = propuesta.fin ?? addDays(hoy, DIAS_MACRO_SIN_FECHA);
+      // Con una fecha que ya pasó, no empieza después de terminar.
+      const inicio = propuesta.inicio ?? (fin < hoy ? fin : hoy);
       return [{
         ...base,
         inicio,

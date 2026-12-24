@@ -89,3 +89,10 @@ test('el texto copiado lleva títulos y dice lo que ya está en revisión', () =
   assert.match(texto, /Se entrega:\n {2}vie 18 dic: Informe \(en revisión\)\nCambió:\n {2}Se cerró "Piloto"\nEn espera:\n {2}Espera de la base\nEquipo:\n {2}Sin responder: Ana/);
   assert.doesNotMatch(texto, /^\s*[*!>-] /m);
 });
+
+test('de madrugada cuenta los mismos días que esa noche', () => {
+  const data = demoDataset({ hoy: '2026-12-22' });
+  const trabado = (ahora) => JSON.stringify(estadoSemanal(data, { ahora: new Date(ahora) }).filas ?? estadoSemanal(data, { ahora: new Date(ahora) }));
+  assert.equal(trabado('2026-12-23T07:00:00Z').match(/hace \d+ días?/g)?.join(), trabado('2026-12-23T04:00:00Z').match(/hace \d+ días?/g)?.join());
+  assert.match(trabado('2026-12-23T07:00:00Z'), /hace \d+ día/);
+});

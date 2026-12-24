@@ -32,7 +32,7 @@ import { devolverYAlargar, textoDeDevolucion } from '../../lib/ronda-con-plazo.j
 import './revision-productos.css';
 // Con el visto bueno el producto deja la bandeja: sale animado y el foco pasa
 // al «Dar visto bueno» del siguiente, como «Hecho» en Hoy (lib/salida.js).
-import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../../lib/momento-dia.js';
+import { TEXTO_FUERA_DE_HORARIO, diaEnLima, fueraDeHorario } from '../../lib/momento-dia.js';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import { salirYAplicar } from '../../lib/salida.js';
 
@@ -41,7 +41,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
   // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
   // verifican una a una en el panel de revisión del entregable.
   const borrador = useBorradorDevolucion({
-    entregableId: item.entregable.id, ronda: item.ciclo.ronda, hoy, plazoPropuesto: () => plazoCorreccionPorDefecto(hoy, feriados),
+    entregableId: item.entregable.id, ronda: item.ciclo.ronda, hoy, plazoPropuesto: () => plazoCorreccionPorDefecto(diaEnLima(), feriados),
     observado: observacionesDeRonda(normalizarRondas(item.entregable.rondas).at(-2)),
   });
   const { devolucion, setDevolucion, plazo, setPlazo } = borrador;
@@ -443,7 +443,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
               indicadores.rondasPorProducto > 1 && {
                 valor: indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 }),
                 etiqueta: 'Versiones por producto',
-                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}. ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`,
+                ayuda: `Promedio de versiones de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}${indicadores.masDeDos ? `. ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos` : ''}`,
               },
               indicadores.sobreLaHora > 0 && {
                 valor: indicadores.sobreLaHora,

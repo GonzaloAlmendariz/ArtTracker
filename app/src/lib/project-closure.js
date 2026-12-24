@@ -1,4 +1,5 @@
 import { conservarDesconocidos } from './campos-desconocidos.js';
+import { diaDelRegistro } from './momento-dia.js';
 // El cierre amplía la ficha de desempeño existente. No introduce una entidad
 // paralela: la integración futura aplicará esta transacción al proyecto y solo
 // entonces su estado pasará a cerrado.
@@ -122,6 +123,15 @@ export function listarCierresFormalizadosProyecto(proyecto = {}) {
 export function leerCierreFormalizadoProyecto(proyecto = {}) {
   return listarCierresFormalizadosProyecto(proyecto).at(-1) ?? null;
 }
+
+// Los proyectos de "Actas del año": terminan ese año o su acta se registró en él.
+// Sin el año del acta, las de años anteriores seguirían contando en el siguiente.
+export const proyectosDelAnioDeCierre = (proyectos, anio) => (Array.isArray(proyectos) ? proyectos : [])
+  .filter((proyecto) => {
+    const acta = leerCierreFormalizadoProyecto(proyecto);
+    return String(proyecto.deadline ?? '').startsWith(anio) || Boolean(acta && diaDelRegistro(acta.formalizadoEn).startsWith(anio));
+  })
+  .sort((a, b) => (b.deadline ?? '').localeCompare(a.deadline ?? ''));
 
 export function migrarHistorialCierreProyecto(proyecto = {}) {
   const historial = listarCierresFormalizadosProyecto(proyecto);

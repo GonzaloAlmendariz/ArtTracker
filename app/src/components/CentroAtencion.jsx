@@ -1,3 +1,4 @@
+import { llano } from '../lib/buscar.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import { calcularAtenciones, destacarDeAtencion, PRIORIDAD_ATENCION, PRIORIDAD_ATENCION_LABEL } from '../lib/attention.js';
@@ -171,12 +172,12 @@ export default function CentroAtencion({
     item.responsableIds?.length ? item.responsableIds : [item.responsableId]
   ).filter(Boolean)).size;
   const filtrados = useMemo(() => {
-    const q = consulta.trim().toLocaleLowerCase('es');
+    const q = llano(consulta.trim());
     return items.filter((item) =>
       (prioridad === 'todas' || item.prioridad === prioridad)
       && (tipo === 'todos' || item.tipo === tipo)
       && (proyectoFiltro === 'todos' || item.proyectoId === proyectoFiltro)
-      && (!q || `${item.titulo} ${item.detalle} ${item.origen}`.toLocaleLowerCase('es').includes(q))
+      && (!q || llano(`${item.titulo} ${item.detalle} ${item.origen}`).includes(q))
     );
   }, [items, prioridad, tipo, consulta, proyectoFiltro]);
   const seleccionada = filtrados.find((item) => item.id === seleccionId) ?? null;

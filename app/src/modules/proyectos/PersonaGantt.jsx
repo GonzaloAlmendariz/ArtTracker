@@ -37,6 +37,7 @@ export default function PersonaGantt({ persona }) {
   return (
     <span className="gantt-persona" style={{ '--persona-tono': tonoDePersona(persona.indice ?? 0) }}>
       <Cara persona={persona} />
+      {persona.otras?.length === 1 && <span className="gantt-persona-otra" style={{ '--persona-tono': tonoDePersona(persona.otras[0].indice ?? 0) }}><Cara persona={persona.otras[0]} /></span>}
       <span className="gantt-persona-nombre">{persona.corto}</span>
     </span>
   );

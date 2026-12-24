@@ -1,6 +1,7 @@
 // El cronograma en PDF, una hoja por proyecto: se elige para quién es y se ve
 // antes de descargarlo. La vista previa y el archivo son el mismo dibujo.
 import { useMemo, useState } from 'react';
+import { descargarArchivo } from '../../lib/descargar-archivo.js';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { ViewSwitch } from '../../components/ui.jsx';
@@ -36,11 +37,7 @@ export default function DescargarCronograma({ data, proyectos, filtros, hoy, onC
   const conHoja = proyectos.filter((p) => hojas.some((h) => h.proyecto.id === p.id));
   const descargar = () => {
     const nombre = nombreDeArchivo(conHoja, para, hoy);
-    const enlace = document.createElement('a');
-    enlace.href = URL.createObjectURL(new Blob([crearPdf(hojas.map((h) => h.hoja), { titulo: nombre.replace(/\.pdf$/, '') })], { type: 'application/pdf' }));
-    enlace.download = nombre;
-    enlace.click();
-    setTimeout(() => URL.revokeObjectURL(enlace.href), 60_000);
+    descargarArchivo(crearPdf(hojas.map((h) => h.hoja), { titulo: nombre.replace(/\.pdf$/, '') }), nombre, 'application/pdf');
     onClose();
   };
   return (

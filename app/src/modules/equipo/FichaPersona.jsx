@@ -276,7 +276,7 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
                 {excepciones.map((x) => (
                   <div key={x.semana}>
                     <dt>{x.semana === lunes ? 'Esta semana' : `Del ${fmtCorto(x.semana)} al ${fmtCorto(addDays(x.semana, 4))}`}</dt>
-                    <dd className="tnum">{x.horasDisponibles ? contar(x.horasDisponibles, 'hora', 'horas') : 'No trabaja'}{x.dias?.length > 0 && `, no trabaja ${textoDias(x.dias)}`}{x.motivo && `, ${x.motivo.toLowerCase()}`}</dd>
+                    <dd className="tnum">{x.horasDisponibles ? `${fmtDias(x.horasDisponibles)} ${x.horasDisponibles === 1 ? 'hora' : 'horas'}` : 'No trabaja'}{x.dias?.length > 0 && `, no trabaja ${textoDias(x.dias)}`}{x.motivo && `, ${x.motivo.toLowerCase()}`}</dd>
                   </div>
                 ))}
               </dl>

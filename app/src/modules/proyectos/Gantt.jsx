@@ -19,7 +19,7 @@ import { useStore } from '../../lib/store.jsx';
 import {
   contar, addDays, fechaDeEntrega, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
   fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, responsablesDeActividad, lunesDe, progresoProyecto, diffDays,
-  ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, entregablesDeMacro, entregablesDeMicro,
+  ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, estadoEntregableDicho, entregablesDeMacro, entregablesDeMicro,
   cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE, MAX_DIAS_MICRO,
 } from '../../lib/domain.js';
 import { periodosEnRango, textoDePeriodo } from '../../lib/periodos.js';
@@ -32,7 +32,7 @@ import { EmptyState, FiltroProyecto, IconButton, ViewSwitch } from '../../compon
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
-import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { accionesRealizacion, anotarLlegada, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import {
   aceptarCambiosLineasBaseCronograma,
   analizarLineaBaseCronograma,
@@ -77,7 +77,7 @@ import { guardarVistaCronograma, leerVistaCronograma } from '../../lib/vista-cro
 import { useSalida } from '../../lib/use-salida.js';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
-import { nombreCorto, responsablesActivos } from '../../lib/team-management.js';
+import { nombreCorto, personasJuntas, responsablesActivos } from '../../lib/team-management.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import PersonaGantt, { EsperaA } from './PersonaGantt.jsx';
 import { diasOcupados } from '../../lib/cruces.js';
@@ -96,6 +96,7 @@ import { aplicarPlantilla, crearEnCronograma, moverFase, planDePlantilla } from 
 import { proyectoFinalizado, proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { puntosDependencia, trazoRedondeado } from '../../lib/trazo-dependencias.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import { diaDelRegistro } from '../../lib/momento-dia.js';
 import { avanceDeActividad, avanceParaBarra } from '../../lib/avance.js';
 import { esFrente } from '../../lib/frentes.js';
 
@@ -518,7 +519,7 @@ export default function Gantt({
     let max = null;
     for (const p of proyectosVisibles) {
       const rango = rangoProyecto(data, p);
-      const fechasEntregables = (p.entregables ?? []).map((item) => item.fecha).filter(Boolean).sort();
+      const fechasEntregables = (p.entregables ?? []).map(fechaDeEntrega).filter(Boolean).sort();
       const inicioEntregables = fechasEntregables[0];
       const finEntregables = fechasEntregables[fechasEntregables.length - 1];
       const inicio = inicioEntregables && inicioEntregables < rango.inicio ? inicioEntregables : rango.inicio;
@@ -2257,7 +2258,7 @@ export default function Gantt({
                 return <GanttDeliverableRow key={`entregable-${f.proyectoId}-${f.id}`}
                   fila={f} col={col} totalDias={dias.length} hoy={hoy} rango={rangoVisible}
                   vinculada={Boolean(vinculo?.claves.includes(claveEntregable(f)))}
-                  onResaltar={() => resaltarEntregables(f.fecha, [f])}
+                  onResaltar={fechaDeEntrega(f) ? () => resaltarEntregables(f.fecha, [f]) : undefined}
                   onLiberar={liberarVinculo}
                   seleccionada={seleccion?.kind === 'entregable' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId}
                   onSeleccionar={(trigger) => seleccionarFila(f, trigger)} />;
@@ -2329,8 +2330,8 @@ export default function Gantt({
                 // Conteos lado a lado, sin «·»: cada uno en su pieza.
                 const conteoFase = (f.macrosCount != null
                   ? [
-                    `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'}`,
-                    `${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}`,
+                    f.macrosCount ? `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'}` : 'Sin macros',
+                    f.microsCount > 0 && `${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}`,
                     (f.entregablesFase?.length ?? 0) > 0 ? `${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? (vistaDelEquipo ? 'producto' : 'entregable') : (vistaDelEquipo ? 'productos' : 'entregables')}` : null,
                   ]
                   : [`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`])
@@ -2374,9 +2375,9 @@ export default function Gantt({
                         </div>
                       </div>}
                       {ejecutiva && (f.entregablesFase ?? []).map((entregable) => {
-                        if (!recortarAPeriodo(entregable.fecha)) return null;
+                        if (!fechaDeEntrega(entregable) || !recortarAPeriodo(entregable.fecha)) return null;
                         const vencidoFase = entregableVencido(entregable, hoy);
-                        const estadoFase = vencidoFase ? 'Vencido' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
+                        const estadoFase = vencidoFase ? 'Vencido' : estadoEntregableDicho(entregable);
                         const resaltarFase = () => resaltarEntregables(entregable.fecha, [{
                           ...entregable, proyectoId: f.proyectoId, proyectoCodigo: f.proyectoCodigo, pColor: f.pColor,
                         }]);
@@ -2412,7 +2413,8 @@ export default function Gantt({
               const etiquetaDentro = layoutEtiqueta !== 'fuera';
               const dosLineas = f.kind === 'macro' && etiquetaDentro && layoutEtiqueta === 'dos-lineas';
               // Con el filtro en una sola persona, su nombre no se repite en cada barra.
-              const r = responsableFiltro !== 'todos' && f.responsableId === responsableFiltro ? null : resp(f.responsableId);
+              const quienes = responsablesDeActividad(f);
+              const r = quienes.length === 1 && quienes[0] === responsableFiltro ? null : personasJuntas(quienes.map(resp));
               const enDrag = drag?.id === f.id;
               const estadoFila = estadoDeActividad(f, { fin: f.fin, hoy });
               // Lo que crecería la macro con la micro que se está escribiendo.
@@ -2584,7 +2586,7 @@ export default function Gantt({
                             onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
                         </div>
                         {antes && !antes.responsableIds.includes(responsableFiltro) && !personaAlLado && pos.ini * diaW > 40 && !evento && (
-                          <EsperaA persona={resp(antes.responsableIds[0])} antes={antes} alAbrir={(trigger) => seleccionarFila(f, trigger)} />
+                          <EsperaA persona={personasJuntas(antes.responsableIds.map(resp))} antes={antes} alAbrir={(trigger) => seleccionarFila(f, trigger)} />
                         )}
                         {!etiquetaDentro && (
                           <span className={`gantt-barra-texto-fuera ${personaAlLado || (colProbable > pos.fin && !personaTrasTramo) ? 'al-izquierda' : ''}`.trim()} aria-hidden="true">
@@ -2648,7 +2650,7 @@ export default function Gantt({
                   const vencido = items.some((item) => entregableVencido(item, hoy));
                   const estadoCinta = estadoGrupoCinta(items);
                   const principal = items.find((item) => !entregableCerrado(item)) ?? items[0];
-                  const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}${item.revisionDesde ? `. Entrega al cliente. Revisión desde el ${fmtCorto(item.revisionDesde)}` : ''}`).join('. ');
+                  const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${estadoEntregableDicho(item)}${item.revisionDesde ? `. Entrega al cliente. Revisión desde el ${fmtCorto(item.revisionDesde)}` : ''}`).join('. ');
                   const lectura = vencido ? 'Vencido' : ESTADO_ENTREGABLE_LABEL[estadoCinta] ?? estadoCinta;
                   const etiqueta = `${items.length === 1 ? (vistaDelEquipo ? 'Producto' : 'Entregable') : `${items.length} ${vistaDelEquipo ? 'productos' : 'entregables'}`} el ${fmtLargo(fecha)}: ${detalle}. ${lectura}`;
                   const rombo = <i className={`gantt-rombo ${vencido ? 'is-vencido' : ''}`} data-estado={estadoCinta} aria-hidden="true" />;
@@ -2683,7 +2685,7 @@ export default function Gantt({
                           hasChevron={false}
                           menuWidth="var(--popover-menu-width)"
                           items={items.map((item) => ({
-                            label: `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}`,
+                            label: `${item.nombre}. ${item.proyectoCodigo}. ${estadoEntregableDicho(item)}`,
                             onClick: () => onAbrirEntregables?.(item.proyectoId, item.id),
                           }))}
                         />
@@ -2732,7 +2734,7 @@ export default function Gantt({
           feriados={feriadosSet(data)}
           detalle={detalleSeleccionado}
           proyecto={proyectoSeleccionado}
-          responsable={detalleSeleccionado ? resp(detalleSeleccionado.responsableId) : null}
+          quienes={responsablesDeActividad(detalleSeleccionado).map(resp).filter(Boolean)}
           responsables={data.responsables}
           actividadOriginal={detalleSeleccionado && detalleSeleccionado.kind !== 'etapa'
             ? (detalleSeleccionado.kind === 'macro' ? data.macros : data.micros).find((item) => item.id === detalleSeleccionado.id) ?? null
@@ -2771,7 +2773,7 @@ export default function Gantt({
           onConfirmarRealizada={readOnly ? undefined : realizacion.confirmar}
           onReabrirRealizada={readOnly ? undefined : realizacion.reabrir}
           onCambiarEstado={readOnly ? undefined : realizacion.cambiarEstado}
-          onLlegoRespuesta={() => mutate(mut.llegoLaRespuesta({ kind: detalleSeleccionado.kind, id: detalleSeleccionado.id }))}
+          onLlegoRespuesta={() => anotarLlegada({ toast, mutate, data, kind: detalleSeleccionado.kind, id: detalleSeleccionado.id })}
           onAbrirProyecto={() => {
             if (!proyectoSeleccionado) return;
             // Va al Plan de trabajo de ese proyecto con la actividad del
@@ -2828,7 +2830,7 @@ export default function Gantt({
         <ConfirmActionDialog
           title={confirmacionCartera ? 'Confirmar cambios de los proyectos' : 'Confirmar cambios del cronograma'}
           subtitle={confirmacionCartera
-            ? `${cambiosPendientesCartera} cambios en ${proyectosConCambiosPlan.length} ${proyectosConCambiosPlan.length === 1 ? 'proyecto activo' : 'proyectos activos'}`
+            ? `${cambiosPendientesCartera} ${cambiosPendientesCartera === 1 ? 'cambio' : 'cambios'} en ${proyectosConCambiosPlan.length} ${proyectosConCambiosPlan.length === 1 ? 'proyecto activo' : 'proyectos activos'}`
             : `${cambiosPendientesPlan} ${cambiosPendientesPlan === 1 ? 'cambio pasará' : 'cambios pasarán'} a formar parte del plan vigente`}
           eyebrow="Fechas actuales como referencia"
           confirmLabel="Confirmar cambios"
@@ -2874,12 +2876,12 @@ export default function Gantt({
           onConfirm={revertirImportacion}
           details={[
             { label: 'Hoja', value: importacionVigente.sheet },
-            { label: 'Aplicada', value: fmtLargo(importacionVigente.appliedAt.slice(0, 10)) },
+            { label: 'Aplicada', value: fmtLargo(diaDelRegistro(importacionVigente.appliedAt)) },
             { label: 'Actividades', value: importacionVigente.counts?.imported ?? 0 },
           ]}
-          note="Se restaurarán fases, macros, micros, entregables y fecha final tal como estaban antes de esta importación."
+          note="Las fases, macros, micros y la fecha final vuelven a como estaban antes de importar. Lo que se cambió en ellas después se pierde. Las versiones ya enviadas se conservan."
         >
-          Solo se puede revertir la última importación. El cambio queda registrado en la bitácora.
+          Solo se puede revertir la última importación.
         </ConfirmActionDialog>
       )}
     </div>

@@ -126,3 +126,14 @@ test('más plazo hasta el día del envío deja la revisión ese mismo día, no d
   const de = (id) => r.micros.find((mi) => mi.id === id);
   assert.deepEqual(['corrige', 'revisa', 'envio'].map((id) => rangoMicro(de(id)).fin), ['2026-10-09', '2026-10-09', '2026-10-09']);
 });
+
+test('con un feriado antes del plazo, la micro no empieza en él y conserva sus días de trabajo', () => {
+  const d = base();
+  d.micros[0].dias = 2;
+  d.micros[0].fecha = '2026-10-01';
+  d.feriados = ['2026-10-08'];
+  const x = alargaConLaRonda(d, 'p1', 'e-micro', '2026-10-09');
+  assert.deepEqual([x.fecha, x.dias, x.fin], ['2026-10-07', 3, '2026-10-09']);
+  const mi = devolverYAlargar({ proyectoId: 'p1', entregableId: 'e-micro', comentarios: 'Falta', plazo: '2026-10-09' })(ronda(d, 'e-micro', 1)).micros[0];
+  assert.deepEqual([mi.fecha, rangoMicro(mi).fin], ['2026-10-07', '2026-10-09']);
+});

@@ -1,7 +1,7 @@
 // Catálogos editables: categorías (crear/renombrar/color/eliminar) y estados
 // de proyecto (nombre y color; los ids son fijos porque cargan semántica de
 // flujo). Los colores salen de la paleta profesional asignable de la identidad.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Dialog } from './DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -38,6 +38,7 @@ export function SelectorColor({ valor, onChange, etiqueta }) {
 // en pantallas angostas la paleta se apilaba en columna.
 function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
   const [paleta, setPaleta] = useState(false);
+  const antes = useRef('');
   const nombreColor = PALETA_ASIGNABLE.find((c) => c.hex === item.color)?.nombre ?? 'Color';
   return (
     <div className="cat-fila">
@@ -47,6 +48,9 @@ function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
         value={item.nombre}
         aria-label={`Nombre de ${etiqueta}`}
         onChange={(e) => onNombre(e.target.value)}
+        onFocus={() => { antes.current = item.nombre; }}
+        // Un nombre vacío dejaría el estado o la categoría sin rótulo en toda la app.
+        onBlur={() => { if (!item.nombre.trim() && antes.current.trim()) onNombre(antes.current); }}
       />
       <button
         type="button"

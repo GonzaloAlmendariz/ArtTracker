@@ -483,3 +483,10 @@ test('eliminar una fecha de un evento que se repite deja las demás', () => {
   const ninguna = fechasDeEvento(evento).reduce((d, fecha) => omitirFechaDeEvento('ev', fecha)(d), base);
   assert.deepEqual(ninguna.eventos, []);
 });
+
+test('las fases en otro orden no dan por cerrado ni por empezado el proyecto', () => {
+  const fase = (nombre, inicio, fin) => ({ id: nombre, nombre, inicio, fin });
+  const proyecto = { id: 'p-1', estado: 'planificacion', etapaPipeline: null, etapas: [fase('Ejecución', '2026-11-02', '2027-02-26'), fase('Kickoff', '2026-09-07', '2026-10-09')] };
+  assert.deepEqual(detectarProyecto({ macros: [], micros: [] }, proyecto, '2026-10-20'), { estado: 'ejecucion' });
+  assert.deepEqual(detectarProyecto({ macros: [], micros: [] }, proyecto, '2026-08-20'), { pipeline: 'diseno' });
+});

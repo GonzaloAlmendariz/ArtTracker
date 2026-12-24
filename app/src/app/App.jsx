@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   HashRouter, Routes, Route, Navigate,
-  useNavigate, useParams, useSearchParams, useLocation,
+  useNavigate, useNavigationType, useParams, useSearchParams, useLocation,
 } from 'react-router-dom';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -55,7 +55,8 @@ import { entregableVencido } from '../lib/revision.js';
 import './loading.css';
 import { urgentesDeMiEquipo } from '../lib/bandeja.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../lib/esperas.js';
-import { hoyISO, rangoMicro } from '../lib/domain.js';
+import { proyectoEnPausa } from '../lib/project-lifecycle.js';
+import { entregableNoAplica, hoyISO, rangoMicro } from '../lib/domain.js';
 import { pideAyudaDeAtajos } from '../lib/atajos.js';
 import { instalarTituloDeCortados } from '../lib/texto-cortado.js';
 import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../lib/vistas-recordadas.js';
@@ -567,6 +568,15 @@ function Shell({ tema, onCambiarTema }) {
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const [ajustesAbierto, setAjustesAbierto] = useState(false);
+  // Al volver atrás cambia la pantalla: el buscador y Ajustes no quedan encima
+  // de otra. Los formularios sí, para no perder lo escrito.
+  const llegada = useNavigationType();
+  useEffect(() => {
+    if (llegada !== 'POP') return;
+    setPaletaAbierta(false);
+    setAjustesAbierto(false);
+    setAtajosAbierto(false);
+  }, [location.pathname, llegada]);
   const [rielVisible, setRielVisible] = useState(leerRielVisible);
   const ventanaAngosta = useVentanaAngosta();
   // En ventanas anchas la C deja sus nombres a la vista; en angostas queda en
@@ -808,14 +818,15 @@ function Shell({ tema, onCambiarTema }) {
   const conteosProyecto = useMemo(() => {
     if (!data || !proyectoContextoId) return {};
     const hoy = hoyISO();
+    const enPausa = proyectoEnPausa(data.proyectos.find((p) => p.id === proyectoContextoId));
     const abiertas = [...(data.macros ?? []), ...(data.micros ?? [])]
-      .filter((a) => a.proyectoId === proyectoContextoId && a.estado !== 'hecha' && !esperaActiva(a));
+      .filter((a) => a.proyectoId === proyectoContextoId && a.estado !== 'hecha' && !enPausa && !esperaActiva(a));
     const vencidas = abiertas.filter((a) => {
       const fin = a.macroId !== undefined && a.fecha ? rangoMicro(a).fin : a.fin;
       return fin && fin < hoy;
     }).length;
     const proyecto = data.proyectos.find((p) => p.id === proyectoContextoId);
-    const enRevision = (proyecto?.entregables ?? []).filter((e) => e.estado === 'en_revision').length;
+    const enRevision = (proyecto?.entregables ?? []).filter((e) => e.estado === 'en_revision' && !entregableNoAplica(e)).length;
     return {
       'proyectos:plan-trabajo': vencidas ? { total: vencidas, tono: 'vencido', texto: `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}` } : null,
       'proyectos:insumos-entregables': enRevision ? { total: enRevision, tono: 'revision', texto: `${enRevision} en revisión` } : null,
@@ -839,7 +850,10 @@ function Shell({ tema, onCambiarTema }) {
       const fin = a.macroId !== undefined && a.fecha ? rangoMicro(a).fin : a.fin;
       if (fin && fin < hoy) ids.add(a.proyectoId);
     }
-    for (const p of data?.proyectos ?? []) if ((p.entregables ?? []).some((e) => entregableVencido(e, hoy))) ids.add(p.id);
+    for (const p of data?.proyectos ?? []) {
+      if ((p.entregables ?? []).some((e) => entregableVencido(e, hoy))) ids.add(p.id);
+      if (proyectoEnPausa(p)) ids.delete(p.id);
+    }
     return ids;
   }, [data]);
   const objetoProyectos = useMemo(() => ({

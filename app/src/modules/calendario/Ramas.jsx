@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
-import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { contar, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { proyectosConArbol } from '../../lib/ramas.js';
 import { arbolEnGrupos } from '../../lib/arbol-del-plan.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
@@ -28,6 +28,12 @@ const NOMBRES = [
   { id: 'todo', label: 'Macros y micros' },
 ];
 const ESTADO_LABEL = { pendiente: 'Pendiente', en_curso: 'En curso', hecha: 'Hecha', no_aplica: 'Ya no aplica' };
+// Sin ceros: un plan sin micros o sin fases no los cuenta.
+const cuentasDe = (arbol) => {
+  const micros = [...arbol.ramas.flatMap((r) => r.hojas), ...arbol.sueltas].filter((h) => h.kind === 'micro').length;
+  return [[arbol.fases.length, 'fase', 'fases'], [arbol.ramas.length, 'macro', 'macros'], [micros, 'micro', 'micros']]
+    .filter(([n]) => n > 0).map(([n, uno, varios]) => contar(n, uno, varios)).join(', ');
+};
 const rango = (a, b) => (a === b ? fmtCorto(a) : `${fmtCorto(a)} al ${fmtCorto(b)}`);
 
 export default function Ramas() {
@@ -108,7 +114,7 @@ export default function Ramas() {
       <PageHeader
         eyebrow={antetituloDe('calendario', 'ramas') ?? 'Fechas'}
         title="Vista de árbol"
-        meta={vista === 'bosque' ? `${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'} en marcha` : arbol && !arbol.vacio ? `${arbol.fases.length} ${arbol.fases.length === 1 ? 'fase' : 'fases'}, ${arbol.ramas.length} ${arbol.ramas.length === 1 ? 'macro' : 'macros'}, ${arbol.ramas.reduce((n, r) => n + r.hojas.filter((h) => h.kind === 'micro').length, 0) + arbol.sueltas.filter((h) => h.kind === 'micro').length} micros` : undefined}
+        meta={vista === 'bosque' ? `${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'} en marcha` : arbol && !arbol.vacio ? cuentasDe(arbol) : undefined}
       />
       {proyectos.length > 0 && (
         <section className="page-frame-toolbar view-toolbar ramas-toolbar" aria-label="Opciones de la vista de árbol">

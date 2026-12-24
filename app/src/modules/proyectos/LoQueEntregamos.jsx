@@ -12,7 +12,8 @@ import AppDateField from '../../components/AppDateField.jsx';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
-import { fmtCorto, hoyISO } from '../../lib/domain.js';
+import { faseDeLaFecha } from '../../lib/acordado.js';
+import { feriadoDe, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { leerEspacio } from '../../lib/espacio.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
@@ -98,8 +99,7 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
   const [texto, setTexto] = useState('');
   const [repite, setRepite] = useState(false);
   const [serie, setSerie] = useState({ nombre: '', macroId: '', desde: '', hasta: '', cadaSemanas: 1, tipo: 'reporte-de-avance' });
-  const anio = Number((proyecto.deadline ?? hoyISO()).slice(0, 4));
-  const filas = useMemo(() => leerLineasEntregables(texto, { data, anio }), [texto, data, anio]);
+  const filas = useMemo(() => leerLineasEntregables(texto, { data, fechaFinal: proyecto.deadline }), [texto, data, proyecto.deadline]);
   // Una serie vive en una macro (sus entregas son micros de un día).
   const macros = (data.macros ?? []).filter((m) => m.proyectoId === proyecto.id);
   const macroSerie = macros.find((m) => m.id === serie.macroId);
@@ -116,7 +116,7 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
       aplicarConDeshacer({
         toast, mutate, colecciones: ['proyectos'], uniqueID: 'lo-que-entregamos',
         cambio: anotarEntregables({ proyectoId: proyecto.id, filas, hoy: hoyISO() }),
-        mensaje: `${plural(filas.length, 'entregable anotado', 'entregables anotados')} en "Lo que entregamos"`,
+        mensaje: `${plural(filas.length, 'entregable anotado', 'entregables anotados')}`,
       });
     }
     onCerrar();
@@ -168,7 +168,7 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
             </span>
             <Selector label="Tipo" value={serie.tipo ?? undefined} options={espacio.tiposEntregable.map((t) => ({ value: t.id, label: t.nombre }))}
               onChange={(tipo) => setSerie({ ...serie, tipo })} />
-            {fechasSerie.length > 0 && <p className="panel-hint">{`${plural(fechasSerie.length, 'entrega', 'entregas')}: ${fechasSerie.map(fmtCorto).join(', ')}.`}</p>}
+            {fechasSerie.length > 0 && <p className="panel-hint">{`${plural(fechasSerie.length, 'entrega', 'entregas')}: ${fechasSerie.map((f) => `${fmtCorto(f)}${feriadoDe(data, f) ? ` (${feriadoDe(data, f).nombre || 'feriado'})` : ''}`).join(', ')}.`}</p>}
           </>
         )}
         <div className="dialog-actions">
@@ -280,7 +280,7 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
                       <span className="lo-que-entregamos-acciones">
                         <Button label="Crear la macro" variant="ghost" size="sm" onClick={() => setCreando({
                           entregable: e, nombre: e.nombre, fin: e.fecha, inicio: inicioSugerido(e.fecha) ?? e.fecha,
-                          etapaId: etapas.find((x) => x.inicio <= e.fecha && e.fecha <= x.fin)?.id ?? etapas.at(-1)?.id ?? null,
+                          etapaId: faseDeLaFecha(proyecto, e.fecha)?.id ?? null,
                         })} />
                         {actividades.length > 0 && <Button label="Unir a una actividad" variant="ghost" size="sm" onClick={() => setUniendo(e)} />}
                       </span>

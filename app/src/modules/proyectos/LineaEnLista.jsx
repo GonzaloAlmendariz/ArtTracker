@@ -4,7 +4,8 @@
 import { useMemo } from 'react';
 import { entregableCerrado, hoyISO, rangoMicro } from '../../lib/domain.js';
 import { avanceDeMacro, partesDelNombre } from '../../lib/lista-del-plan.js';
-import { lineaDeProyecto, lugarEn, ventanaDeLineas } from '../../lib/linea-proyecto.js';
+import { estadoDeTramo, lineaDeProyecto, lugarEn, ventanaDeLineas } from '../../lib/linea-proyecto.js';
+import { entregableVencido } from '../../lib/revision.js';
 import LineaProyecto, { EjeLinea } from '../../components/LineaProyecto.jsx';
 import './linea-en-lista.css';
 
@@ -42,13 +43,13 @@ export function BarraDeFila({ ventana, actividad, kind, entregables = [], serie 
     const { inicio, fin } = tipo === 'macro' ? x : rangoMicro(x);
     return inicio && fin && {
       id: x.id, nombre: x.nombre, inicio, fin,
-      estado: x.estado === 'hecha' ? 'hecha' : fin < hoy ? 'atrasada' : inicio <= hoy ? 'en-curso' : 'por-venir',
+      estado: estadoDeTramo(x, inicio, fin, hoy),
     };
   };
   const tramos = (serie ? serie.map((x) => tramo(x, 'micro')) : [tramo(actividad, kind)]).filter(Boolean);
   if (!tramos.length) return null;
   const entregas = entregables.filter((e) => e.fecha && !e.porDefinir)
-    .map((e) => ({ id: e.id, nombre: e.nombre, fecha: e.fecha, estado: entregableCerrado(e) ? 'hecha' : e.fecha < hoy ? 'atrasada' : 'por-venir' }));
+    .map((e) => ({ id: e.id, nombre: e.nombre, fecha: e.fecha, estado: entregableCerrado(e) ? 'hecha' : entregableVencido(e, hoy) ? 'atrasada' : 'por-venir' }));
   return (
     <span className="plan-linea plan-linea-fila" data-macro={kind === 'macro' || undefined} aria-hidden="true">
       <LineaProyecto linea={{ tramos, entregas, inicio: null, fin: null, final: null }} ventana={{ ...ventana, meses: [] }} hoy="9999-12-31" color="var(--p-color)" />

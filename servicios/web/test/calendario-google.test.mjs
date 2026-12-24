@@ -196,6 +196,17 @@ test('cuerpoEventoGoogle: sin hora es de día completo y un enlace propio va com
   assert.deepEqual(invitadosLimpios(['a@b.co', 'A@B.co', 'x', '<a@b.co>']), ['a@b.co']);
 });
 
+test('al cambiar una reunión, los invitados conservan su respuesta y puede pasar a todo el día', async () => {
+  const { pedir, cookie, google } = await preparar();
+  await conectar(pedir, cookie);
+  const creado = await (await pedir('/api/calendario/eventos', { metodo: 'POST', cookie, cuerpo: { evento: REUNION, invitados: ['a@ejemplo.com', 'b@ejemplo.com'] } })).json();
+  google.eventos.get(creado.googleId).attendees = [{ email: 'a@ejemplo.com', responseStatus: 'accepted' }, { email: 'b@ejemplo.com', responseStatus: 'needsAction' }];
+  await pedir('/api/calendario/eventos', { metodo: 'POST', cookie, cuerpo: { evento: { ...REUNION, horaInicio: '', horaFin: '' }, invitados: ['a@ejemplo.com', 'c@ejemplo.com'], googleId: creado.googleId } });
+  const { cuerpo } = google.pedidos.find((p) => p.metodo === 'PATCH');
+  assert.deepEqual(cuerpo.attendees, [{ email: 'a@ejemplo.com', responseStatus: 'accepted' }, { email: 'c@ejemplo.com' }]);
+  assert.deepEqual(cuerpo.start, { date: '2026-12-22', dateTime: null, timeZone: null });
+});
+
 test('un Meet que Google deja pendiente se recuerda y no se pide otro al editar', async () => {
   const { pedir, cookie, google } = await preparar({}, { meetPendiente: true });
   await conectar(pedir, cookie);

@@ -224,6 +224,7 @@ export function useConversacion(canal, { visible = true } = {}) {
     }
     const r = await chat.reaccionar(mensajeId, emoji);
     if (!r.ok) {
+      setAvisoBien(false);
       setAviso(r.error);
       if (previo) setMensajes((p) => ({ ...p, lista: mezclarMensajes(p.lista, [previo]) }));
       return false;
