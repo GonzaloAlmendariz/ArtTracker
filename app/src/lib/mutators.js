@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, correoEnUso, correoValido, normalizarCorreo, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  addDays, DIAS_MICRO, diffDays, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
+  addDays, DIAS_MICRO, diffDays, fechasDeEvento, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
 import { normalizarPeriodo } from './periodos.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
@@ -2311,7 +2311,19 @@ export const updEvento = (id, patch) => (d) => {
   const siguiente = { ...actual, ...patch };
   if (!horarioEventoValido(siguiente)) return d;
   if (siguiente.proyectoId && !proyectoOperativo(d, siguiente.proyectoId)) return d;
-  return { ...d, eventos: patchList(d.eventos, id, patch) };
+  // Las fechas eliminadas de una serie se corren con ella.
+  const dias = actual.fechasOmitidas?.length && patch.fecha ? diffDays(actual.fecha, patch.fecha) : 0;
+  const omitidas = dias ? { fechasOmitidas: actual.fechasOmitidas.map((fecha) => addDays(fecha, dias)) } : {};
+  return { ...d, eventos: patchList(d.eventos, id, { ...patch, ...omitidas }) };
+};
+// Quita una sola fecha de un evento que se repite. Con la última se va el evento.
+export const omitirFechaDeEvento = (id, fecha) => (d) => {
+  const evento = d.eventos.find((e) => e.id === id);
+  const fechas = fechasDeEvento(evento);
+  if (!fechas.includes(fecha)) return d;
+  if (fechas.length === 1) return delEvento(id)(d);
+  if (evento.origenComite?.tipo === 'cartera' || (evento.proyectoId && !proyectoOperativo(d, evento.proyectoId))) return d;
+  return { ...d, eventos: patchList(d.eventos, id, { fechasOmitidas: [...(evento.fechasOmitidas ?? []), fecha].sort() }) };
 };
 export const delEvento = (id) => (d) =>
   d.eventos.some((evento) => evento.id === id && (

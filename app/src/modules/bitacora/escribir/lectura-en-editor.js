@@ -99,6 +99,10 @@ function decorar(doc, estado, puente) {
     const dibujo = { ...attrs, class: clases.join(' '), spellcheck: 'false', style: `--p-color:${color}${icono ? `;--np-icono:var(--np-i-${icono})` : ''}` };
     decos.push(fija ? Decoration.node(fija.pos, fija.pos + 1, dibujo) : Decoration.inline(desde, hasta, dibujo));
   }
+  // "Se atrasa una semana. Mejor dos": lo que ya no vale queda tachado.
+  for (const { tacha } of nota.lecturas) {
+    if (tacha) decos.push(Decoration.inline(aPosicion(documento, tacha.i), aPosicion(documento, tacha.i + tacha.l, true), { class: 'np-ya-no' }));
+  }
   // El contexto se ve aparte, con los asteriscos apenas marcados.
   for (const { i, l, abierto, soloCierra } of nota.contextos) {
     const de = aPosicion(documento, i);
@@ -201,6 +205,21 @@ export function decirDeCual(view, { i, rotulo, titulo }) {
 }
 
 export const conAnclas = (view, anclas) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, anclas }));
+// Contestar una pregunta no escribe nada, y por eso el historial del editor no lo
+// guarda: se recuerda aparte para que ⌘Z traiga la pregunta de vuelta.
+const contestadas = new WeakMap();
+export function contestarCon(view, anclas) {
+  contestadas.set(view, [...(contestadas.get(view) ?? []), { doc: view.state.doc, anclas: CLAVE_LECTURA.getState(view.state).anclas }]);
+  conAnclas(view, anclas);
+}
+function deshacerRespuesta(view) {
+  const previas = contestadas.get(view) ?? [];
+  const ultima = previas.at(-1);
+  if (!ultima?.doc.eq(view.state.doc)) return false;
+  contestadas.set(view, previas.slice(0, -1));
+  conAnclas(view, ultima.anclas);
+  return true;
+}
 // Sin esperar la pausa: se ve todo lo que la nota dice hasta aquí.
 export const asentar = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { quieto: true, alSalir: true }).setMeta('addToHistory', false));
 export const releer = (view) => view.dispatch(view.state.tr.setMeta(CLAVE_LECTURA, { releer: true }).setMeta('addToHistory', false));
@@ -261,6 +280,7 @@ export const LecturaDeNota = Extension.create({
       ArrowDown: () => Boolean(puente()?.elegirOtra?.(1)),
       ArrowUp: () => Boolean(puente()?.elegirOtra?.(-1)),
       ArrowRight: () => aceptar(true),
+      'Mod-z': () => deshacerRespuesta(this.editor.view),
       'Mod-Enter': () => { puente()?.guardar(); return true; },
       'Alt-ArrowUp': () => correrFecha(1),
       'Alt-ArrowDown': () => correrFecha(-1),

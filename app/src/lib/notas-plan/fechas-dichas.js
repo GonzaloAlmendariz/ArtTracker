@@ -243,7 +243,7 @@ export function crearFechas({ hoy, esHabil }) {
     // "del 8 al 12 de febrero": el mes vale para las dos
     for (const m of z.matchAll(
       new RegExp(
-        `\\b((?:entre\\s+)?(?:del?|el|entre el|desde el)\\s+)(?:${DS}\\s+)?${NN}(\\s+(?:de\\s+${ME}\\s+)?(?:al?|y|hasta)\\s+(?:el\\s+)?)(?:${DS}\\s+)?${NN}(?:\\s+de\\s+${ME})?(?!\\s*(?:%|casos|de\\s+cada))`,
+        `\\b((?:entre\\s+)?(?:del?|el|entre el|desde el)\\s+)(?:${DS}\\s+)?${NN}(\\s+(?:de\\s+${ME}\\s+)?(?:al?|y|hasta)\\s+(?:el\\s+)?)(?:${DS}\\s+)?${NN}(?:\\s+de\\s+${ME})?\\b(?!\\s*(?:%|casos|de\\s+cada|dias?\\b|semanas?\\b|mes(?:es)?\\b))`,
         'g',
       ),
     )) {

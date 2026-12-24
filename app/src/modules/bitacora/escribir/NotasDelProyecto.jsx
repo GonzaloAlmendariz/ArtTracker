@@ -3,6 +3,7 @@
 // cada cambio con la frase que lo explica.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import BitacoraFormattedContent from '../../../components/BitacoraFormattedContent.jsx';
+import { MarcaPorEnviar } from '../../../components/PorEnviar.jsx';
 import { Avatar, IconButton } from '../../../components/ui.jsx';
 import { IconCerrar, IconDesplegar, IconSecReuniones } from '../../../lib/icons.js';
 import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
@@ -13,11 +14,12 @@ import { ListaDeCambios, rotuloDeCambio, rotulosDeNota } from './rotulos.jsx';
 const POR_VEZ = 20;
 
 // Cuándo se escribió, si fue en una reunión y quién.
-function Cabeza({ iso, hoy, reunion, autor }) {
+function Cabeza({ iso, hoy, reunion, autor, notaId = null }) {
   return (
     <header className="np-nota-cabeza">
       <time className="tnum" dateTime={iso}>{deIso(iso) === hoy ? 'Hoy' : conDia(deIso(iso))}</time>
       {reunion && <span><IconSecReuniones aria-hidden="true" />Reunión</span>}
+      <MarcaPorEnviar notaId={notaId} />
       {autor && <Avatar resp={autor} title={autor.nombre} />}
     </header>
   );
@@ -94,7 +96,7 @@ export default function NotasDelProyecto({ notas, hoy, porId, reunionId = null, 
       <ol className="np-notas-lista">
         {visibles.map((n) => (
           <li key={n.id} className="np-nota" data-nota={n.id} {...marcaRecien(recientes, n.id)}>
-            <Cabeza iso={n.fecha} hoy={hoy} reunion={n.tipo === 'reunion'} autor={n.autorId ? porId(n.autorId) : null} />
+            <Cabeza iso={n.fecha} hoy={hoy} notaId={n.id} reunion={n.tipo === 'reunion'} autor={n.autorId ? porId(n.autorId) : null} />
             <TextoPlegable><BitacoraFormattedContent texto={n.texto} /></TextoPlegable>
             <ListaDeCambios rotulos={rotulosDeNota(n.plan ?? [])} />
           </li>

@@ -26,7 +26,7 @@ import { entregableCerrado } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { esEvento, estadoCatalogo } from '../../lib/domain.js';
 import { entregableVencido, ventanasDeRevision } from '../../lib/revision.js';
-import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, useAccionEnCurso } from '../../components/ui.jsx';
+import { EmptyState, FiltroProyecto, IconButton, ViewSwitch } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
@@ -37,12 +37,13 @@ import {
   capturarLineaBaseCronograma,
   claveCronograma,
 } from '../../lib/schedule-baseline.js';
+import DescargarCronograma from './DescargarCronograma.jsx';
 import { actividadCoincideCronograma, colapsadasParaNivel, proyectosCronogramaVisibles } from '../../lib/gantt-model.js';
 import { analizarRutaCritica, claveActividadCronograma } from '../../lib/schedule-critical.js';
 import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import {
   IconBandera, IconCronograma, IconDesplegar, IconExportar, IconFiltros,
-  IconEditar, IconHistorial, IconHoy, IconImportar, IconInforme, IconMasAcciones,
+  IconEditar, IconHistorial, IconHoy, IconImportar, IconMasAcciones,
   IconDependenciaAtras, IconVentana,
 } from '../../lib/icons.js';
 import { tipoDeMicro } from '../../lib/tipo-micro.js';
@@ -67,7 +68,6 @@ import GanttEntregableInspector from './GanttEntregableInspector.jsx';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { nombreCorto, responsablesActivos } from '../../lib/team-management.js';
-import { errorConPaso } from '../../lib/mensaje-error.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import PersonaGantt from './PersonaGantt.jsx';
 import RecorridoSemanas from './RecorridoSemanas.jsx';
@@ -166,7 +166,7 @@ export default function Gantt({
   // Fechas o responsables cambiados en un formulario del anfitrión, por explicar.
   cambioSolicitado = null, onCambioAtendido = null,
 }) {
-  const { mutate, setError, vistaDelEquipo = false } = useStore();
+  const { mutate, vistaDelEquipo = false } = useStore();
   const toast = useToast();
   const hoy = hoyISO();
   // Lo que se mueve se explica antes de guardarse: mientras tanto el
@@ -219,7 +219,6 @@ export default function Gantt({
   // (Gonzalo, 20 dic: «por defecto es detalle y días»), en todo tamaño.
   const nivelInicial = 'detalle';
   const [nivel, setNivel] = useState(nivelInicial);
-  const [accionEnCurso, correrAccion] = useAccionEnCurso();
   const [zoom, setZoom] = useState(ZOOM_INICIAL);
   const [ocultarHechas, setOcultarHechas] = useState(false);
   const [responsableFiltro, setResponsableFiltro] = useState('todos');
@@ -233,6 +232,7 @@ export default function Gantt({
   const [soloFueraDeFecha, setSoloFueraDeFecha] = useState(false);
   const [mostrarRutaCritica, setMostrarRutaCritica] = useState(false);
   const [mostrarLineaBase, setMostrarLineaBase] = useState(true);
+  const [descargando, setDescargando] = useState(false);
   const [mensajeLineaBase, setMensajeLineaBase] = useState('');
   const [confirmarLineaBase, setConfirmarLineaBase] = useState(false);
   const [importarCronograma, setImportarCronograma] = useState(false);
@@ -1675,80 +1675,6 @@ export default function Gantt({
   })).length, 0);
   const hoyFueraDeVentana = hoy < modelo.desdeReal || hoy > modelo.hastaReal;
 
-  const exportarCronograma = async () => {
-    try {
-      const { generarCronogramaEjecutivo, nombreCronogramaEjecutivo } = await import('../../lib/schedule-report.js');
-      const nivelExportado = NIVEL_INFO[nivel] ? nivel : 'detalle';
-      const etiquetaAlcance = alcance === 'proyecto' && proyecto
-        ? proyecto.codigo
-        : 'cartera';
-      const contenido = generarCronogramaEjecutivo(guardada, {
-        proyectoIds: proyectosVisibles.map((item) => item.id),
-        responsableId: responsableFiltro,
-        soloFueraDeFecha,
-        incluirHechas: !ocultarHechas,
-        nivel: nivelExportado,
-        hoy,
-        fechaInicio: modelo.desdeReal,
-        fechaFin: modelo.hastaReal,
-      });
-      const nombre = nombreCronogramaEjecutivo(etiquetaAlcance, hoy);
-      let ok;
-      if (window.arttracker?.exportSchedule) {
-        ok = await window.arttracker.exportSchedule(contenido, nombre);
-      } else {
-        const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
-        const enlace = document.createElement('a');
-        enlace.href = URL.createObjectURL(blob);
-        enlace.download = nombre.replace(/\.pdf$/i, '.html');
-        enlace.click();
-        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
-        ok = true;
-      }
-      if (ok) {
-        setMensajeLineaBase('Cronograma exportado a PDF');
-        setTimeout(() => setMensajeLineaBase(''), 2400);
-      }
-    } catch (error) {
-      setError(errorConPaso('No se pudo exportar el cronograma.', 'Si el archivo está abierto en otro programa, ciérralo o elige otra carpeta. Luego vuelve a intentarlo.', error));
-    }
-  };
-
-  // Publicar el workbench: HTML autocontenido de solo lectura con la ventana
-  // visible, el nivel de detalle actual y la agenda por persona. Sale por el
-  // mismo canal que el corte ejecutivo (exportPortfolio) con fallback blob.
-  const publicarCronograma = async () => {
-    try {
-      const { generarCronogramaPublicado, nombreCronogramaPublicado } = await import('../../lib/schedule-publish.js');
-      const etiquetaAlcance = alcance === 'proyecto' && proyecto ? proyecto.codigo : 'cartera';
-      const contenido = generarCronogramaPublicado(guardada, {
-        proyectoIds: proyectosVisibles.map((item) => item.id),
-        hoy,
-        fechaInicio: modelo.desdeReal,
-        fechaFin: modelo.hastaReal,
-        nivel: NIVEL_INFO[nivel] ? nivel : 'detalle',
-        incluirHechas: !ocultarHechas,
-      });
-      const nombre = nombreCronogramaPublicado(etiquetaAlcance, hoy);
-      let ok;
-      if (window.arttracker?.exportPortfolio) {
-        // El canal de escritorio imprime el documento; conserva el nombre base.
-        ok = await window.arttracker.exportPortfolio(contenido, nombre.replace(/\.html$/i, '.pdf'));
-      } else {
-        const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
-        const enlace = document.createElement('a');
-        enlace.href = URL.createObjectURL(blob);
-        enlace.download = nombre;
-        enlace.click();
-        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
-        ok = true;
-      }
-      if (ok) toast({ body: 'Cronograma publicado para el equipo', uniqueID: 'schedule-publish' });
-    } catch (error) {
-      setError(errorConPaso('No se pudo publicar el cronograma.', 'Si el archivo está abierto en otro programa, ciérralo o elige otra carpeta. Luego vuelve a intentarlo.', error));
-    }
-  };
-
   const filtroResponsable = (
     <label className={`gantt-owner-filter ${responsableFiltro !== 'todos' ? 'is-active' : ''}`.trim()}>
       <span className="sr-only">Responsable</span>
@@ -2011,13 +1937,8 @@ export default function Gantt({
                   {puedeRevertirImportacion && <button className="btn-ghost" onClick={() => setConfirmarReversionImportacion(true)} title="Restaurar el cronograma anterior a la última importación">
                     <IconHistorial aria-hidden="true" /> Revertir última importación
                   </button>}
-                  <button className="btn-ghost" onClick={() => correrAccion('exportar', exportarCronograma)} title="Exportar la vista actual a PDF"
-                    disabled={accionEnCurso !== null} aria-busy={accionEnCurso === 'exportar' || undefined}>
-                    <IconInforme aria-hidden="true" /> {accionEnCurso === 'exportar' ? 'Exportando…' : 'Exportar PDF'}
-                  </button>
-                  <button className="btn-ghost" onClick={() => correrAccion('publicar', publicarCronograma)} title="Compartir la vista actual con el equipo (solo lectura, con agenda por persona)"
-                    disabled={accionEnCurso !== null} aria-busy={accionEnCurso === 'publicar' || undefined}>
-                    <IconExportar aria-hidden="true" /> {accionEnCurso === 'publicar' ? 'Publicando…' : 'Publicar cronograma'}
+                  <button className="btn-ghost" onClick={() => setDescargando(true)} title="Una hoja por proyecto, para el equipo o para el cliente">
+                    <IconExportar aria-hidden="true" /> Descargar PDF
                   </button>
                 </section>
               )}
@@ -2636,6 +2557,15 @@ export default function Gantt({
         />}
       </div>
       {aire > 0 && <div aria-hidden="true" style={{ height: aire }} />}
+      {descargando && (
+        <DescargarCronograma
+          data={guardada}
+          proyectos={proyectosVisibles}
+          filtros={{ responsableId: responsableFiltro, soloFueraDeFecha, incluirHechas: !ocultarHechas }}
+          hoy={hoy}
+          onClose={() => setDescargando(false)}
+        />
+      )}
       {!readOnly && importarCronograma && <ScheduleImportDialog data={guardada} defaultProjectId={proyecto?.id}
         onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
       {!readOnly && (

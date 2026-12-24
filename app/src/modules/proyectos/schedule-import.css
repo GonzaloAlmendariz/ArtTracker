@@ -148,7 +148,7 @@
 .schedule-create-mode strong { font-size: var(--text-micro); }
 .schedule-create-mode span { color: var(--text-soft); font-size: var(--text-micro); }
 
-.schedule-change-summary { display: grid; grid-template-columns: repeat(3, .8fr) 1.6fr; margin: var(--space-3) 0 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-paper); }
+.schedule-change-summary { display: grid; grid-template-columns: 1fr 2fr; margin: var(--space-3) 0 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-paper); }
 .schedule-change-summary > div { display: grid; gap: 1px; padding: var(--space-3) var(--space-3); border-right: 1px solid var(--border); }
 .schedule-change-summary > div:last-child { border-right: 0; }
 .schedule-change-summary dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }

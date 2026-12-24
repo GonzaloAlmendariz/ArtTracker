@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -1127,6 +1127,7 @@ const definiciones = [
     esquema: objeto({
       proyectoId: ID,
       plan: { type: 'object', description: 'El plan que devuelve analizarLibroCronograma (con activities).' },
+      elecciones: { type: 'object', description: 'Donde ArtTracker y el Excel difieren: { "<clave>:<nombre|fechas|responsable>": "app" | "excel" }. Sin elegir, queda lo de ArtTracker.' },
       desaparecidas: { type: 'string', enum: ['conservar', 'no_aplica'], default: 'conservar' },
       updateDeadline: { type: 'boolean', default: true },
       createDeliverables: { type: 'boolean', default: true },
@@ -1146,10 +1147,10 @@ const definiciones = [
       return () => r.datos;
     },
     resumen: (a, d, ctx) => {
-      const { totales: t } = planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy });
+      const { totales: t } = planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy, elecciones: a.elecciones });
       return `Reimportar el cronograma: ${t.nuevas} nuevas, ${t.cambian} cambian, ${t.iguales} iguales, ${t.desaparecidas} ya no están`;
     },
-    detalle: (a, d, ctx) => planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy }).lineas,
+    detalle: (a, d, ctx) => planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy, elecciones: a.elecciones }).lineas,
   },
 
   // ── Avance de campo ──────────────────────────────────────────────────────
@@ -1376,6 +1377,21 @@ const definiciones = [
       return mut.delEvento(a.id);
     },
     resumen: (a, d) => `Eliminar "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}"`,
+  },
+  {
+    nombre: 'evento.omitir_fecha',
+    grupo: 'agenda',
+    titulo: 'Eliminar una fecha de un evento que se repite',
+    descripcion: 'Quita una sola fecha de un evento que se repite; las demás quedan igual. Solo desde la interfaz.',
+    publica: false,
+    destructiva: true,
+    esquema: objeto({ id: ID, fecha: DIA }, ['id', 'fecha']),
+    construir: (a, d) => {
+      const evento = (d.eventos ?? []).find((e) => e.id === a.id) ?? falla(`No existe el evento ${a.id}`, 'no_encontrado');
+      if (!fechasDeEvento(evento).includes(a.fecha)) falla(`El evento no tiene la fecha ${a.fecha}`, 'no_encontrado');
+      return mut.omitirFechaDeEvento(a.id, a.fecha);
+    },
+    resumen: (a, d) => `Eliminar "${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}" del ${a.fecha}`,
   },
   {
     nombre: 'entregable.eliminar',

@@ -5,6 +5,7 @@ import { feriadosPeruEntre } from './feriados-peru.js';
 import { nombreDeEntrega } from './serie-entregas.js';
 import { padreDeMicro } from './schedule-import.js';
 import { macroAMicro } from './convertir-actividad.js';
+import { loQueTrae } from './schedule-import-conciliar.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 
 const MODES = new Set(['create', 'integrate', 'replace']);
@@ -93,15 +94,23 @@ function importedPhases(activities) {
   });
 }
 
-function applyPhases(project, phasePlans, mode, importId) {
+// `quedan`: las macros que el Excel no trae y siguen en su fase.
+function applyPhases(project, phasePlans, mode, importId, quedan = []) {
   const stages = mode === 'integrate' ? [...(project.etapas ?? [])] : [];
   const ids = new Map();
   for (const phase of phasePlans) {
     const existing = stages.find((item) => normalizarTexto(item.nombre) === normalizarTexto(phase.name));
     if (existing) {
-      existing.inicio = phase.inicio;
-      existing.fin = phase.fin;
-      existing.importSource = { importId, inferred: phase.inferred };
+      // Una fase marcada en ArtTracker no se acorta, y ninguna deja fuera lo que ya tiene.
+      const suyas = quedan.filter((macro) => macro.etapaId === existing.id && macro.inicio && macro.fin);
+      const propia = !existing.importSource && existing.inicio && existing.fin ? [existing] : [];
+      const rangos = [phase, ...suyas, ...propia];
+      stages[stages.indexOf(existing)] = {
+        ...existing,
+        inicio: rangos.map((x) => x.inicio).sort()[0],
+        fin: rangos.map((x) => x.fin).sort().at(-1),
+        ...(existing.importSource ? { importSource: { importId, inferred: phase.inferred } } : {}),
+      };
       ids.set(phase.name, existing.id);
       continue;
     }
@@ -201,7 +210,6 @@ export function aplicarImportacionCronograma(data, {
     ? captureCurrentSchedule(data, project, appliedAt)
     : null;
   const phases = importedPhases(activities);
-  const { stages, ids: phaseIds } = applyPhases(project, phases, mode, importId);
   const comparisonByKey = new Map(comparison.items.map((item) => [item.key, item]));
   const existingMacros = (data.macros ?? []).filter((item) => item.proyectoId === projectId);
   // Filas que entraron como micro en una importación anterior (L5).
@@ -210,6 +218,7 @@ export function aplicarImportacionCronograma(data, {
   const untouchedProjectMacros = mode === 'integrate'
     ? existingMacros.filter((item) => !comparison.items.some((candidate) => candidate.existingId === item.id))
     : [];
+  const { stages, ids: phaseIds } = applyPhases(project, phases, mode, importId, untouchedProjectMacros);
   const sourceBase = {
     importId,
     fileName: plan.fileName,
@@ -233,6 +242,8 @@ export function aplicarImportacionCronograma(data, {
       inicio: activity.start,
       fin: activity.end,
       responsableId: activity.responsibleId,
+      ...(existing?.responsableIds && (existing.responsableId ?? null) !== (activity.responsibleId ?? null)
+        ? { responsableIds: activity.responsibleId ? [activity.responsibleId] : [] } : {}),
       estado: existing?.estado ?? 'pendiente',
       predecesoraClave: existing?.predecesoraClave ?? null,
       importSource: {
@@ -248,6 +259,7 @@ export function aplicarImportacionCronograma(data, {
         dateEvidence: activity.dateEvidence,
         dateConfidence: activity.dateConfidence,
         externalGate: activity.externalGate,
+        traia: activity.traia ?? loQueTrae(activity),
       },
     };
   });
@@ -275,18 +287,22 @@ export function aplicarImportacionCronograma(data, {
     const macro = importedMacroByActivityKey.get(activity.key);
     if (!macro) continue;
     const previas = micros.filter((micro) => micro.macroId === macro.id);
+    const rangoAntes = existingMacros.find((item) => item.id === macro.id);
     const entregas = activity.serie.fechas.map((fecha, i) => {
       const n = i + 1;
       const nombre = nombreDeEntrega(activity.name, n, activity.serie.semanal);
       const previa = previas.find((micro) => micro.importSource?.activityKey === activity.key && micro.importSource?.entrega === n)
         ?? previas.find((micro) => micro.fecha === fecha);
+      // La entrega se mueve si cambió en el Excel y nadie la movió en ArtTracker.
+      const traia = previa?.importSource?.fecha;
+      const seMueve = traia ? traia !== fecha && previa.fecha === traia : macro.inicio !== rangoAntes?.inicio || macro.fin !== rangoAntes?.fin;
       const micro = previa
-        ? { ...previa, fecha, dias: 1 }
+        ? { ...previa, ...(seMueve ? { fecha, dias: 1 } : {}), ...(previa.importSource ? { importSource: { ...previa.importSource, fecha } } : {}) }
         : {
           id: uid('mi'), proyectoId: projectId, macroId: macro.id, nombre, fecha, dias: 1, estado: 'pendiente',
           responsableId: activity.responsibleId, responsableIds: activity.responsibleId ? [activity.responsibleId] : [],
           predecesoraClave: null,
-          importSource: { importId, activityKey: activity.key, entrega: n },
+          importSource: { importId, activityKey: activity.key, entrega: n, fecha },
         };
       return { n, micro };
     });
@@ -333,7 +349,8 @@ export function aplicarImportacionCronograma(data, {
       const name = deliverableName(activity);
       const macro = importedMacroByActivityKey.get(activity.key);
       const existingIndex = deliverables.findIndex((item) =>
-        item.importSource?.activityKey === activity.key
+        (macro && item.importSource && item.macroId === macro.id)
+        || item.importSource?.activityKey === activity.key
         || (normalizarTexto(item.nombre) === normalizarTexto(name) && item.fecha === activity.end));
       if (existingIndex >= 0) {
         deliverables[existingIndex] = {
