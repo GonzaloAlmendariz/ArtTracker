@@ -49,3 +49,7 @@
 @media (prefers-reduced-motion: reduce) {
   :where(input[type="checkbox"], input[type="radio"])::before { transition: none; }
 }
+
+/* Marcada en parte: una raya en lugar del visto. */
+:where(input[type="checkbox"]:not([role="switch"])):where(:indeterminate) { border-color: var(--primary); background: var(--primary); }
+:where(input[type="checkbox"]:not([role="switch"])):where(:indeterminate)::before { clip-path: inset(42% 12%); transform: none; }

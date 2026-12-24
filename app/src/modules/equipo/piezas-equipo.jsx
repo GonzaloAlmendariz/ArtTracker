@@ -39,7 +39,7 @@ export function QuienEs({ persona, esYo = false, detalle, fijo = false, classNam
 // ni quien tiene algo vencido sin terminar.
 export const regresa = ({ vuelve }) => (vuelve ? `Vuelve el ${fmtCorto(vuelve)}` : null);
 export const asignados = (dias) => `${fmtDias(dias)} ${dias === 1 ? 'día asignado' : 'días asignados'}`;
-export function MedidorDias({ dias, capacidad, partes, sinTerminar = 0, ausencia = null, className = '', ...resto }) {
+export function MedidorDias({ dias, capacidad, partes, sinTerminar = 0, ausencia = null, sobraBoton = null, className = '', ...resto }) {
   const sobra = Math.round((dias - capacidad) * 10) / 10;
   if (ausencia) {
     return (
@@ -54,7 +54,7 @@ export function MedidorDias({ dias, capacidad, partes, sinTerminar = 0, ausencia
     <span className={`medidor-dias tnum ${className}`.trim()} data-sobre={sobra > 0 ? '' : undefined} {...resto}>
       <span className="medidor-dias-cifra">
         {dias > 0 ? <><strong>{fmtDias(dias)}</strong> de {fmtDias(capacidad)} días</> : sinTerminar > 0 ? <strong className="medidor-dias-vencido">{sinTerminar} sin terminar</strong> : <strong>Libre</strong>}
-        {sobra > 0 && <em>{fmtDias(sobra)} de más</em>}
+        {sobra > 0 && (sobraBoton ? sobraBoton(`${fmtDias(sobra)} de más`) : <em>{fmtDias(sobra)} de más</em>)}
       </span>
       <MedidorCarga partes={partes} dias={dias} capacidad={capacidad} />
     </span>

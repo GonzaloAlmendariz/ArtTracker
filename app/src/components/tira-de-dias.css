@@ -9,6 +9,8 @@
   transition: background var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std), transform var(--dur-press) var(--ease-out);
 }
 .tira-dia-valor { font-size: var(--text-title); font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+/* Un día sin nada: un punto, no un cero. */
+.tira-dia-punto { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--text-faint); vertical-align: middle; }
 .tira-dia-nombre { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
 .tira-dia[data-tono="danger"] .tira-dia-valor { color: var(--danger-fg); }
 .tira-dia[data-tono="warn"] .tira-dia-valor { color: var(--warn-fg); }

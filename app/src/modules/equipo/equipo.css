@@ -4,6 +4,12 @@
 /* Cabecera de Integrantes: la ventana de estructura junto a agregar (U33). */
 .equipo-acciones-cabecera { display: inline-flex; align-items: center; gap: var(--space-2); }
 
+/* Ya hay alguien con ese nombre: quién es, debajo del campo. */
+.equipo-mismo-nombre { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); animation: pieza-sube var(--dur-base) var(--ease-out); }
+.equipo-mismo-nombre > span:nth-child(2) { display: grid; flex: 1; min-width: 0; font-size: var(--text-note); line-height: 1.35; overflow-wrap: anywhere; }
+.equipo-mismo-nombre strong { font-weight: 600; }
+.equipo-mismo-nombre small { color: var(--text-soft); font-size: var(--text-caption); }
+
 /* M12: el cambio de estado se confirma con movimiento, solo en el botón que se
    acaba de pulsar (lleva data-cambio), no en toda la lista al cargar. El ícono
    nuevo llega con escala y, al pasar a hecha, la marca se traza. */
