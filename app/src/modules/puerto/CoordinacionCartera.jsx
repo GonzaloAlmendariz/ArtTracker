@@ -135,9 +135,9 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           {desempeno.confirmadas > 0 ? (
             <>
               <div className="coord-desempeno-conteos">
-                <span data-tono="adelantada"><small>Adelantadas</small><strong className="tnum">{desempeno.adelantadas}</strong></span>
-                <span data-tono="a-tiempo"><small>A tiempo</small><strong className="tnum">{desempeno.aTiempo}</strong></span>
-                <span data-tono="atraso"><small>Con atraso</small><strong className="tnum">{desempeno.conAtraso}</strong></span>
+                {desempeno.adelantadas > 0 && <span data-tono="adelantada"><small>Adelantadas</small><strong className="tnum">{desempeno.adelantadas}</strong></span>}
+                {desempeno.aTiempo > 0 && <span data-tono="a-tiempo"><small>A tiempo</small><strong className="tnum">{desempeno.aTiempo}</strong></span>}
+                {desempeno.conAtraso > 0 && <span data-tono="atraso"><small>Con atraso</small><strong className="tnum">{desempeno.conAtraso}</strong></span>}
                 <span><small>Diferencia habitual con el plan</small><strong className="tnum">{formatoDesvio(desempeno.medianaDesvioDias)}</strong></span>
               </div>
               <ul className="coord-desempeno-lista">
@@ -180,7 +180,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             <>
               <div className="coord-desempeno-conteos coord-revision-metricas">
                 <span><small>Envíos a revisión</small><strong className="tnum">{revision.pasesARevision}</strong></span>
-                <span data-tono={revision.reincidencias > 0 ? 'atraso' : undefined}><small>Con más de un envío</small><strong className="tnum">{revision.reincidencias}</strong></span>
+                {revision.reincidencias > 0 && <span data-tono="atraso"><small>Con más de un envío</small><strong className="tnum">{revision.reincidencias}</strong></span>}
                 <span><small>De revisión a aprobación</small><strong className="tnum">{revision.medianaDiasRevision != null ? contar(revision.medianaDiasRevision, 'día', 'días') : 'Sin ciclos cerrados'}</strong></span>
               </div>
               {revision.enRevision.length > 0 ? (

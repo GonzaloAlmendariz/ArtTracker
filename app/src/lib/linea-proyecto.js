@@ -27,8 +27,20 @@ export function tramosDeProyecto(data, proyecto, hoy = hoyISO()) {
     .sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin));
 }
 
+// Un proyecto que solo tiene fases dibuja sus fases.
+function tramosDeFases(proyecto, hoy) {
+  return lista(proyecto.etapas)
+    .filter((fase) => fase?.inicio && fase?.fin)
+    .map((fase) => ({
+      id: fase.id, nombre: fase.nombre, inicio: fase.inicio, fin: fase.fin, responsableIds: [], fase: true,
+      estado: fase.fin < hoy ? 'hecha' : fase.inicio <= hoy ? 'en-curso' : 'por-venir',
+    }))
+    .sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin));
+}
+
 export function lineaDeProyecto(data, proyecto, hoy = hoyISO()) {
-  const tramos = tramosDeProyecto(data, proyecto, hoy);
+  const macros = tramosDeProyecto(data, proyecto, hoy);
+  const tramos = macros.length ? macros : tramosDeFases(proyecto, hoy);
   const entregas = lista(proyecto.entregables)
     .filter((e) => e?.fecha && !e.porDefinir)
     .map((e) => ({
@@ -47,16 +59,17 @@ export function lineaDeProyecto(data, proyecto, hoy = hoyISO()) {
 // La escala común: desde lo que corre (hasta tres semanas atrás) hasta la
 // última fecha, con aire al final. Cada mes se rotula al centro
 // de lo que se ve de él.
-export function ventanaDeLineas(lineas, hoy = hoyISO()) {
+// `entera`: un plan ya terminado se ve completo, de su primer día al último.
+export function ventanaDeLineas(lineas, hoy = hoyISO(), { entera = false } = {}) {
   const inicios = lineas.map((l) => l.inicio).filter(Boolean);
   const fines = lineas.map((l) => l.fin).filter(Boolean);
   if (!inicios.length) return null;
-  const minimo = [hoy, ...inicios].sort()[0];
+  const minimo = [...(entera ? [] : [hoy]), ...inicios].sort()[0];
   const tope = addDays(hoy, -PASADO);
-  const primero = minimo < tope ? tope : minimo;
-  const ultimo = [hoy, ...fines].sort().at(-1);
+  const primero = !entera && minimo < tope ? tope : minimo;
+  const ultimo = [...(entera ? [] : [hoy]), ...fines].sort().at(-1);
   const lejos = addDays(hoy, FUTURO);
-  const fin = ultimo > lejos ? lejos : ultimo;
+  const fin = !entera && ultimo > lejos ? lejos : ultimo;
   const aire = Math.max(2, Math.round(diffDays(primero, fin) * 0.04));
   const desde = addDays(primero, -aire);
   const hasta = addDays(fin, aire + 1);

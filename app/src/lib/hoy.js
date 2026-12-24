@@ -2,7 +2,7 @@
 // solo lugar. Reúne lo que antes repartían Por revisar, Esperas y
 // Fechas clave, y lo dice en una frase. Función pura: la misma lectura sirve a
 // la pantalla y, más adelante, a la API o a un resumen de la mañana.
-import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fechaDeEntrega, fmtCorto, hoyISO, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { bandejaRevision, cicloDe, diaEnFrase } from './revision.js';
 import { esDeQuienElabora, pasoDeRevision, pasosDelProducto } from './pasos-del-producto.js';
 import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
@@ -148,12 +148,13 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
     const paso = pasoDeRevision(pasosDelProducto(data, item.proyecto.id, item.entregable), item.entregable);
     if (paso) yaEnRevision.add(paso.id);
     productoALaVista(item.entregable);
-    const atraso = item.entregable.fecha && item.entregable.fecha < hoy ? diffDays(item.entregable.fecha, hoy) : 0;
+    const fecha = fechaDeEntrega(item.entregable);
+    const atraso = fecha && fecha < hoy ? diffDays(fecha, hoy) : 0;
     poner('hoy', {
       clave: `entregable:${item.id}`, tipo: 'revision', proyectoId: item.proyecto.id,
       titulo: `Revisar: ${item.entregable.nombre}`,
       detalle: item.ciclo.ronda > 1 ? `versión ${item.ciclo.ronda}` : null,
-      fecha: item.entregable.fecha ?? null,
+      fecha,
       aviso: atraso ? `Atrasada ${atraso} ${atraso === 1 ? 'día' : 'días'}` : null, tono: atraso ? 'vencido' : 'revision',
       responsableIds: [item.enviadoPor].filter(Boolean), accion: 'Revisar', ruta: '/panorama/revisiones',
     });
@@ -168,6 +169,11 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
       detalle: item.de ? `a la espera de ${item.de}` : 'sin indicar de quién',
       fecha: item.hasta ?? null,
       aviso: item.vencida ? 'Debía llegar' : null, tono: item.vencida ? 'vencido' : 'espera',
+      responsableIds: item.responsableIds,
+      espera: {
+        kind: item.kind, actividadId: item.actividadId, insumoId: item.insumoId, entradaId: item.entradaId, compromisoId: item.compromisoId,
+        de: item.de, que: item.que, desde: item.desde, hasta: item.hasta, destraba: item.destraba,
+      },
       ruta: '/panorama/esperas',
     });
   }

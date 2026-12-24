@@ -121,6 +121,8 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   sql.exec('CREATE TABLE IF NOT EXISTS envios (autor TEXT NOT NULL, envio TEXT NOT NULL, en INTEGER NOT NULL, pieza TEXT, PRIMARY KEY (autor, envio))');
   sql.exec('CREATE TABLE IF NOT EXISTS confirmaciones (mensaje TEXT NOT NULL, persona TEXT NOT NULL, en INTEGER NOT NULL, PRIMARY KEY (mensaje, persona))');
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
+  // Lo dirigido a una persona que quedó atrás al abrir la conversación y no llegó a verse.
+  sql.exec('CREATE TABLE IF NOT EXISTS sin_ver (lector TEXT NOT NULL, canal TEXT NOT NULL, mensaje TEXT NOT NULL, PRIMARY KEY (lector, mensaje))');
   sql.exec('CREATE TABLE IF NOT EXISTS avatares (dueno TEXT PRIMARY KEY, px TEXT NOT NULL, en INTEGER NOT NULL)');
   if (!sql.exec('PRAGMA table_info(avatares)').toArray().some((c) => c.name === 'rasgos')) sql.exec('ALTER TABLE avatares ADD COLUMN rasgos TEXT');
   // Reacciones: una fila por persona y emoji en cada mensaje.
@@ -139,6 +141,16 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
     : null);
   const reaccionesDe = (id) => agruparReacciones(sql.exec('SELECT emoji, clave, en FROM reacciones WHERE mensaje = ?', id).toArray());
   const confirmacionesDe = (f) => (f.recordatorio ? sql.exec('SELECT persona, en FROM confirmaciones WHERE mensaje = ?', f.id).toArray() : []);
+  const leidoHasta = (lector, canal) => sql.exec('SELECT hasta FROM lecturas WHERE lector = ? AND canal = ?', lector, canal).toArray()[0]?.hasta ?? 0;
+  const sinLeerDe = (lector, canal, desde) => sql.exec(
+    `SELECT m.*, o.autor_clave AS autor_citado FROM mensajes m LEFT JOIN mensajes o ON o.id = m.responde_a
+     WHERE m.canal = ? AND m.en > ? AND m.autor_clave != ? AND m.borrado_en IS NULL ORDER BY m.en`,
+    canal, desde, lector,
+  ).toArray();
+  const esPara = (f, { lector, personaId, aCargo }) => esParaMi(
+    { canal: f.canal, texto: f.texto, aviso: Boolean(f.aviso), recordatorio: leerRecordatorio(f.recordatorio) },
+    { personaId, aCargo, respondeAMio: f.autor_citado === lector },
+  );
   const mensajeDe = (f) => comoMensaje(f, f.responde_a ? fila(f.responde_a) : null, reaccionesDe(f.id), confirmacionesDe(f));
 
   return {
@@ -239,6 +251,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       sql.exec('DELETE FROM reacciones');
       sql.exec('DELETE FROM confirmaciones');
       sql.exec('DELETE FROM lecturas');
+      sql.exec('DELETE FROM sin_ver');
       sql.exec('DELETE FROM directos');
       sql.exec('DELETE FROM envios');
       sql.exec('DELETE FROM espera_avisos');
@@ -288,10 +301,23 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       sql.exec('UPDATE mensajes SET recordado = ? WHERE id = ?', dia, String(id));
       return { ok: true };
     },
-    leido({ lector, canal, hasta = null }) {
-      const marca = hasta ? Date.parse(hasta) : ahora();
+    // Da por leída la conversación hasta `hasta`. Con `vistos` (los ids que
+    // estuvieron a la vista), lo dirigido a esa persona que no se vio sigue
+    // contando. Sin `vistos`, se da por visto todo.
+    leido({ lector, canal, hasta = null, vistos = null, personaId = null, aCargo = [] }) {
+      const marca = Math.min(hasta ? Date.parse(hasta) : ahora(), ahora());
       if (!lector || !canalValido(canal) || !Number.isFinite(marca)) return { error: 'invalido' };
-      const previa = sql.exec('SELECT hasta FROM lecturas WHERE lector = ? AND canal = ?', lector, canal).toArray()[0]?.hasta ?? 0;
+      const previa = leidoHasta(lector, canal);
+      if (!Array.isArray(vistos)) sql.exec('DELETE FROM sin_ver WHERE lector = ? AND canal = ?', lector, canal);
+      else {
+        // Un directo se lee entero: ahí todo es para uno.
+        if (!miembrosDeDirecto(canal)) {
+          for (const f of sinLeerDe(lector, canal, previa)) {
+            if (f.en <= marca && esPara(f, { lector, personaId, aCargo })) sql.exec('INSERT OR IGNORE INTO sin_ver (lector, canal, mensaje) VALUES (?, ?, ?)', lector, canal, f.id);
+          }
+        }
+        for (const id of vistos.slice(0, 200)) sql.exec('DELETE FROM sin_ver WHERE lector = ? AND mensaje = ?', lector, String(id));
+      }
       if (marca > previa) sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', lector, canal, marca);
       return { ok: true };
     },
@@ -309,22 +335,19 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       }
       for (const canal of canales ?? []) {
         if (!canalValido(canal)) continue;
-        const hasta = sql.exec('SELECT hasta FROM lecturas WHERE lector = ? AND canal = ?', lector, canal).toArray()[0]?.hasta ?? 0;
-        const sinLeer = sql.exec(
-          `SELECT m.*, o.autor_clave AS autor_citado FROM mensajes m LEFT JOIN mensajes o ON o.id = m.responde_a
-           WHERE m.canal = ? AND m.en > ? AND m.autor_clave != ? AND m.borrado_en IS NULL ORDER BY m.en`,
-          canal, hasta, lector,
-        ).toArray();
+        const hasta = leidoHasta(lector, canal);
+        const sinLeer = sinLeerDe(lector, canal, hasta);
         const urgentes = sinLeer.filter((f) => f.urgente).length;
         const mios = new Map((pendientes.get(canal) ?? []).map((f) => [f.id, f]));
-        for (const f of sinLeer) {
-          const mensaje = { canal, texto: f.texto, aviso: Boolean(f.aviso), recordatorio: leerRecordatorio(f.recordatorio) };
-          if (esParaMi(mensaje, { personaId, aCargo, respondeAMio: f.autor_citado === lector })) mios.set(f.id, f);
-        }
+        const porVer = sql.exec('SELECT m.* FROM sin_ver s JOIN mensajes m ON m.id = s.mensaje WHERE s.lector = ? AND s.canal = ? AND m.borrado_en IS NULL ORDER BY m.en', lector, canal).toArray();
+        for (const f of sinLeer) if (esPara(f, { lector, personaId, aCargo })) porVer.push(f);
+        for (const f of porVer) mios.set(f.id, f);
         const mio = [...mios.values()].reduce((a, f) => (!a || f.en >= a.en ? f : a), null);
         const ultimo = sql.exec('SELECT * FROM mensajes WHERE canal = ? ORDER BY en DESC, id DESC LIMIT 1', canal).toArray()[0];
         salida[canal] = {
           noLeidos: sinLeer.length,
+          ...(sinLeer.length ? { leidoHasta: new Date(hasta).toISOString() } : {}),
+          ...(porVer.length ? { porVer: porVer.slice(0, 200).map((f) => f.id) } : {}),
           ...(urgentes ? { urgentes } : {}),
           ...(mio ? { paraMi: mios.size, mio: comoMensaje(mio) } : {}),
           ...(ultimo ? { ultimo: comoMensaje(ultimo) } : {}),

@@ -55,7 +55,7 @@ export function BandejaPropuestas({ data, navegar }) {
   };
   const descartar = (p) => resolver(p, { op: 'propuestas.descartar', args: { id: p.id } }, `Descartado: ${fechas(p.resumen)}`);
   const crearProyecto = (p) => {
-    if (resolver(p, { op: 'propuestas.aceptar', args: { id: p.id } }, `Anotado: ${fechas(p.resumen)}`)) navegar?.('/proyectos?nuevo=1');
+    if (resolver(p, { op: 'propuestas.aceptar', args: { id: p.id } }, `Anotado: ${fechas(p.resumen)}`)) navegar?.('?nuevo=1');
   };
 
   return (

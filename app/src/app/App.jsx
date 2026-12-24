@@ -3,6 +3,7 @@ import {
   HashRouter, Routes, Route, Navigate,
   useNavigate, useParams, useSearchParams, useLocation,
 } from 'react-router-dom';
+import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
 import { esVentanaCronograma } from '../lib/entre-ventanas.js';
@@ -10,6 +11,7 @@ import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../com
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar, tieneC } from '../components/AppSidebar.jsx';
 import BarraInferior from '../components/BarraInferior.jsx';
+import RecordatorioReporte from '../components/RecordatorioReporte.jsx';
 import BarraSuperior from '../components/BarraSuperior.jsx';
 import { ProyectosContext } from '../components/CambiarProyecto.jsx';
 import PestanasDestino, { ModosContext, PestanasContext } from '../components/PestanasDestino.jsx';
@@ -21,10 +23,10 @@ import { esVistaDelEquipo } from '../lib/como-equipo.js';
 import { rutaPersona, tareaDelEquipo } from '../lib/que-te-toca.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
-import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
+import VolverA, { useIrA, useRetornoEnShell, useSeccionArriba } from './ir-a.jsx';
 import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
-import { ChatProvider } from '../modules/chat/chat-contexto.jsx';
+import { ChatProvider, useChat } from '../modules/chat/chat-contexto.jsx';
 import Bienvenida from '../components/Bienvenida.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
@@ -46,7 +48,10 @@ import {
   navigationPath,
 } from './navigation.js';
 import { registrarReciente } from '../lib/selector-objeto.js';
-import { seccionAplica } from '../lib/frentes.js';
+import { NATURALEZA_FRENTE, seccionAplica } from '../lib/frentes.js';
+import { DURACION_AVISO } from '../lib/avisos.js';
+import { addProyecto } from '../lib/mutators.js';
+import { entregableVencido } from '../lib/revision.js';
 import './loading.css';
 import { urgentesDeMiEquipo } from '../lib/bandeja.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../lib/esperas.js';
@@ -70,6 +75,7 @@ const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
 const Calendario = lazy(() => import('../modules/calendario/Calendario.jsx'));
 const Ramas = lazy(() => import('../modules/calendario/Ramas.jsx'));
 const Equipo = lazy(() => import('../modules/equipo/Equipo.jsx'));
+const TarjetaPersona = lazy(() => import('../modules/equipo/TarjetaPersona.jsx'));
 const TuEspacio = lazy(() => import('../modules/equipo/TuEspacio.jsx'));
 const MisProyectos = lazy(() => import('../modules/equipo/MisProyectos.jsx'));
 const Chat = lazy(() => import('../modules/chat/Chat.jsx'));
@@ -87,6 +93,7 @@ const cargarCatalogos = () => import('../components/Catalogos.jsx');
 const cargarPaleta = () => import('../components/Paleta.jsx');
 const cargarRespaldos = () => import('../components/Respaldos.jsx');
 const Catalogos = lazy(cargarCatalogos);
+const DialogoNuevoProyecto = lazy(() => import('../components/DialogoNuevoProyecto.jsx'));
 const AtajosTeclado = lazy(() => import('../components/AtajosTeclado.jsx'));
 const Paleta = lazy(cargarPaleta);
 const Respaldos = lazy(cargarRespaldos);
@@ -307,13 +314,6 @@ function ProyectosRoute() {
   // navegación (de dónde se vino y qué señalar al llegar).
   const estadoRef = useRef(location.state);
   estadoRef.current = location.state;
-  const atenderNuevo = useCallback(() => {
-    setSp((actual) => {
-      const siguiente = new URLSearchParams(actual);
-      siguiente.delete('nuevo');
-      return siguiente;
-    }, { replace: true, state: estadoRef.current });
-  }, [setSp]);
   // Hacia el equipo, un enlace a una actividad propia (Novedades) abre la tarea
   // en Mi día, no el cronograma. Conserva de dónde se vino.
   const actividadPedida = esPublicoEquipo(data?.ajustes) && sec === 'plan-trabajo' ? sp.get('actividad') : null;
@@ -329,8 +329,6 @@ function ProyectosRoute() {
       setProyectoId={(id) => A.navigate(`/proyectos/${encodeURIComponent(id)}/${sec}`)}
       navegar={A.navigate}
       abrirBitacora={C.abrirBitacora}
-      nuevoSolicitado={sp.get('nuevo') === '1'}
-      onNuevoAtendido={atenderNuevo}
       actividadSolicitada={sp.get('actividad')}
       onActividadAtendida={() => setSp((actual) => {
         const siguiente = new URLSearchParams(actual);
@@ -348,6 +346,13 @@ function CalendarioRoute() {
   if (seccion === 'ramas') return <Ramas />;
   return <Calendario calendarioSeccion={seccion ?? 'calendario'} calendarioEventoId={sp.get('evento')} abrirProyecto={C.abrirProyecto} abrirCronograma={C.abrirCronograma} abrirBitacora={C.abrirBitacora} abrirDecisiones={C.abrirDecisiones} />;
 }
+function PersonaParaElEquipo({ data, personaId }) {
+  const yoId = usePersonaDelEquipo(data);
+  const chat = useChat();
+  const persona = personaId && personaId !== yoId ? data.responsables.find((r) => r.id === personaId && r.estado !== 'retirado') : null;
+  if (!persona) return <Navigate to="/equipo/tu-espacio" replace />;
+  return <TarjetaPersona data={data} persona={persona} yoId={yoId} conChat={Boolean(chat)} />;
+}
 function EquipoRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
@@ -363,6 +368,11 @@ function EquipoRoute() {
   }
   if (seccion === 'tu-espacio') return <TuEspacio navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)}
     tarea={sp.get('tarea')} onTarea={(clave) => cambiarParametro('tarea', clave)} />;
+  // El equipo no tiene Personas ni Horarios: su nombre lleva a Mi día y el de
+  // otra persona abre una tarjeta corta.
+  if (data && esVistaDelEquipo(data) && !['trabajo', 'chat', 'novedades', 'prueba'].includes(seccion)) {
+    return <PersonaParaElEquipo data={data} personaId={sp.get('persona')} />;
+  }
   // Tanda 7: las medidas de la prueba con el equipo.
   if (seccion === 'prueba') return <PruebaEquipo />;
   if (seccion === 'trabajo') return <TrabajoEquipo navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
@@ -537,6 +547,7 @@ function Shell({ tema, onCambiarTema }) {
   }), [alChocar, data, toast]);
   useLlegada({ avisar: (texto) => toast({ body: texto, uniqueID: 'llegada' }) });
   useRetornoEnShell();
+  useSeccionArriba();
   // El cronograma en su propia ventana, junto a la reunión: sin menús.
   const soloCronograma = esVentanaCronograma();
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
@@ -778,7 +789,7 @@ function Shell({ tema, onCambiarTema }) {
   }, [moduloActivo]);
 
   // Nivel 2 del contrato: el objeto de Proyectos. Cambiar de proyecto conserva
-  // la sección; «Nuevo proyecto» abre el diálogo del módulo con ?nuevo=1.
+  // la sección; «Nuevo proyecto» abre su diálogo sobre la pantalla actual.
   const seccionProyectos = findNavigationSection('proyectos', contextoNavegacion.secciones.proyectos)
     && seccionEnMenu(data?.ajustes, 'proyectos', contextoNavegacion.secciones.proyectos)
     ? contextoNavegacion.secciones.proyectos
@@ -810,6 +821,18 @@ function Shell({ tema, onCambiarTema }) {
     if (!delEquipo || !personaEquipo) return todos;
     return todos.filter((p) => p.id === proyectoContextoId || participaEn(data, p, personaEquipo));
   }, [data, delEquipo, personaEquipo, proyectoContextoId]);
+  // Los que tienen algo vencido entran siempre en la lista corta del menú.
+  const proyectosConAtraso = useMemo(() => {
+    const hoy = hoyISO();
+    const ids = new Set();
+    for (const a of [...(data?.macros ?? []), ...(data?.micros ?? [])]) {
+      if (a.estado === 'hecha' || esperaActiva(a)) continue;
+      const fin = a.macroId !== undefined && a.fecha ? rangoMicro(a).fin : a.fin;
+      if (fin && fin < hoy) ids.add(a.proyectoId);
+    }
+    for (const p of data?.proyectos ?? []) if ((p.entregables ?? []).some((e) => entregableVencido(e, hoy))) ids.add(p.id);
+    return ids;
+  }, [data]);
   const objetoProyectos = useMemo(() => ({
     conteos: conteosProyecto,
     proyecto: data?.proyectos.find((proyecto) => proyecto.id === proyectoContextoId) ?? null,
@@ -817,11 +840,51 @@ function Shell({ tema, onCambiarTema }) {
     recientes,
     fijados: data?.ajustes?.proyectosFijados ?? [],
     onSeleccionar: (id) => navigate(navigationPath('proyectos', seccionProyectos, { projectId: id })),
+    conAtraso: proyectosConAtraso,
+    onTodos: () => navigate('/panorama/vista-general'),
     // Quien solo consulta (también el equipo, tanda 7) no crea proyectos.
-    onNuevo: soloLectura ? null : () => navigate(`${proyectoContextoId
-      ? navigationPath('proyectos', seccionProyectos, { projectId: proyectoContextoId })
-      : '/proyectos'}?nuevo=1`),
-  }), [data?.proyectos, proyectosDeLaLista, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos, conteosProyecto, soloLectura]);
+    onNuevo: soloLectura ? null : () => setNuevoAbierto(true),
+  }), [data?.proyectos, proyectosDeLaLista, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos, conteosProyecto, soloLectura, proyectosConAtraso]);
+
+  // Un proyecto nuevo se crea sobre la pantalla en que se está. ?nuevo=1 (un
+  // enlace, el buscador, una propuesta) lo abre donde llegue. En la lista de
+  // proyectos la fila nueva aparece ahí mismo; desde otra pantalla se abre él.
+  const [nuevoAbierto, setNuevoAbierto] = useState(false);
+  const pideNuevo = new URLSearchParams(location.search).get('nuevo') === '1';
+  useEffect(() => {
+    if (!pideNuevo) return;
+    if (!soloLectura) setNuevoAbierto(true);
+    const resto = new URLSearchParams(location.search);
+    resto.delete('nuevo');
+    navigate({ pathname: location.pathname, search: resto.toString() }, { replace: true, state: location.state });
+  }, [pideNuevo, soloLectura, location, navigate]);
+  const crearProyecto = (campos) => {
+    let nuevoId = null;
+    mutate((d) => {
+      const nd = addProyecto(campos)(d);
+      // React puede volver a correr esta función (modo estricto) y crear otro
+      // id: vale el primero, que es el que queda guardado.
+      nuevoId ??= nd._nuevoProyectoId;
+      const { _nuevoProyectoId, ...limpio } = nd;
+      return limpio;
+    });
+    setNuevoAbierto(false);
+    const idCreado = nuevoId;
+    if (!idCreado) return;
+    if (location.pathname !== '/panorama/vista-general') navigate(`/proyectos/${idCreado}/ficha`);
+    // El siguiente paso de un proyecto nuevo es su plan: se ofrece en el aviso.
+    const frente = campos.naturaleza === NATURALEZA_FRENTE;
+    let cerrar = null;
+    cerrar = toast({
+      body: frente
+        ? 'Frente creado. El siguiente paso es crear su primera iniciativa.'
+        : 'Proyecto creado. El siguiente paso es definir sus fases.',
+      uniqueID: 'proyecto-creado',
+      autoHideDuration: DURACION_AVISO,
+      endContent: <Button label={frente ? 'Ir al plan' : 'Definir fases'} variant="ghost" onClick={() => { cerrar?.(); navigate(`/proyectos/${idCreado}/plan-trabajo`); }} />,
+    });
+  };
+
 
   // Exportar e importar corren de a uno: un segundo clic mientras el primero
   // trabaja no abre otro diálogo.
@@ -904,6 +967,7 @@ function Shell({ tema, onCambiarTema }) {
             principio: ve todo y nada de lo que toque se guarda. El aviso de
             acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
             estorbaba y el engranaje le tapaba una esquina. */}
+        {!soloLectura && !vistaDelEquipo && <RecordatorioReporte data={data} navegar={navigate} />}
         {soloLectura && !vistaDelEquipo && (
           <div className="app-solo-consulta" role="status">
             <strong>Solo consulta</strong>
@@ -962,6 +1026,9 @@ function Shell({ tema, onCambiarTema }) {
       {espacioAbierto && !soloLectura && (
         <Suspense fallback={null}><AjustesEspacio data={data} mutate={mutate} onCerrar={() => setEspacioAbierto(false)} /></Suspense>
       )}
+      {nuevoAbierto && (
+        <Suspense fallback={null}><DialogoNuevoProyecto data={data} onCrear={crearProyecto} onCerrar={() => setNuevoAbierto(false)} /></Suspense>
+      )}
       {catalogosAbierto && (
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
@@ -1004,6 +1071,7 @@ function Shell({ tema, onCambiarTema }) {
               abrirPuerto: (seccion = 'resumen', opId = null) => navigate(`/panorama/${seccion === 'alertas' ? 'estado-alertas' : seccion}${opId ? `?oportunidad=${encodeURIComponent(opId)}` : ''}`),
               abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
               navegar: navigate,
+              nuevoProyecto: () => setNuevoAbierto(true),
               abrirBitacora: (pid) => navigate(`/gestion-area/bitacora?modo=diario${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
               abrirAtajos: () => setAtajosAbierto(true),
               abrirRespaldos: () => setRespaldosAbierto(true),

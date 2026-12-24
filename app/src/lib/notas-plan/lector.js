@@ -296,8 +296,12 @@ export function crearLector({ hoy, esHabil, equipo, yo = null }) {
           continue;
         }
         const A = acts(t, s).length,
-          B = acts(an, s).length;
+          B = acts(an, s).length,
+          // "Se atrasan la limpieza y la codificación 3 días": un solo verbo para las dos.
+          deLasDos = /^(?:y|e|,)?$/.test(c.t) && vs.some((v) => v.i < c.i && /n$/.test(v.w) && !acts(f.slice(0, v.i), s).length) &&
+            !fechas(an).length && !durs(an).length && acts(t, s)[0]?.i < 5;
         if (
+          !deLasDos &&
           A &&
           B &&
           (fechas(t).length || durs(t).length || gentes(p, t).some((g) => g.eq && !PREP.test(t.slice(0, g.i))))

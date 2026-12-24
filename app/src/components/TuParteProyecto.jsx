@@ -4,7 +4,7 @@ import { espacioDe } from '../lib/que-te-toca.js';
 import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
 import { useIrA } from '../app/ir-a.jsx';
 import TareaDelEquipo from './TareaDelEquipo.jsx';
-import { QuietAction, ViewRegion } from './ui.jsx';
+import { Avatar, QuietAction, ViewRegion } from './ui.jsx';
 import { MarcaEstado } from './Estado.jsx';
 import { IconEntregable, IconEnCurso, IconEstadoEspera, IconEstadoPorVencer, IconPendiente } from '../lib/icons.js';
 import '../modules/puerto/hoy.css';
@@ -96,6 +96,7 @@ export function EquipoDelProyecto({ data, proyecto }) {
       <ul className="hoy-grupo">
         {personas.map(({ r, funciones }) => (
           <li key={r.id}><div className="hoy-fila ficha-equipo-fila">
+            <Avatar resp={r} />
             <span className="hoy-fila-texto"><strong>{r.nombre}</strong></span>
             <span className="hoy-fila-plazo hoy-fila-fecha">{unir(funciones)}</span>
           </div></li>

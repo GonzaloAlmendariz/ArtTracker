@@ -6,9 +6,11 @@
 // y se achica a un globo. Lo escrito no se pierde al pasar al panel ni al
 // volver: cada anotador guarda su borrador y lo recupera al montarse.
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   IconAcoplarDerecha, IconAcoplarIzquierda, IconAgrandar, IconCerrar, IconFijar, IconFlotar, IconMinimizar, IconReducir, IconTirador, IconVentana,
 } from '../lib/icons.js';
+import { rutaRevisarReunion } from '../lib/modos-bitacora.js';
 import { IconButton } from './ui.jsx';
 import './anotador-flotante.css';
 
@@ -74,6 +76,7 @@ const leerVista = () => {
 };
 
 export function PanelFlotante({ data, mutate }) {
+  const navegar = useNavigate();
   const { flotante, minimizado, setMinimizado, cerrar, abrirEnVentana } = useAnotadorFlotante();
   const panelRef = useRef(null);
   const [pos, setPos] = useState(null);
@@ -178,7 +181,7 @@ export function PanelFlotante({ data, mutate }) {
       </header>
       <div className="anotador-flotante-cuerpo">
         <Suspense fallback={null}>
-          {tipo === 'reporte' ? <ReporteDelDia {...comun} /> : <ReunionParticular {...props} {...comun} />}
+          {tipo === 'reporte' ? <ReporteDelDia {...comun} /> : <ReunionParticular {...props} {...comun} alRevisar={(id) => navegar(rutaRevisarReunion(id))} />}
         </Suspense>
       </div>
       {!vista.acople && (

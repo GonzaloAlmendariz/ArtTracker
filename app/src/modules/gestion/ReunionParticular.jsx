@@ -21,7 +21,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { marcaElegida, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
-import { hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { hoyISO, ROL_LABEL, uid } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
@@ -37,8 +37,9 @@ import {
   ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, tipoDeLinea,
 } from '../../lib/transcripcion.js';
 import { IconBuscar, IconEditar, IconHecha, IconParticipantes } from '../../lib/icons.js';
-import RevisarAcordado from './RevisarAcordado.jsx';
-import { useRevisarAcordado } from './useRevisarAcordado.js';
+import { lineasParaSeguir, notasConMarcas } from '../../lib/marcas-de-nota.js';
+import { accionesDeNota } from '../../lib/bitacora-format.js';
+import { cambioDeshacible } from '../../lib/deshacer.js';
 import { extrasEnTexto, registrarExtras } from '../../lib/registro-reporte.js';
 import { DURACION_AVISO } from '../../lib/avisos.js';
 
@@ -69,7 +70,7 @@ import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrado
 const CLAVE_BORRADOR = 'arttracker:borrador-reunion-particular';
 const CAMPOS_BORRADOR = ['titulo', 'textos', 'texto', 'porPunto'];
 
-export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, flotante = false, restoreFocusRef = null }) {
+export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, flotante = false, alRevisar = null, restoreFocusRef = null }) {
   const toast = useToast();
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
@@ -199,36 +200,33 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const tituloValido = titulo.trim().length > 0;
   const valido = tituloValido && notas.length > 0 && excedidas.length === 0 && (Boolean(autorId) || autores.length === 0);
 
-  // Paso final, como en la reunión de estatus: lo acordado como propuestas
-  // para el plan, nada marcado, y el registro se puede deshacer.
-  const hoy = useMemo(() => hoyISO(), []);
-  // Lo acordado se recalcula con prioridad baja: escribir no espera a que se
-  // relean las notas (U13 del loop de ingreso).
-  const notasDiferidas = useDeferredValue(notas);
-  const acordado = useRevisarAcordado(data, notasDiferidas, hoy, fecha);
-  const { propuestas, aCrear, enRevision } = acordado;
+  // Los compromisos escritos llevan la marca que la app sigue después.
+  const conMarcas = () => notasConMarcas(notas, new Map(lineasParaSeguir(notas, { acciones: accionesDeNota(data) })
+    .filter((linea) => !['plan', 'nada'].includes(linea.destino)).map((linea) => [linea.id, linea.destino])), { hoy: hoyISO() });
 
-  const registrar = () => {
+  // `revisar`: después, cada nota se abre junto al plan para pasarle lo
+  // acordado, con la misma lectura de Escribir.
+  const registrar = ({ revisar = false } = {}) => {
     if (!valido) return;
-    const reunionId = agendada ? `reu-${agendada.id}` : null;
+    const reunionId = agendada ? `reu-${agendada.id}` : uid('reu');
     // Las líneas «Lección:» e «Insumo:» crean su lección y su insumo (U8).
     const conNotas = mut.addEntradasReunion({
-      fecha, autorId, notas: acordado.marcar(notas), titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE), reunionId,
+      fecha, autorId, notas: revisar ? notas : conMarcas(), titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE), reunionId,
     });
     const entradas = (d) => registrarExtras(notas, { fecha, autorId })(conNotas(d));
     const extrasTexto = extrasEnTexto(notas).map((parte) => `; ${parte}`).join('');
     // La reunión agendada queda realizada y sabe qué sesión la registró.
-    const cambio = acordado.cambioConPlan(agendada
+    const cambio = cambioDeshacible(agendada
       ? (d) => mut.updEvento(agendada.id, {
         estado: 'completada',
         reunionParticular: { ...agendada.reunionParticular, reunionId },
       })(entradas(d))
-      : entradas);
+      : entradas, { colecciones: ['bitacora', 'macros', 'micros', 'proyectos', 'eventos', 'lecciones'] });
     mutate(cambio.aplicar);
     borrarBorrador(claveBorrador);
     let cerrarAviso = null;
     cerrarAviso = toast({
-      body: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${acordado.alPlan}${extrasTexto}`,
+      body: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${extrasTexto}`,
       uniqueID: 'reunion-particular',
       autoHideDuration: DURACION_AVISO,
       endContent: (
@@ -240,6 +238,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
       ),
     });
     onCerrar();
+    if (revisar) alRevisar(reunionId);
   };
 
   const faltaParaRegistrar = !tituloValido
@@ -274,21 +273,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
 
   const cuerpo = (
       <div className="astryx-dialog-cuerpo particular-form">
-        {!enRevision && !flotante && <AvisoBorrador borrador={recuperado} onDescartar={descartarBorrador} />}
-        {enRevision ? (
-          <RevisarAcordado
-            data={data}
-            propuestas={propuestas}
-            marcadas={acordado.marcadas}
-            onAlternar={acordado.alternar}
-            onAjustar={acordado.ajustar}
-            lineas={acordado.lineas}
-            onDestino={acordado.cambiarDestino}
-            onEfecto={acordado.alternarEfecto}
-            todasMarcadas={acordado.todasMarcadas}
-            onAlternarTodas={acordado.alternarTodas}
-          />
-        ) : (<>
+        {!flotante && <AvisoBorrador borrador={recuperado} onDescartar={descartarBorrador} />}
         <div className="particular-meta">
           <div className="field">
             <label htmlFor="particular-titulo">Título de la reunión</label>
@@ -430,33 +415,18 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
 
         </details>
 
-        </>)}
-
         <div className="dialog-actions reunion-actions">
           <span className="reunion-resumen" id="particular-resumen">
             <IconParticipantes aria-hidden="true" />
             {faltaParaRegistrar}
           </span>
-          {enRevision
-            ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
-            : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
-          {acordado.porRevisar > 0 && !enRevision ? (
-            <Button
-              label={`Revisar lo acordado (${acordado.porRevisar})`}
-              variant="primary"
-              isDisabled={!valido}
-              {...(!valido ? { 'aria-describedby': 'particular-resumen', title: String(faltaParaRegistrar ?? '') } : {})}
-              onClick={acordado.irARevisar}
-            />
-          ) : (
-            <Button
-              label={aCrear.length > 0 ? `Registrar y agregar ${aCrear.length} al plan` : 'Registrar reunión particular'}
-              variant="primary"
-              isDisabled={!valido}
-              {...(!valido ? { 'aria-describedby': 'particular-resumen', title: String(faltaParaRegistrar ?? '') } : {})}
-              onClick={registrar}
-            />
-          )}
+          <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
+          {[
+            { label: 'Registrar', variant: alRevisar ? 'secondary' : 'primary', onClick: () => registrar() },
+            ...(alRevisar ? [{ label: 'Registrar y revisar lo acordado', variant: 'primary', onClick: () => registrar({ revisar: true }) }] : []),
+          ].map((boton) => (
+            <Button key={boton.label} {...boton} isDisabled={!valido} {...(!valido ? { 'aria-describedby': 'particular-resumen', title: String(faltaParaRegistrar ?? '') } : {})} />
+          ))}
         </div>
       </div>
   );

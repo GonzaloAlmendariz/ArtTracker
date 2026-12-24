@@ -55,3 +55,15 @@ test('cada entrega va en la fila de su macro, también desde una micro', () => {
   const filas = planPorMacro(lineaDeProyecto(data, p, HOY), p, [{ id: 'mi1', macroId: 'm1' }]);
   assert.deepEqual(filas.map((f) => [f.id, f.entregas.map((e) => e.id)]), [['m0', []], ['m1', ['a']], ['m2', ['c', 'b']]]);
 });
+
+test('un proyecto que solo tiene fases dibuja sus fases', () => {
+  const conFases = { id: 'p3', etapas: [{ id: 'f1', nombre: 'Diseño', inicio: '2026-12-01', fin: '2026-12-30' }, { id: 'f2', nombre: 'Sin fechas' }] };
+  assert.deepEqual(lineaDeProyecto({ macros: [], micros: [] }, conFases, HOY).tramos.map((t) => [t.nombre, t.estado, t.fase]), [['Diseño', 'en-curso', true]]);
+});
+
+test('un plan terminado se ve entero aunque sea de hace meses', () => {
+  const p = { id: 'p1', deadline: '2026-07-30', entregables: [] };
+  const terminado = { macros: [{ id: 'm', proyectoId: 'p1', nombre: 'Campo', inicio: '2026-03-02', fin: '2026-07-20', estado: 'hecha' }], micros: [] };
+  const ventana = ventanaDeLineas([lineaDeProyecto(terminado, p, HOY)], HOY, { entera: true });
+  assert.ok(ventana.desde <= '2026-03-02' && ventana.hasta >= '2026-07-30' && ventana.hasta < HOY, `${ventana.desde} a ${ventana.hasta}`);
+});

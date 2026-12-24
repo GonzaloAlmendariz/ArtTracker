@@ -13,6 +13,7 @@
 // |                           | de coordinación → en curso                  |
 // | Marcar entregado          | todo lo que quedaba hasta el envío → hecha  |
 import { addDays, esFinDeSemana, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { tipoDeMicro } from './tipo-micro.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const claveDe = (micro) => `micro:${micro.id}`;
@@ -60,6 +61,15 @@ export function pasosDelProducto(data, proyectoId, entregable) {
   return hermanas.slice(indice, hasta);
 }
 
+// El paso con que se entrega. Casi siempre es la micro que lleva el producto;
+// si el producto cuelga de su borrador, es el último de los que siguen, cuando
+// ese es un envío. null: el plan no tiene un paso de envío.
+export function pasoDeEnvio(pasos, entregable) {
+  const ultimo = pasos.at(-1) ?? null;
+  if (!ultimo || ultimo.id === entregable?.microId) return ultimo;
+  return ['envio', 'final'].includes(tipoDeMicro(ultimo.nombre)?.id) ? ultimo : null;
+}
+
 // Quién elabora: quien envió la última versión y, si no se sabe (llegó por
 // correo) o no tiene actividades aquí, quienes están a cargo del producto.
 export function elaboranProducto(entregable, pasos) {
@@ -92,6 +102,15 @@ export function pasosEnviados(pasos, entregable) {
 export function pasoDeRevision(pasos, entregable) {
   const quienes = elaboranProducto(entregable, pasos);
   return pasos.find((mi) => abierta(mi) && mi.id !== entregable.microId && !esDe(mi, quienes)) ?? null;
+}
+
+// La última revisión que se cerró, para un visto bueno que no guardó qué pasos
+// movió (los de antes del 24 dic). Un paso sin nadie a cargo cuenta solo si se
+// llama revisión: podría ser del equipo.
+export function ultimaRevisionHecha(pasos, entregable) {
+  const quienes = elaboranProducto(entregable, pasos);
+  return pasos.findLast((mi) => !abierta(mi) && mi.id !== entregable.microId && !esDe(mi, quienes)
+    && (responsablesDeActividad(mi).length > 0 || /^revis/i.test(String(mi.nombre ?? '').trim()))) ?? null;
 }
 
 // «Revisión 2 de la base codificada» → «de la base codificada».
