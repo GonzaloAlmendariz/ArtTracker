@@ -774,6 +774,8 @@
   cursor: grab;
   touch-action: none;
 }
+/* Quien no puede mover ve que se abre, no una mano (G32). */
+.gantt-scroll.es-lectura .gantt-barra { cursor: pointer; }
 /* Con el dedo, deslizar sobre una barra recorre el cronograma; arrastrarla
    pide mantenerla presionada (Gantt.jsx, ESPERA_ARRASTRE_TACTIL). Sin menú
    de copiar ni selección de texto al mantenerla. */
@@ -1407,6 +1409,11 @@
 .gantt-inspector .inspector-title { margin-top: var(--space-2); font-size: var(--text-kpi); line-height: 1.2; letter-spacing: -.025em; }
 .gantt-inspector .inspector-body { display: block; }
 .gantt-inspector-proyecto.proyecto-identidad { display: flex; padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--border); }
+.gantt-inspector-acciones { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.gantt-inspector-acciones:empty { display: none; }
+.gantt-inspector-acciones .tarea-equipo-pie:first-child { padding-top: 0; border-top: 0; }
+.gantt-inspector-acciones .tarea-equipo-pie:not(:has(button)) { display: none; }
+.gantt-inspector-acciones .tarea-equipo-acciones { width: 100%; }
 .gantt-inspector-summary { min-height: var(--row-standard); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface-mist) 55%, transparent); }
 .gantt-inspector-state, .gantt-inspector-alert { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 600; }
 .gantt-inspector-state { background: var(--surface-paper); color: var(--text-soft); border: 1px solid var(--border); }

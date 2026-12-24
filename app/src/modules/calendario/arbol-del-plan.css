@@ -4,7 +4,7 @@
 .arbol {
   --tronco: 10px; --brazo: 40px;
   position: relative; min-height: 100%; box-sizing: border-box; max-width: 72rem; margin-inline: auto;
-  display: flex; flex-direction: column; justify-content: flex-end; padding: var(--space-5) var(--space-5) var(--space-6);
+  display: flex; flex-direction: column; justify-content: flex-end; padding: var(--space-5) var(--space-5) calc(var(--space-6) + var(--h-cta));
 }
 .arbol::before {
   content: ""; position: absolute; left: calc(50% - var(--tronco) / 2); top: var(--space-7); bottom: 0; width: var(--tronco);
@@ -68,9 +68,6 @@
 .arbol-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-2); color: var(--text-soft); font-size: var(--text-micro); font-weight: 500; font-variant-numeric: tabular-nums; }
 .arbol-quien { display: inline-flex; align-items: center; gap: var(--space-1); }
 .arbol-quien .avatar { width: 18px; height: 18px; font-size: 8.5px; }
-.arbol-estado { padding: 1px var(--space-2); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ramas-color) 14%, var(--surface-paper)); color: color-mix(in srgb, var(--ramas-color) 72%, var(--text)); font-weight: 600; }
-.arbol-estado[data-estado="atrasada"] { background: var(--warn-bg); color: var(--warn-fg); }
-.arbol-estado[data-estado="hecha"] { background: var(--success-bg); color: var(--success-fg); }
 
 /* Días sin actividades: una franja baja, detrás del tronco. */
 .arbol-franja {
@@ -98,3 +95,10 @@
 @keyframes arbol-brota { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 @keyframes arbol-aparece { from { opacity: 0; translate: 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .arbol::before, .arbol-rama::before, .arbol-tarjeta { animation: none; } }
+
+/* Ir a la entrega siguiente o volver a hoy, sin buscar deslizando. */
+.arbol-ir { position: absolute; z-index: 3; right: var(--space-4); bottom: var(--space-3); display: flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-control); background: var(--surface); box-shadow: var(--shadow-popover); }
+/* En el teléfono, por encima de la barra de abajo. */
+@media (max-width: 767px) { .arbol-ir { bottom: calc(var(--toque-minimo) + var(--space-6) + env(safe-area-inset-bottom)); } }
+[data-llegada] { animation: arbol-llegada 1.4s var(--ease-out); }
+@keyframes arbol-llegada { 0%, 60% { box-shadow: 0 0 0 3px var(--ramas-color); } }
