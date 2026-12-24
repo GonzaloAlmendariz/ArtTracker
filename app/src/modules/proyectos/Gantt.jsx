@@ -2329,8 +2329,8 @@ export default function Gantt({
                 // Conteos lado a lado, sin «·»: cada uno en su pieza.
                 const conteoFase = (f.macrosCount != null
                   ? [
-                    `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'}`,
-                    `${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}`,
+                    f.macrosCount > 0 ? `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'}` : null,
+                    f.microsCount > 0 ? `${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}` : null,
                     (f.entregablesFase?.length ?? 0) > 0 ? `${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? (vistaDelEquipo ? 'producto' : 'entregable') : (vistaDelEquipo ? 'productos' : 'entregables')}` : null,
                   ]
                   : [`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`])

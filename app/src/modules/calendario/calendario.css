@@ -178,7 +178,8 @@
 
 @container page-frame (max-width: 1100px) {
   .cal-workspace {
-    --cal-month-min: calc(var(--column-inspector-wide) + var(--column-context-wide) + var(--space-8));
+    /* Sin mínimo: en un iPad mini el domingo quedaba cortado. */
+    --cal-month-min: 0px;
     grid-template-columns: minmax(0, 1fr) var(--column-context-wide);
   }
 }

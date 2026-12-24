@@ -431,6 +431,8 @@
 .gantt-row.is-etapa.is-ejecutiva { height: calc(var(--gantt-row-project-roomy) + var(--space-3)); }
 .gantt-row.is-etapa.is-ejecutiva .gantt-label { gap: var(--space-2); }
 .gantt-row.is-etapa.is-ejecutiva .gantt-label-text.gantt-fase-resumen {
+  /* El tope de tres renglones es para un nombre; aquí cortaba los conteos. */
+  max-height: none; overflow: visible;
   min-width: 0; flex: 1;
   display: grid; gap: 2px;
   text-align: left;
@@ -2403,6 +2405,8 @@
 /* En el recorrido por semanas no hay días a lo ancho: escala, ventana de
    fechas, ir a hoy y construir no aplican. */
 .gantt-toolbar.es-recorrido :is(.gantt-construir, .gantt-hoy, .gantt-ventana, .gantt-escala) { display: none; }
+/* Con un solo botón, esa parte no necesita un renglón propio en el iPad. */
+.gantt-toolbar.gantt-barra.es-recorrido > .gantt-barra-derecha { flex: none; margin-inline-start: auto; }
 
 /* Paso de la micro (20 dic, Gonzalo: «no se distingue un borrador de una
    revisión»): ícono con su color en la columna de nombres y dentro de la barra.

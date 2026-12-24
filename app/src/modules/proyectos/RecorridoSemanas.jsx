@@ -60,7 +60,7 @@ export default function RecorridoSemanas({ semanas, hoy, persona, onAbrir, vario
             {semana.fases.length > 0 && (
               <ul className="recorrido-fases" aria-label="Fases de esta semana">
                 {semana.fases.map((fase) => {
-                  const proyecto = semana.hitos.find((h) => h.proyectoId === fase.proyectoId)?.proyecto;
+                  const proyecto = fase.proyecto;
                   return (
                     <li key={`${fase.proyectoId}-${fase.id}`} className="recorrido-fase"
                       style={{ '--p-color': colorPintado(proyecto?.color), '--fase-tono': fase.indice % 2 ? 'var(--fase-tono-b)' : 'var(--fase-tono-a)' }}>
