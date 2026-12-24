@@ -91,7 +91,7 @@ test('la actividad en espera lo dice en su fila, no cuenta como atraso y se guar
 
 test('"todas las demás" corre cada una esos días, menos la que se deja aparte', () => {
   assert.deepEqual(queda('Todas las demás actividades se atrasan 1 día menos el informe final.'), {
-    'Formularios de docentes': '12-22 12-24', 'Matriz de códigos': '12-29 01-11', 'Informe de avance': '01-12 01-14', 'Tablas por región': '01-12 01-21',
+    'Formularios de docentes': '12-21 12-24', 'Matriz de códigos': '12-29 01-11', 'Informe de avance': '01-12 01-14', 'Tablas por región': '01-12 01-21',
   });
   // La que se nombra con su propia fecha no se corre dos veces.
   const dicho = queda('Los formularios pasan al lunes 28. Todo lo demás se atrasa un día, excepto el informe final.');

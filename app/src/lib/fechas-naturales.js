@@ -80,6 +80,8 @@ function fechaEnCifras(consulta, hoy) {
   const dia = Number(cifras[1]);
   const mes = Number(cifras[2]);
   if (dia < 1 || dia > 31 || mes < 1 || mes > 12) return null;
+  // Sin año, "15/1" es el mismo día que "15 ene": el más cercano.
+  if (!cifras[3]) return conAnioCercano(hoy, mes, dia);
   let anio = Number(hoy.slice(0, 4));
   if (cifras[3]) anio = cifras[3].length === 2 ? 2000 + Number(cifras[3]) : Number(cifras[3]);
   // Un 31 de febrero no existe: se descarta en vez de correrse solo a marzo.
