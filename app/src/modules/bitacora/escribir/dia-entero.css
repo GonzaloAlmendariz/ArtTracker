@@ -139,7 +139,9 @@
 @container dia (max-width: 520px) {
   .dia-personas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dia-personas > .icon-btn { justify-self: end; }
-  .dia-persona { grid-template-columns: auto minmax(0, 1fr); }
+  .dia-persona { grid-template-columns: auto minmax(0, 1fr); border-radius: var(--radius-medium); }
+  /* Un nombre largo se parte: en una sola línea pasaba encima de la persona de al lado. */
+  .dia-persona-nombre { white-space: normal; overflow-wrap: anywhere; }
   .dia-persona .avatar { grid-row: 1 / 3; }
   .dia-persona-envio { grid-column: 2; font-size: var(--text-caption); }
 }

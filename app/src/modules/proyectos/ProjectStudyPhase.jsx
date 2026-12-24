@@ -117,7 +117,8 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
               ? `${contar(diasPermanencia, 'día', 'días')} en esta etapa (máximo previsto: ${umbralPermanencia})`
               : `Sin tiempo registrado. Máximo previsto: ${umbralPermanencia} días`}>
               <b style={{ '--dwell': fraccionPermanencia }} />
-              <u style={{ '--umbral': fraccionUmbral }} aria-hidden="true" />
+              {/* Al final de la barra la marca salía cortada por la curva; ahí el fin ya lo dice. */}
+              {fraccionUmbral < 1 && <u style={{ '--umbral': fraccionUmbral }} aria-hidden="true" />}
             </i>
             <small className="tnum">Máximo previsto: {contar(umbralPermanencia, 'día', 'días')} {actual === 'campo' ? '(Campo)' : '(resto de etapas)'}</small>
             {etapaEstancada && <em>Supera lo previsto: más de {umbralPermanencia} días</em>}

@@ -257,7 +257,7 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
   .hoy-persona { flex: none; min-width: 44px; min-height: 44px; justify-content: center; padding: 4px; }
   .hoy-persona:not([aria-pressed="true"]) > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .hoy-persona[aria-pressed="true"] { padding-inline-end: var(--space-3); }
-  .hoy-agenda-lineas strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .hoy-agenda-lineas strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
   /* El botón va en la última línea, junto al atraso: se le reserva su alto. */
   .hoy .hoy-li-rapido > .hoy-fila.hoy-fila--entrega:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 2 / -1; align-self: center; margin-block: 24px 12px; max-width: calc(100% - 11.5rem); }
   .hoy .hoy-li-rapido.hoy-li-marcable > .hoy-fila.hoy-fila--entrega:has(> .hoy-fila-quien) > .hoy-fila-plazo { grid-row: 2; grid-column: 1 / -1; }
