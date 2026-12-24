@@ -33,3 +33,14 @@ test('empezarEnPrioridades reemplaza la dirección sin sumar historial', () => {
   empezarEnPrioridades(ventana);
   assert.equal(llamadas.length, 0);
 });
+
+test('tocar un aviso abre su conversación, y la marca se quita de la dirección', () => {
+  assert.equal(hashDeEntrada({ hash: '#/proyectos', search: '?aviso' }), '#/panorama/hoy');
+  const llamadas = [];
+  empezarEnPrioridades({
+    location: { pathname: '/', search: '?aviso', hash: '#/equipo/chat?canal=general' },
+    history: { replaceState: (...args) => llamadas.push(args) },
+    performance: { getEntriesByType: () => [{ type: 'navigate' }] },
+  });
+  assert.deepEqual(llamadas, [[null, '', '/#/equipo/chat?canal=general']]);
+});
