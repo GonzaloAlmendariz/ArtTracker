@@ -9,6 +9,9 @@ import { IconAvisosApagados, IconAvisosActivos } from '../../lib/icons.js';
 import { activarAvisos, desactivarAvisos, estadoDeAvisos } from '../../lib/avisos-telefono.js';
 import { useChat } from './chat-contexto.jsx';
 
+// Con espacios que no se cortan al final del renglón.
+const HORARIO = 'Días de trabajo, de 7:00 a. m. a 6:30 p. m. Fuera de ese horario llegan a las 7:00 a. m. del siguiente día de trabajo'
+  .replace(/ (?=[ap]\.|m\.)/g, '\u00a0');
 const ESTADO = {
   encendido: { tono: 'hecho', palabra: 'Activados' },
   apagado: { tono: 'pendiente', palabra: 'Desactivados' },
@@ -45,7 +48,7 @@ function DialogoAvisos({ estado, onEstado, onCerrar, restoreFocusRef }) {
         <MarcaEstado tono={ESTADO[estado].tono}>{ESTADO[estado].palabra}</MarcaEstado>
         <dl className="avisos-datos">
           <div><dt>Mensajes</dt><dd>Directos, menciones, respuestas y recordatorios</dd></div>
-          <div><dt>Horario</dt><dd>Días de trabajo, de 7:00 a. m. a 6:30 p. m. Fuera de ese horario llegan a las 7:00 a. m. del siguiente día de trabajo</dd></div>
+          <div><dt>Horario</dt><dd>{HORARIO}</dd></div>
         </dl>
         {estado === 'instalar' && (
           <Pasos titulo="Activación en iPhone y iPad" pasos={['En Safari, toca Compartir', 'Elige "Agregar a inicio"', 'Abre ArtTracker desde la pantalla de inicio y vuelve a Chat']} />
