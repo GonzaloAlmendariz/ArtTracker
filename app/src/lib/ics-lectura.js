@@ -159,18 +159,21 @@ export function leerIcs(texto, { desde = '0000-01-01', hasta = '9999-12-31' } = 
   // Una ocurrencia editada o cancelada (RECURRENCE-ID) reemplaza a la de la serie ese día.
   const reemplazos = new Set(eventos.filter((e) => e.reemplaza).map((e) => `${e.uid}|${e.reemplaza}`));
   const salida = [];
+  // Lo de otra zona puede caer un día antes en Lima: se busca un día más.
+  const hastaAlla = hasta < '9999-12-31' ? addDays(hasta, 1) : hasta;
   for (const evento of eventos) {
     if (evento.estado === 'CANCELLED') continue;
     const todoElDia = !evento.inicio.hora;
     // En todo el día, DTEND es exclusivo: el último día es el anterior.
     let duracion = 0;
     if (evento.fin) duracion = Math.max(0, diasEntre(evento.inicio.fecha, evento.fin.fecha) - (todoElDia ? 1 : 0));
-    const fechas = evento.reemplaza ? [evento.inicio.fecha] : repeticiones(evento.inicio.fecha, evento.regla, aNumero(desde) - duracion - 1, hasta);
+    const fechas = evento.reemplaza ? [evento.inicio.fecha] : repeticiones(evento.inicio.fecha, evento.regla, aNumero(desde) - duracion - 1, hastaAlla);
     for (const fecha of fechas) {
       if (evento.excluidas.has(fecha)) continue;
       if (!evento.reemplaza && reemplazos.has(`${evento.uid}|${fecha}`)) continue;
       const inicio = aLima({ ...evento.inicio, fecha });
-      const fin = aLima({ fecha: addDays(fecha, duracion), hora: evento.fin?.hora ?? null, zona: evento.fin?.zona });
+      // Sin final, termina el día en que empieza en Lima.
+      const fin = evento.fin ? aLima({ ...evento.fin, fecha: addDays(fecha, duracion) }) : { fecha: inicio.fecha, hora: null };
       if (fin.fecha < desde || inicio.fecha > hasta) continue;
       salida.push({
         id: `externo-${evento.uid ?? evento.titulo}-${fecha}`,

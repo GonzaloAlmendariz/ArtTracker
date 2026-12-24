@@ -3,7 +3,7 @@
 // día elegido y las demás conservan su distancia en días hábiles. `resumenLote` dice qué se aplica y qué no (antes de tocar
 // nada); `aplicarLote` es el mutador, compuesto con updMacro / updMicro para
 // respetar las mismas reglas que la edición de una sola actividad.
-import { addDays, bloqueoFinalizacionActividad, feriadosSet, fmtCorto, responsablesDeActividad } from './domain.js';
+import { addDays, bloqueoFinalizacionActividad, feriadosSet, fmtCorto, rangoMicro, responsablesDeActividad } from './domain.js';
 import { pideConfirmarInicio } from './aprobacion-final.js';
 import { confirmarActividadRealizada, updMacro, updMicro } from './mutators.js';
 import { pideMotivoCambio } from './motivo-cambio.js';
@@ -65,10 +65,14 @@ export function planDeLote(data, items, cambio) {
         omitidas.push({ nombre: actividad.nombre, motivo: 'ya está hecha' });
       } else if (kind === 'macro') {
         const micros = (data.micros ?? []).filter((x) => x.macroId === actividad.id);
-        const primeraHecha = micros.filter((x) => x.estado === 'hecha').map((x) => x.fecha).filter(Boolean).sort()[0];
-        // Con una micro ya hecha, la macro empezó: solo se corre su final.
+        const hechas = micros.filter((x) => x.estado === 'hecha' && x.fecha);
+        const primeraHecha = hechas.map((x) => x.fecha).sort()[0];
+        const ultimaHecha = hechas.map((x) => rangoMicro(x).fin).sort().at(-1);
+        // Con una micro ya hecha, la macro empezó: solo se corre su final, y
+        // nunca antes de lo que ya se hizo.
         const inicio = correr(actividad.inicio, salto, feriados);
-        const fin = correr(actividad.fin, salto, feriados);
+        const corrido = correr(actividad.fin, salto, feriados);
+        const fin = ultimaHecha > corrido ? ultimaHecha : corrido;
         cambios.push({ kind, id: actividad.id, patch: { inicio: primeraHecha && primeraHecha < inicio ? actividad.inicio : inicio, fin } });
         for (const mi of micros.filter((x) => x.estado !== 'hecha' && !seleccionadas.has(`micro:${x.id}`))) {
           cambios.push({ kind: 'micro', id: mi.id, patch: { fecha: correr(mi.fecha, salto, feriados) }, arrastrada: true });

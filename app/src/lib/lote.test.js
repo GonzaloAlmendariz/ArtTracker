@@ -87,3 +87,10 @@ test('mover en lote deja lo hecho en su día', () => {
   assert.deepStrictEqual([siguiente.macros[0].inicio, siguiente.macros[0].fin], ['2026-07-01', '2026-07-17']);
   assert.match(resumenLote(d, [{ kind: 'micro', id: 'a' }, { kind: 'micro', id: 'b' }], cambio).texto, /sin cambio: "Piloto" \(ya está hecha\)/);
 });
+
+test('adelantar en lote no deja la macro terminando antes de lo ya hecho', () => {
+  const d = base();
+  d.micros[1] = { ...d.micros[1], fecha: '2026-07-08', dias: 2, estado: 'hecha' }; // miércoles 8 y jueves 9
+  const siguiente = aplicarLote([{ kind: 'macro', id: 'm1' }], { tipo: 'mover', fecha: '2026-06-24' })(d);
+  assert.deepStrictEqual([siguiente.macros[0].inicio, siguiente.macros[0].fin], ['2026-06-24', '2026-07-09']);
+});

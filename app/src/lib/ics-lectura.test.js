@@ -141,3 +141,12 @@ test('leerIcs: la fecha cancelada de una serie no sale', () => {
   const cancelada = evento('RECURRENCE-ID;TZID=America/Lima:20261214T090000', 'DTSTART;TZID=America/Lima:20261214T090000', 'STATUS:CANCELLED');
   assert.deepEqual(fechas(`${serie}\r\n${cancelada}`), ['2026-12-07', '2026-12-21']);
 });
+
+test('leerIcs: lo de otra zona sale en su día de Lima, sin final y en el último día pedido', () => {
+  const [sinFinal] = leerIcs(evento('DTSTART;TZID=Pacific/Honolulu:20261223T233000'));
+  assert.deepEqual([sinFinal.fechaInicio, sinFinal.fechaFin, sinFinal.horaInicio], ['2026-12-24', '2026-12-24', '04:30']);
+  // Las 9:00 del 24 en Tokio son las 19:00 del 23 en Lima.
+  const diario = evento('DTSTART;TZID=Asia/Tokyo:20261201T090000', 'DTEND;TZID=Asia/Tokyo:20261201T100000', 'RRULE:FREQ=DAILY');
+  const [ultimo] = leerIcs(diario, { desde: '2026-12-23', hasta: '2026-12-23' });
+  assert.deepEqual([ultimo.fechaInicio, ultimo.horaInicio, ultimo.horaFin], ['2026-12-23', '19:00', '20:00']);
+});
