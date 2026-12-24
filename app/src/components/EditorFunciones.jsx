@@ -78,7 +78,7 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
   if (relevos) {
     return (
       <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose="form" width="var(--dialog-width-medium)">
-        <PasarPendientes proyecto={proyecto} personas={personas} relevos={relevos} onVolver={() => setRelevos(null)} onAplicar={aplicar} />
+        <PasarPendientes proyecto={proyecto} personas={personas} relevos={relevos} candidatos={(r) => candidatosDeFuncion(data, proyecto.id, [r.de]).sort((x, y) => Number(tieneFuncion(borrador, r, y.id)) - Number(tieneFuncion(borrador, r, x.id)))} onVolver={() => setRelevos(null)} onAplicar={aplicar} />
       </Dialog>
     );
   }
@@ -150,19 +150,26 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
   );
 }
 
+const tieneFuncion = (asignaciones, relevo, id) => asignaciones.some((x) => x.responsableId === id && relevo.funciones.includes(x.responsabilidad));
+
 // "Bruno ya no tiene Campo: ¿sus pendientes pasan a Carla?" Se marca lo que
 // pasa; con cualquiera de las dos respuestas, las funciones quedan guardadas.
-// La X regresa al editor sin perder lo elegido.
-function PasarPendientes({ proyecto, personas, relevos, onVolver, onAplicar }) {
-  const [marcados, setMarcados] = useState(() => new Set(relevos.flatMap((r) => r.items.filter((x) => x.marcado).map((x) => `${r.de}:${x.clave}`))));
+// Si nadie entró en su lugar, primero se elige a quién pasarlos. La X regresa al
+// editor sin perder lo elegido.
+function PasarPendientes({ proyecto, personas, relevos: dados, candidatos, onVolver, onAplicar }) {
+  const [elegidas, setElegidas] = useState({});
+  const claveDe = (r) => `${r.de}:${r.funciones.join()}`;
+  const relevos = dados.map((r) => ({ ...r, abierto: !r.a, a: r.a ?? elegidas[claveDe(r)] ?? null }));
+  const [marcados, setMarcados] = useState(() => new Set(dados.flatMap((r) => r.items.filter((x) => x.marcado).map((x) => `${r.de}:${x.clave}`))));
   const alternar = (clave) => setMarcados((actual) => {
     const siguiente = new Set(actual);
     if (!siguiente.delete(clave)) siguiente.add(clave);
     return siguiente;
   });
-  const pasan = relevos.map((r) => ({ ...r, items: r.items.filter((x) => marcados.has(`${r.de}:${x.clave}`)) })).filter((r) => r.items.length);
+  const pasan = relevos.map((r) => ({ ...r, items: r.items.filter((x) => marcados.has(`${r.de}:${x.clave}`)) })).filter((r) => r.a && r.items.length);
   const cuantos = pasan.reduce((n, r) => n + r.items.length, 0);
-  const reciben = [...new Set(relevos.map((r) => r.a))];
+  const reciben = [...new Set(pasan.map((r) => r.a))];
+  const siguen = [...new Set(relevos.map((r) => r.de))];
   const aQuien = reciben.length === 1 ? ` a ${personas.get(reciben[0])?.nombre.split(' ')[0]}` : '';
   return (
     <>
@@ -172,13 +179,23 @@ function PasarPendientes({ proyecto, personas, relevos, onVolver, onAplicar }) {
           {relevos.map((r) => {
             const [de, a] = [personas.get(r.de), personas.get(r.a)];
             return (
-              <section key={`${r.de}>${r.a}`} aria-label={`De ${de?.nombre} a ${a?.nombre}`}>
+              <section key={claveDe(r)} aria-label={`Pendientes de ${de?.nombre}`}>
                 <header className="fun-relevo">
                   <Avatar resp={de} title="" /><strong>{de?.nombre}</strong>
-                  <IconPasaA role="img" aria-label="pasa a" />
-                  <Avatar resp={a} title="" /><strong>{a?.nombre}</strong>
-                  <small>{r.funciones.map((f) => RESPONSABILIDAD_LABEL[f]).join(', ')}</small>
+                  {!r.abierto && a && <><IconPasaA role="img" aria-label="pasa a" /><Avatar resp={a} title="" /><strong>{a.nombre}</strong></>}
+                  <small>{r.abierto ? 'Deja ' : ''}{r.funciones.map((f) => RESPONSABILIDAD_LABEL[f]).join(', ')}</small>
                 </header>
+                {r.abierto && (<>
+                  <h3 className="fun-pasar-a">Pasar a</h3>
+                  <div className="fun-elegir-personas" role="group" aria-label={`A quién pasar los pendientes de ${de?.nombre}`}>
+                    {candidatos(r).map((p) => (
+                      <button key={p.id} type="button" className="fun-opcion" aria-pressed={r.a === p.id}
+                        onClick={() => setElegidas((x) => ({ ...x, [claveDe(r)]: x[claveDe(r)] === p.id ? null : p.id }))}>
+                        <Avatar resp={p} title="" /><span>{p.nombre}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>)}
                 <ul className="fun-pendientes">
                   {r.items.map((x) => (
                     <li key={x.clave}>
@@ -195,7 +212,7 @@ function PasarPendientes({ proyecto, personas, relevos, onVolver, onAplicar }) {
           })}
         </div>
         <div className="dialog-actions">
-          <Button label="Dejar como están" variant="ghost" onClick={() => onAplicar()} />
+          <Button label={siguen.length === 1 ? `Siguen con ${personas.get(siguen[0])?.nombre.split(' ')[0]}` : 'Dejar como están'} variant="ghost" onClick={() => onAplicar()} />
           <Button label={cuantos ? `Pasar ${cuantos}${aQuien}` : 'Pasar'} variant="primary" isDisabled={!cuantos} onClick={() => onAplicar(pasan)} />
         </div>
       </div>

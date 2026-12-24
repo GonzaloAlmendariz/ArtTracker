@@ -143,6 +143,8 @@ export {
   MessageCircle as IconChat,
   // Versión 2, tanda 10: la bandeja de novedades.
   Bell as IconNovedades,
+  Bell as IconAvisosActivos,
+  BellOff as IconAvisosApagados,
   // Un icono por tipo de novedad (modules/novedades/Novedades.jsx).
   UserPlus as IconNovedadAsignado,
   MessageSquareWarning as IconNovedadObservaciones,
@@ -168,7 +170,6 @@ export {
   Archive as IconSecActas,
   Database as IconSecDatos,
   ArrowRight as IconPasaA,
-  ScrollText as IconSecResumenOperativo,
   // Tanda 6: el espacio de cada persona y el trabajo de todos.
   SquareUserRound as IconSecTuEspacio,
   FolderKanban as IconSecTrabajoEquipo,

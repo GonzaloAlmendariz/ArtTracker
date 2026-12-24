@@ -8,8 +8,9 @@ import {
 } from '../../lib/capacity-planning.js';
 import { celdaPorMirar, filasDeCarga, semanasDeCarga } from '../../lib/carga-semanas.js';
 import {
-  addDays, AJUSTES_CARGA_DEFAULT, hoyISO, lunesDe, responsablesDeActividad, responsablesMedibles,
+  addDays, AJUSTES_CARGA_DEFAULT, feriadosSet, hoyISO, lunesDe, responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
+import { actividadesAbiertasDe, sinTerminarDe } from '../../lib/equipo-semanas.js';
 import { ISOTIPO_MONO } from '../../lib/marca.js';
 import * as mut from '../../lib/mutators.js';
 import { useStore } from '../../lib/store.jsx';
@@ -29,13 +30,19 @@ const modoDesdeSeccion = (seccion) => ['ajustes', 'ajustes-propuestos', 'aliviar
 // En el teléfono caben cuatro semanas sin deslizar.
 const horizonteInicial = () => (window.matchMedia('(max-width: 767px)').matches ? 4 : 8);
 
+// `parametros`: { persona, semana, semanas } de la URL, para volver o recargar en
+// lo mismo; `onParametros` los guarda. Sin anfitrión, viven aquí.
 export default function Carga({
-  capacidadSeccion = 'proyeccion-carga', modo: modoControlado = null, onCambiarModo = null,
+  capacidadSeccion = 'proyeccion-carga', modo: modoControlado = null, onCambiarModo = null, parametros = null, onParametros = null,
 }) {
   const { data, mutate } = useStore();
-  const [horizonte, setHorizonte] = useState(horizonteInicial);
+  const [local, setLocal] = useState({});
+  const elegido = parametros ?? local;
+  const guardar = (cambios) => (onParametros ? onParametros(cambios) : setLocal((x) => ({ ...x, ...cambios })));
+  const [porDefecto] = useState(horizonteInicial);
+  const horizonte = HORIZONTES.includes(Number(elegido.semanas)) ? Number(elegido.semanas) : porDefecto;
   const [editandoNiveles, setEditandoNiveles] = useState(false);
-  const [elegida, setElegida] = useState(null);
+  const elegida = elegido.persona ? { personaId: elegido.persona, semana: elegido.semana } : null;
   const lateral = useRef(null);
   // El modo es una pestaña del panel y vive en la URL (?modo=aliviar)
   // cuando el anfitrión lo controla; aislado, se guarda en estado local.
@@ -105,14 +112,18 @@ export default function Carga({
   const equipo = semanasDeCarga({
     semanas, matriz, responsables: responsablesFiltrados, proyectos: datosFiltrados.proyectos, capacidad: capacidadPorSemana, capacidadDe,
   });
-  const filas = filasDeCarga({ semanas, matriz, responsables: responsablesFiltrados, proyectos: equipo.proyectos, capacidadDe });
+  const feriados = feriadosSet(datosFiltrados);
+  const vencidasDe = new Map(responsablesFiltrados.map((p) => [p.id, sinTerminarDe(actividadesAbiertasDe(datosFiltrados, p.id), hoy, feriados).total]));
+  const filas = filasDeCarga({ semanas, matriz, responsables: responsablesFiltrados, proyectos: equipo.proyectos, capacidadDe })
+    .map((f) => ({ ...f, celdas: f.celdas.map((c, i) => (i === 0 ? { ...c, sinTerminar: vencidasDe.get(f.persona.id) } : c)) }));
   // Sin nada elegido, se abre en lo que más conviene mirar.
   const vigente = elegida && semanas.includes(elegida.semana) && filas.some((f) => f.persona.id === elegida.personaId);
   const seleccion = vigente ? elegida : celdaPorMirar(filas);
   const fila = filas.find((f) => f.persona.id === seleccion?.personaId);
   const elegir = (siguiente) => {
-    setElegida(siguiente);
-    if (modo !== 'carga') setModo('carga');
+    // Un solo cambio de dirección: dos seguidos se pisan.
+    guardar({ persona: siguiente.personaId, semana: siguiente.semana, ...(onCambiarModo ? { modo: null } : {}) });
+    if (!onCambiarModo && modo !== 'carga') setModo('carga');
     // Con el detalle debajo, se lleva hasta él.
     requestAnimationFrame(() => {
       const caja = lateral.current;
@@ -156,7 +167,7 @@ export default function Carga({
               acciones={(
                 <div className="seg-switch" role="group" aria-label="Cuántas semanas">
                   {HORIZONTES.map((h) => (
-                    <button key={h} type="button" className={h === horizonte ? 'is-active' : ''} aria-pressed={h === horizonte} onClick={() => setHorizonte(h)}>
+                    <button key={h} type="button" className={h === horizonte ? 'is-active' : ''} aria-pressed={h === horizonte} onClick={() => guardar({ semanas: String(h) })}>
                       {h} semanas
                     </button>
                   ))}

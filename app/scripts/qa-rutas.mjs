@@ -10,7 +10,6 @@ export const MODOS = {
   '/panorama/indicadores': ['?panel=oportunidades'],
   '/panorama/estado-alertas': ['?modo=proyecto', '?alcance=yo', '?alcance=mi-equipo&aprobados=1'],
   '/panorama/coordinacion': ['?alcance=yo&aprobados=1'],
-  '/panorama/resumen-operativo': ['?modo=mio', '?modo=etapa', '?modo=fecha'],
   '/equipo/proyeccion-carga': ['?modo=aliviar'],
   '/gestion-area/bitacora': ['?modo=diario', '?modo=diario&ver=decisiones', '?modo=pendientes', '?modo=lecciones'],
 };
@@ -254,18 +253,17 @@ const ESCENARIOS = [
     // La demo no trae reuniones de estatus: ?demo=reunion agrega una hace 5
     // días para medir «Lo conversado» y «Desde la última reunión» (U67). Va
     // al final porque recarga los datos; deja la página otra vez en ?demo.
-    ruta: '/panorama/resumen-operativo',
-    toca: ['/panorama/resumen-operativo'],
+    ruta: '/panorama/vista-general',
+    toca: ['/panorama/vista-general'],
     async *pasos(pagina) {
       const origen = new URL(pagina.url()).origin;
-      await pagina.goto(`${origen}/?demo=reunion#/panorama/resumen-operativo`);
-      await pagina.locator('.resumen-periodo').waitFor({ timeout: 8000 });
-      await pagina.getByRole('button', { name: 'Abrir todos', exact: true }).click({ timeout: 5000 });
-      await pagina.locator('.resumen-conversado').first().waitFor({ timeout: 5000 });
+      await pagina.goto(`${origen}/?demo=reunion#/panorama/vista-general`);
+      await pagina.locator('.cartera-abrir').first().click({ timeout: 8000 });
+      await pagina.locator('.resumen-detalle').first().waitFor({ timeout: 5000 });
       // Sin el puntero encima del botón: se mide la vista en reposo, no el hover.
       await pagina.mouse.move(0, 0);
       await pagina.waitForTimeout(400);
-      yield '/panorama/resumen-operativo · con reunión de estatus, todo abierto';
+      yield '/panorama/vista-general · con reunión de estatus, un proyecto abierto';
       await pagina.goto(`${origen}/?demo#/proyectos`);
       await pagina.waitForTimeout(1500);
       await encenderModulos(pagina);

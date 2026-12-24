@@ -596,7 +596,8 @@ function analyzeSheet(sheet, fileName, defaultYear, aprendidas = new Map()) {
       explicitPhases.set(currentPhase, range ? { start: range.start, end: range.end } : null);
       continue;
     }
-    if (groupWbs) {
+    // Con fechas propias es una macro, aunque no diga quién la lleva.
+    if (groupWbs && !range) {
       currentGroup = name;
       continue;
     }
@@ -758,10 +759,61 @@ export function macroQueContiene(activities, key) {
   return null;
 }
 
+// Si el archivo numera sus niveles ("1", "1.1"), el número dice qué va dentro de
+// qué: la fila es micro de la que tiene su número sin la última parte. La que
+// tiene filas dentro es macro.
+const numeroDe = (a) => String(a.wbs ?? '').trim().replace(/\.+$/, '');
+const numeroPadre = (numero) => (/^\d+(?:\.\d+)+$/.test(numero) ? numero.slice(0, numero.lastIndexOf('.')) : null);
+function microsPorNumero(activities) {
+  if (!activities.some((a) => numeroPadre(numeroDe(a)))) return null;
+  const vistas = new Map();
+  const padreDe = new Map();
+  for (const a of activities) {
+    const numero = numeroDe(a);
+    const padre = vistas.get(numeroPadre(numero));
+    if (padre) padreDe.set(a.key, padre.key);
+    if (numero) vistas.set(numero, a);
+  }
+  if (!padreDe.size) return null;
+  const conHijas = new Set(padreDe.values());
+  return activities.map((a) => {
+    if (conHijas.has(a.key) || a.serie?.fechas?.length || demasiadoLargaParaMicro(a) || !padreDe.has(a.key)) return a;
+    return { ...a, microDe: padreDe.get(a.key), microManual: true };
+  });
+}
+
+// El responsable escrito en el Excel, si es una sola persona del equipo: su
+// nombre completo, o solo su nombre ("Carla") cuando nadie más se llama así.
+export function personaDelExcel(dicho, personas = []) {
+  const escritas = normalizarTexto(dicho).split(/[^a-z0-9ñ]+/).filter(Boolean);
+  if (!escritas.length) return null;
+  const partes = (p) => normalizarTexto(p.nombre).split(/\s+/).filter(Boolean);
+  const unica = (lista) => (lista.length === 1 ? lista[0] : null);
+  const completa = personas.filter((p) => partes(p).length && partes(p).every((x) => escritas.includes(x)));
+  if (completa.length) return completa.sort((a, b) => partes(b).length - partes(a).length)[0];
+  return unica(personas.filter((p) => partes(p)[0] === escritas[0] && escritas.every((x) => partes(p).includes(x))));
+}
+
+// Sin números, una fila de 3 o 4 días también es micro cuando repite el nombre
+// de la macro que la contiene ("Ajustes de diseño muestral").
+function macroNombrada(activities, fila) {
+  if (!fila.name || fila.serie?.fechas?.length || demasiadoLargaParaMicro(fila) || !diasHabiles(fila)) return null;
+  const nombre = normalizarTexto(fila.name);
+  const antes = activities.slice(0, activities.indexOf(fila)).reverse();
+  return antes.find((padre) => {
+    const suyo = normalizarTexto(padre.name ?? '');
+    return suyo.length >= 8 && suyo !== nombre && nombre.includes(suyo) && demasiadoLargaParaMicro(padre) && contiene(padre, fila);
+  }) ?? null;
+}
+
 export function sugerirMicros(activities) {
+  const numeradas = microsPorNumero(activities);
+  if (numeradas) return numeradas;
   return activities.map((a) => {
     const padre = macroQueContiene(activities, a.key);
-    return padre ? { ...a, microDe: padre.key } : a;
+    if (padre) return { ...a, microDe: padre.key };
+    const nombrada = macroNombrada(activities, a);
+    return nombrada ? { ...a, microDe: nombrada.key, microManual: true } : a;
   });
 }
 

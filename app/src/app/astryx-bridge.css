@@ -179,7 +179,7 @@
   --globo-dur: var(--dur-base);
   --globo-escala: .96;
   --hoja-dur: var(--dur-panel);
-  --ease-sale: cubic-bezier(.68,0,.77,0); /* --ease-out invertida */
+  --ease-sale: cubic-bezier(.4,0,1,1); /* avanza desde el inicio: la salida se alcanza a ver */
 }
 [popover][style*="self-block-start"] { --emergente-desde: var(--space-1); transform-origin: bottom left; }
 [popover][style*="self-block-end"] { --emergente-desde: calc(var(--space-1) * -1); transform-origin: top left; }
@@ -376,3 +376,10 @@
    llenada) y los campos nativos usaban el gris del navegador, que no cambia
    con el tema. --text-faint pasa AA en claro y oscuro. */
 :root :is(input, textarea)::placeholder { color: var(--text-faint); opacity: 1; }
+
+/* Un aviso con más de un botón: el texto usa todo el ancho y los botones van
+   debajo. En una sola fila el texto quedaba en una columna de una palabra. */
+.astryx-toast .aviso-acciones { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; }
+.astryx-toast div:has(> div > .aviso-acciones) { flex-wrap: wrap; }
+.astryx-toast div:has(> div > .aviso-acciones) > :first-child { flex: 1 1 100%; }
+.astryx-toast div:has(> .aviso-acciones) { margin-left: auto; }

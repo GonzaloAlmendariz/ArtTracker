@@ -23,6 +23,9 @@ function Tarjeta({ data, persona, hoy, sombras, carga, esYo }) {
   const entrega = useMemo(() => proximaEntregaDe(data, persona.id, hoy), [data, persona.id, hoy]);
   const atrasadas = useMemo(() => miDia(data, persona.id, hoy).grupos.atrasado.length, [data, persona.id, hoy]);
   const cargo = cargoDe(persona);
+  const verCarga = Boolean(carga && (carga.dias > 0 || carga.ausencia || linea.filas.length > 0));
+  // Sin días esta semana, el medidor ya dice lo que sigue sin terminar.
+  const yaDicho = verCarga && !carga.ausencia && !(carga.dias > 0) && carga.sinTerminar > 0;
   return (
     <li>
       <button type="button" className="per-tarjeta" data-destacable={`persona:${persona.id}`} onClick={() => irA(rutaPersona(persona.id), { destacar: false })}>
@@ -32,11 +35,11 @@ function Tarjeta({ data, persona, hoy, sombras, carga, esYo }) {
             <strong>{persona.nombre}{esYo && <MarcaTu />}</strong>
             {cargo && <small>{cargo}</small>}
           </span>
-          {atrasadas > 0 && <MarcaEstado tono="por-vencer">{atrasadas} con atraso</MarcaEstado>}
+          {atrasadas > 0 && !yaDicho && <MarcaEstado tono="por-vencer">{atrasadas} con atraso</MarcaEstado>}
         </span>
         {/* Sin nada en las cuatro semanas, la línea ya dice que está libre. */}
         <span className="per-datos">
-          {carga && (carga.dias > 0 || linea.filas.length > 0) && (
+          {verCarga && (
             <span className="per-dato">
               <small>Esta semana</small>
               <MedidorDias {...carga} />
