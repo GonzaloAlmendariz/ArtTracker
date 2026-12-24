@@ -1,3 +1,5 @@
+import { esBorrador } from './evento-borrador.js';
+
 const esCierre = (evento) =>
   ['entregable', 'deadline'].includes(evento?.sourceKind) || Boolean(evento?.esEntregable);
 
@@ -97,7 +99,9 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
     const sigue = (segmento) => (segmento.continuaAntes && vistoAntes.has(segmento.evento.id) ? 1 : 0);
     const barras = typeof barrasPrimero === 'function' ? barrasPrimero(semana) : barrasPrimero;
     const candidatos = porSemana.get(semana).sort((a, b) =>
-      sigue(b) - sigue(a)
+      // El que se está escribiendo se ve siempre.
+      Number(esBorrador(b.evento)) - Number(esBorrador(a.evento))
+      || sigue(b) - sigue(a)
       || (barras ? Number(b.dias > 1) - Number(a.dias > 1) : 0)
       || prioridadEventoCalendario(a.evento, conflictoIds) - prioridadEventoCalendario(b.evento, conflictoIds)
       || Number(b.continuaAntes) - Number(a.continuaAntes)
