@@ -22,6 +22,7 @@ import { macroSinNadaPendiente } from './cierre-de-macro.js';
 import { normalizarEspera } from './esperas.js';
 import { momentoValido } from './momento-dia.js';
 import { planDeRonda, siguienteNumero } from './rondas.js';
+import { faltaParaEnviar, llevaRevision } from './antes-de-enviar.js';
 import { esDeQuienElabora, pasoDeRevision, pasosDelProducto, pasosEnviados } from './pasos-del-producto.js';
 import { riesgosDeCascada } from './cascada.js';
 import { planDeNotaSeguro } from './plan-de-nota.js';
@@ -1234,7 +1235,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
   // Quien indica que ya se envió cierra también el paso que lo lleva, aunque
   // el producto no haya pasado por versiones (dueño, 23 dic).
   if (!cambiaEstadoEntregable) return siguiente;
-  if (!limpioFinal.rondas?.length) {
+  if (!limpioFinal.rondas?.length && !(patch.estado === 'entregado' && llevaRevision(d, pid, limpioFinal))) {
     const lleva = patch.estado === 'entregado' && limpioFinal.microId ? d.micros.find((mi) => mi.id === limpioFinal.microId) : null;
     if (!lleva) return siguiente;
     return lleva.estado === 'hecha' ? cerrarMacroSinPendientes(siguiente, lleva.macroId) : updMicro(lleva.id, { estado: 'hecha' })(siguiente);
@@ -1257,7 +1258,7 @@ export const marcarEntregadoSegunNota = ({ proyectoId, entregableId, entradaId }
   const nota = (d.bitacora ?? []).find((entrada) => entrada.id === entradaId && entrada.proyectoId === proyectoId);
   const proyecto = (d.proyectos ?? []).find((item) => item.id === proyectoId);
   const entregable = proyecto?.entregables?.find((item) => item.id === entregableId);
-  if (!nota || !entregable || entregable.estado === 'entregado'
+  if (!nota || !entregable || entregable.estado === 'entregado' || faltaParaEnviar(d, proyectoId, entregable).length
     || !String(nota.texto).includes(`(entregable:${entregableId})`)) return d;
   const siguiente = updSub(proyectoId, 'entregables', entregableId, { estado: 'entregado' })(d);
   if (siguiente === d) return d;
@@ -1436,7 +1437,12 @@ export const pasarEntregableA = ({ proyectoId, entregableId, estado, fecha = new
     if (recibido !== d) return recibido;
   }
   if (estado === 'aprobado' && abierta) return darVistoBueno({ proyectoId, entregableId, fecha })(d);
-  return updSub(proyectoId, 'entregables', entregableId, { estado, ...extra })(d);
+  const siguiente = updSub(proyectoId, 'entregables', entregableId, { estado, ...extra })(d);
+  // Visto bueno sin versiones: si el plan tiene borrador y revisión, quedan
+  // hechos y el envío pasa a en curso, como con versiones.
+  const e = entregableDe(siguiente, proyectoId, entregableId);
+  return estado === 'aprobado' && siguiente !== d && e && llevaRevision(siguiente, proyectoId, e)
+    ? avanzarPlanDelProducto(siguiente, proyectoId, entregableId, 'visto_bueno') : siguiente;
 };
 
 // Vuelve a manos del equipo con comentarios y un plazo (el mismo día si no

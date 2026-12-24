@@ -20,6 +20,7 @@ export default function TiraDeDias({ celdas, elegida = null, onElegir, colorDe, 
           aria-label={`${c.titulo}: ${c.valor}${c.feriado ? `, feriado: ${c.feriado}` : ''}`}
           disabled={!c.valor}
           title={c.feriado ? `Feriado: ${c.feriado}` : undefined}
+          data-celda={c.id}
           data-dia={/^\d{4}-/.test(c.id) ? '' : undefined}
           data-feriado={c.feriado ? '' : undefined}
           data-tono={c.valor ? c.tono : undefined}
