@@ -3,7 +3,7 @@
 // una semana la muestra; se cambia con su botón y nada se guarda hasta Guardar.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EmptyState, ViewRegion } from '../../components/ui.jsx';
-import { IconAgregar, IconAnterior, IconEditar, IconEquipo, IconSiguiente } from '../../lib/icons.js';
+import { IconAgregar, IconAnterior, IconAusencia, IconEditar, IconEquipo, IconEstudio, IconSiguiente, IconVacaciones } from '../../lib/icons.js';
 import { addDays, fmtCorto, hoyISO, lunesDe } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../../lib/availability.js';
 import { sinGuardar } from '../../lib/sin-guardar.js';
 import { useSinGuardar } from '../../components/SinGuardar.jsx';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import { QuienEs } from './piezas-equipo.jsx';
 import './availability-panel.css';
 
@@ -126,21 +127,54 @@ function EditorSemana({ registro, fija, personas, habitualDe, guardar, onGuardar
   );
 }
 
+// Se abre y se cierra con el mismo movimiento: lo de abajo se corre con él.
+function Pliegue({ abierto, children }) {
+  const montado = useMontadoAlSalir(abierto, 260);
+  const ultimo = useRef(null);
+  if (abierto) ultimo.current = children;
+  if (!montado) return null;
+  return <div className="disp-pliegue" data-sale={abierto ? undefined : ''} inert={!abierto}><div>{ultimo.current}</div></div>;
+}
+
+const iconoDe = (motivo) => (/vacacion/i.test(motivo) ? IconVacaciones : /estudi|examen|ex[aá]menes|clase|universidad/i.test(motivo) ? IconEstudio : IconAusencia);
+
 // Una semana en la fila. Con su horario de siempre es una barra; si es
 // distinta, un bloque con sus horas y el motivo.
-function Semana({ semana, horas, registro, elegida, esEsta, nombre, onElegir }) {
+function Semana({ semana, horas, registro, tramo = null, elegida, esEsta, nombre, onElegir }) {
+  const Icono = registro ? iconoDe(registro.motivo) : null;
   return (
-    <button type="button" className="disp-semana" aria-pressed={elegida} data-distinta={registro ? '' : undefined} data-esta={esEsta ? '' : undefined}
+    <button type="button" className="disp-semana" aria-pressed={elegida} data-distinta={registro ? '' : undefined} data-tramo={tramo?.parte} data-esta={esEsta ? '' : undefined}
       onClick={onElegir} title={`${textoSemana(semana)}: ${formato.format(horas)} h`}
       aria-label={`${nombre}, ${textoSemana(semana)}: ${formato.format(horas)} horas${registro?.motivo ? `, ${registro.motivo}` : ''}`}>
       <small className="tnum" aria-hidden="true">{fmtCorto(semana)}</small>
       <span aria-hidden="true">
         {!registro && !elegida && <i style={{ '--jornada': horas / HORAS_SEMANA_POR_DEFECTO }} />}
-        {(registro || elegida) && <b className="tnum">{formato.format(horas)} h</b>}
-        {registro?.motivo && <em>{registro.motivo}</em>}
+        {tramo ? tramo.parte === 'inicio' && (
+          <span className="disp-tramo" style={{ '--disp-tramo': tramo.cuantas }}><Icono /><span><b className="tnum">{registro.motivo || `${formato.format(horas)} h`}</b><em className="tnum">{fmtCorto(tramo.desde)} al {fmtCorto(tramo.hasta)}</em></span></span>
+        ) : (
+          <>
+            {(registro || elegida) && <b className="tnum">{registro?.motivo && <Icono />}{formato.format(horas)} h</b>}
+            {registro?.motivo && <em>{registro.motivo}</em>}
+          </>
+        )}
       </span>
     </button>
   );
+}
+
+// Semanas seguidas con el mismo motivo y las mismas horas: un solo bloque.
+function tramoDe(suyas, i) {
+  const r = suyas[i];
+  const igual = (x) => x && r?.motivo && x.motivo === r.motivo && x.horasDisponibles === r.horasDisponibles;
+  if (!r || !(igual(suyas[i - 1]) || igual(suyas[i + 1]))) return null;
+  let primera = i;
+  while (igual(suyas[primera - 1])) primera -= 1;
+  let ultima = i;
+  while (igual(suyas[ultima + 1])) ultima += 1;
+  return {
+    parte: i === primera ? 'inicio' : i === ultima ? 'fin' : 'medio',
+    cuantas: ultima - primera + 1, desde: suyas[primera].semana, hasta: addDays(suyas[ultima].semana, 4),
+  };
 }
 
 export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
@@ -201,11 +235,11 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
             </button>
           </>
         )}>
-        {editando === NUEVA && (
+        <Pliegue abierto={editando === NUEVA}>
           <div className="disp-abierto">
             <EditorSemana personas={responsables} habitualDe={habitualDe} guardar={guardar} onGuardar={guardarSemanas} onCancelar={cerrar} />
           </div>
-        )}
+        </Pliegue>
         <ul className="disp-lista" style={{ '--disp-n': cuantas }}>
           <li className="disp-fila disp-cabeza" aria-hidden="true">
             <span>De siempre</span>
@@ -216,6 +250,7 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
             const suya = elegida?.responsableId === persona.id ? elegida : null;
             const registro = suya && registros.get(`${persona.id}:${suya.semana}`);
             const despues = despuesDe(persona.id);
+            const suyas = semanas.map((s) => registros.get(`${persona.id}:${s}`));
             return (
               <li key={persona.id} className="disp-persona">
                 <div className="disp-fila">
@@ -226,10 +261,10 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
                     <IconEditar aria-hidden="true" />
                   </button>
                   <div className="disp-semanas" role="group" aria-label={`Semanas de ${persona.nombre}`}>
-                    {semanas.map((s) => {
-                      const r = registros.get(`${persona.id}:${s}`);
+                    {semanas.map((s, i) => {
+                      const r = suyas[i];
                       return (
-                        <Semana key={s} semana={s} horas={r?.horasDisponibles ?? habitual} registro={r} esEsta={s === esteLunes} nombre={persona.nombre}
+                        <Semana key={s} semana={s} horas={r?.horasDisponibles ?? habitual} registro={r} tramo={tramoDe(suyas, i)} esEsta={s === esteLunes} nombre={persona.nombre}
                           elegida={suya?.semana === s} onElegir={() => elegir(persona.id, s)} />
                       );
                     })}
@@ -240,14 +275,14 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
                     Después: {textoSemana(despues.semana)}{despues.motivo && `, ${despues.motivo}`} <IconSiguiente aria-hidden="true" />
                   </button>
                 )}
-                {editando === persona.id && (
+                <Pliegue abierto={editando === persona.id}>
                   <div className="disp-abierto">
                     <Editor etiqueta={`Horas de siempre de ${persona.nombre}`} clave={`horas:${persona.id}`} nombre={`Horas de ${persona.nombre}`} inicial={habitual} onCancelar={cerrar}
                       alDejar={(valor) => mutate(mut.setHorasHabituales(persona.id, valor))}
                       onGuardar={(valor) => { mutate(mut.setHorasHabituales(persona.id, valor)); cerrar(); }} />
                   </div>
-                )}
-                {suya && (editando === SEMANA ? (
+                </Pliegue>
+                <Pliegue abierto={Boolean(suya)}>{suya && (editando === SEMANA ? (
                   <div className="disp-abierto">
                     <p className="disp-cual">{textoSemana(suya.semana)}</p>
                     <EditorSemana registro={registro} fija={suya} personas={responsables} habitualDe={habitualDe} guardar={guardar} onGuardar={guardarSemanas} onCancelar={cerrar}
@@ -260,7 +295,7 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
                       : <p><small>{registro ? enDias(registro.horasDisponibles) : 'Su horario de siempre'}</small></p>}
                     <button type="button" className="btn-ghost" data-abre={SEMANA} onClick={() => setEditando(SEMANA)}><IconEditar aria-hidden="true" /> Editar</button>
                   </div>
-                ))}
+                ))}</Pliegue>
               </li>
             );
           })}

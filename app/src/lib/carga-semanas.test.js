@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { celdaPorMirar, filasDeCarga, semanasDeCarga } from './carga-semanas.js';
+import { celdaPorMirar, filasDeCarga, semanasDeCarga, porCarga, vaciasAlFinal } from './carga-semanas.js';
 
 const celda = (o) => ({ dias: Object.values(o).reduce((a, b) => a + b, 0), porProyecto: new Map(Object.entries(o)) });
 
@@ -31,4 +31,14 @@ test('una fila por persona, y se abre en quien tiene más de más', () => {
   const holgada = filasDeCarga({ ...base, matriz: new Map([['s1', new Map([['b', celda({ p1: 1 })]])], ['s2', new Map([['a', celda({ p1: 4 })]])]]) });
   assert.deepEqual(celdaPorMirar(holgada), { personaId: 'b', semana: 's1' }, 'sin nadie pasado, quien más tiene esta semana');
   assert.equal(celdaPorMirar([]), null);
+});
+
+test('por carga: de más a menos, y quien empata conserva su lugar', () => {
+  assert.deepEqual(porCarga([['a', 1], ['b', 5], ['c', 1]], (x) => x[1]).map((x) => x[0]), ['b', 'a', 'c']);
+});
+
+test('solo las semanas vacías del final se angostan', () => {
+  const c = (...totales) => totales.map((total) => ({ total }));
+  assert.equal(vaciasAlFinal(c(3, 0, 2, 0, 0)), 2);
+  assert.equal(vaciasAlFinal(c(0, 0)), 0, 'sin nada, todas miden igual');
 });

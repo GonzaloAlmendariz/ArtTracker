@@ -12,7 +12,17 @@
 .fic-cara[aria-current]::before { clip-path: inset(0 0 0 0 round var(--radius-pill)); }
 .fic-cara:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 
-.fic-cuerpo { display: grid; align-content: start; gap: var(--space-4); min-width: 0; min-height: 0; padding: 0 var(--space-1) var(--space-6); overflow-y: auto; animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
+.fic-marca { position: absolute; inset-block: var(--space-1); left: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--primary) 14%, transparent); transition: left 320ms var(--ease-asienta), width 320ms var(--ease-asienta); }
+.fic-cara[aria-current="page"]::before { display: none; }
+.fic-cuerpo { min-width: 0; min-height: 0; padding: 0 var(--space-1) var(--space-6); overflow-y: auto; }
+.fic-hoja { display: grid; align-content: start; gap: var(--space-4); min-width: 0; animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
+/* A otra persona: entra del lado hacia donde se va. */
+.fic-hoja[data-hacia="derecha"] { --fic-lado: 28px; animation-name: fic-entra; }
+.fic-hoja[data-hacia="izquierda"] { --fic-lado: -28px; animation-name: fic-entra; }
+@keyframes fic-entra { from { opacity: 0; transform: translateX(var(--fic-lado)); } }
+/* Desde su tarjeta: la cara viaja y lo demás sube detrás. */
+.fic-hoja[data-hacia="viaje"] { animation: none; }
+.fic-hoja[data-hacia="viaje"] :is(.fic-quien > div, .fic-cifras, .fic-columnas) { animation: pieza-sube var(--dur-panel) var(--ease-asienta) 80ms backwards; }
 .fic-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5) var(--space-7); padding: var(--space-5); }
 .fic-quien { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
 .fic-quien > .avatar { flex: none; width: calc(var(--space-9) * 2); height: calc(var(--space-9) * 2); font-size: var(--text-display); }
@@ -25,7 +35,7 @@
 .fic-cifras { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-5); }
 .fic-cifra { align-content: start; min-width: 5rem; margin: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
 .fic-cifra > span:first-child:not(.medidor-dias) { display: block; color: var(--text-soft); font-size: var(--text-note); line-height: 1.35; }
-.fic-cifra .medidor-dias { width: 11rem; font-size: var(--text-note); }
+.fic-cifra .medidor-dias { width: 13rem; font-size: var(--text-note); }
 .fic-cifra .medidor-dias strong { font-size: var(--text-title); line-height: 1.3; letter-spacing: -.01em; }
 .fic-cifra-entrega { display: grid; max-width: 15rem; cursor: pointer; }
 .fic-cifra-entrega small { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); line-height: 1.35; }
@@ -58,13 +68,19 @@
 }
 @media (max-width: 1023px) { .fic-hero, .fic-columnas { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 767px) {
-  .fic { grid-template-rows: auto auto; }
+  .page-frame-body:has(> .fic) { min-width: 0; }
+  .fic { display: block; }
+  .fic-caras { margin-bottom: var(--space-3); }
   /* "Todos" se queda a la vista: es la vuelta a la lista. */
   .fic-caras { margin-inline: 0; }
-  .fic-todos { position: sticky; left: calc(-1 * var(--space-1)); z-index: 1; padding-inline: var(--space-2); background: var(--surface); }
+  .fic-todos { position: sticky; left: calc(-1 * var(--space-1)); z-index: 1; padding-inline: var(--space-2); background: var(--surface); box-shadow: 6px 0 8px var(--surface); }
   .fic-todos > span:last-child { display: none; }
   .fic-cuerpo { padding-inline: 0; overflow: visible; }
-  .fic-hero { padding: var(--space-4); }
+  /* Al bajar, la tira se queda: se pasa a otra persona sin perder el lugar. */
+  .fic-caras { position: sticky; top: calc(var(--toque-minimo) + var(--space-2)); z-index: 4; }
+  .fic-hero { position: relative; padding: var(--space-4); }
+  .fic-acciones { position: absolute; top: var(--space-2); right: var(--space-2); }
+  .fic-hero:has(.fic-acciones) h2 { padding-right: var(--space-9); }
   .fic-quien { align-items: flex-start; gap: var(--space-4); }
   .fic-quien > .avatar { width: calc(var(--space-8) * 1.8); height: calc(var(--space-8) * 1.8); }
   .fic-quien h2 { font-size: var(--text-title); }
@@ -74,4 +90,40 @@
   .fic-bloque { padding: var(--space-4); }
   .fic-titulo { padding-inline: var(--space-4); }
 }
-@media (prefers-reduced-motion: reduce) { .fic-cuerpo { animation: none; } }
+
+.fic-hecho { width: var(--icon-prominent); height: var(--icon-prominent); color: var(--p-color); }
+.fic-cambios { display: grid; gap: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.fic-cambios h3 { margin: 0; color: var(--text-soft); font-size: var(--text-note); font-weight: 500; }
+.fic-cambios ul { margin: 0 calc(-1 * var(--space-2)); padding: 0; list-style: none; }
+.app-shell .app-main .fic-cambios li > button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--row-standard); height: auto; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-control); background: none; color: var(--text); font: inherit; font-size: var(--text-note); text-align: left; cursor: pointer; }
+@media (hover: hover) { .app-shell .app-main .fic-cambios li > button:hover { background: color-mix(in srgb, var(--text) 5%, transparent); } }
+.fic-cambios li > button > span { min-width: 0; overflow-wrap: anywhere; }
+.fic-cambios li > button > :first-child, .fic-cambios li > button > .cambio { flex: none; }
+.fic-flecha { flex: none; width: 14px; height: 14px; margin-left: auto; color: var(--text-soft); transition: transform var(--dur-base) var(--ease-out); }
+[aria-expanded="true"] > .fic-flecha { transform: rotate(90deg); }
+.fic-cambio-detalle { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 240ms var(--ease-asienta), opacity 200ms var(--ease-std); }
+.fic-cambio-detalle[data-abierto] { grid-template-rows: 1fr; opacity: 1; }
+.fic-cambio-detalle > div { display: grid; justify-items: start; gap: var(--space-1); min-height: 0; padding-inline: var(--space-7) var(--space-2); overflow: hidden; font-size: var(--text-note); }
+.fic-cambio-detalle p { margin: 0; color: var(--text-soft); line-height: 1.4; }
+.fic-cambio-detalle .btn-ghost { margin: var(--space-1) 0 var(--space-3) calc(-1 * var(--space-3)); }
+
+.fic-tomar { display: grid; margin: 0; padding: 0; list-style: none; }
+.fic-tomar > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding-block: var(--space-3); }
+.fic-tomar > li:first-child { padding-top: 0; }
+.fic-tomar > li:last-child { padding-bottom: 0; }
+.fic-tomar > li + li { border-top: 1px solid var(--border); }
+.fic-tomar > li > div { display: grid; gap: 2px; min-width: 0; font-size: var(--text-note); line-height: 1.4; }
+.fic-tomar strong { font-weight: 600; overflow-wrap: anywhere; }
+.fic-tomar small { color: var(--text-soft); font-size: var(--text-caption); }
+.fic-tomar-datos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
+.fic-tomar-datos > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.fic-tomar-datos .avatar { width: var(--space-5); height: var(--space-5); font-size: 9px; }
+.fic-tomar .toma-aviso { padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-weight: 500; }
+@media (max-width: 767px) {
+  .fic-tomar > li { grid-template-columns: auto minmax(0, 1fr); }
+  .fic-tomar > li > button { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fic-hoja, .fic-hoja[data-hacia] :is(.fic-quien > div, .fic-cifras, .fic-columnas) { animation: none; }
+  .fic-marca, .fic-flecha, .fic-cambio-detalle { transition: none; }
+}

@@ -9,13 +9,15 @@ import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.js
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import ModosCarga from '../../components/ModosCarga.jsx';
-import { Cifras, PageHeader } from '../../components/ui.jsx';
+import { Avatar, Cifras, PageHeader } from '../../components/ui.jsx';
 import { partesDe } from '../../lib/carga-semanas.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import {
-  contar, correoEnUso, correoValido, feriadosSet, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
+  correoEnUso, correoValido, feriadosSet, hoyISO, lunesDe, matrizCarga, normalizarCorreo, responsablesMedibles, ROL_LABEL,
 } from '../../lib/domain.js';
 import { miPerfil } from '../../lib/enfoque.js';
+import { conEseNombre } from '../../lib/ficha-persona.js';
+import { useEnTelefono } from '../../lib/use-en-telefono.js';
 import { actividadesAbiertasDe, ausenciasDe, resumenCarga, sinTerminarDe } from '../../lib/equipo-semanas.js';
 import { tableroFunciones } from '../../lib/funciones-equipo.js';
 import { IconActual, IconAgregar, IconChat, IconEditar, IconEliminar, IconOrganigrama, IconPendiente } from '../../lib/icons.js';
@@ -25,6 +27,7 @@ import { useStore } from '../../lib/store.jsx';
 import { referenciasHistoricasResponsable, referenciasOperativasResponsable, responsablesActivos } from '../../lib/team-management.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { rutaPersona } from '../../lib/que-te-toca.js';
+import { cargoDe } from './piezas-equipo.jsx';
 import { useChat } from '../chat/chat-contexto.jsx';
 import AvailabilityPanel from './AvailabilityPanel.jsx';
 import CargaSemana from './CargaSemana.jsx';
@@ -33,6 +36,7 @@ import FichaPersona from './FichaPersona.jsx';
 import Funciones from './Funciones.jsx';
 import MenuEquipo from './MenuEquipo.jsx';
 import Personas from './Personas.jsx';
+import RetirarPersona from './RetirarPersona.jsx';
 import './piezas-equipo.css';
 import './equipo.css';
 
@@ -51,9 +55,11 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const toast = useToast();
   const [formPersona, setFormPersona] = useState(null);
   const [personaEliminar, setPersonaEliminar] = useState(null);
+  const [porRetirar, setPorRetirar] = useState(null);
   const [formGrupo, setFormGrupo] = useState(null);
   const [grupoEliminar, setGrupoEliminar] = useState(null);
   const [estructuraAbierta, setEstructuraAbierta] = useState(false);
+  const enTelefono = useEnTelefono();
   const agregarIntegranteRef = useRef(null);
   const nuevoGrupoRef = useRef(null);
   const seccionNormalizada = ALIASES_EQUIPO[equipoSeccion] ?? equipoSeccion;
@@ -68,16 +74,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const retirar = (persona) => {
     const operativas = referenciasOperativasResponsable(data, persona.id);
     if (operativas.total > 0) {
-      const tiene = [
-        operativas.proyectos && contar(operativas.proyectos, 'proyecto', 'proyectos'),
-        operativas.actividades && contar(operativas.actividades, 'actividad', 'actividades'),
-        operativas.entregas && contar(operativas.entregas, 'entrega', 'entregas'),
-        operativas.agenda && contar(operativas.agenda, 'evento de agenda', 'eventos de agenda'),
-        operativas.oportunidades && contar(operativas.oportunidades, 'oportunidad', 'oportunidades'),
-        operativas.bitacora && contar(operativas.bitacora, 'seguimiento', 'seguimientos'),
-        operativas.compromisos && contar(operativas.compromisos, 'pendiente', 'pendientes'),
-      ].filter(Boolean).join(', ');
-      toast({ body: `Antes de retirar a ${persona.nombre} hay que reasignar: ${tiene}.`, uniqueID: 'retirar-persona' });
+      setPorRetirar(persona.id);
       return;
     }
     setPersonaEliminar({ persona, operativas, historicas: referenciasHistoricasResponsable(data, persona.id) });
@@ -172,6 +169,8 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const correoPersonaInvalido = Boolean(correoPersona) && !correoValido(correoPersona);
   const correoPersonaRepetido = Boolean(correoPersona) && !correoPersonaInvalido
     && correoEnUso(data, correoPersona, formPersona?.id ?? null);
+  // Dos personas con el mismo nombre se confunden en las notas y en el chat.
+  const mismoNombre = formPersona ? conEseNombre(data, formPersona.nombre, formPersona.id) : null;
   const faltantesPersona = formPersona ? [
     !formPersona.nombre.trim() && 'nombre y apellido',
     correoPersonaInvalido && 'un correo válido',
@@ -180,6 +179,20 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const nombreGrupoDuplicado = formGrupo && (data.gruposEquipo ?? []).some((grupo) =>
     grupo.id !== formGrupo.id
     && grupo.nombre.localeCompare(formGrupo.nombre.trim(), 'es', { sensitivity: 'base' }) === 0);
+
+  const escribirle = canalDeFicha && perfil.yo?.id !== ficha.id ? () => irA(`/equipo/chat?canal=${encodeURIComponent(canalDeFicha)}`) : null;
+  // En el teléfono todo va en este menú, dentro de la ficha.
+  const menuDeFicha = ficha && (
+    <MenuEquipo label={`Más acciones de ${ficha.nombre}`} items={[
+      ...(enTelefono && escribirle ? [{ label: 'Escribir', icon: <IconChat aria-hidden="true" />, onClick: escribirle }] : []),
+      ...(enTelefono ? [{ label: 'Editar', icon: <IconEditar aria-hidden="true" />, onClick: () => abrirEdicion(ficha) }] : []),
+      perfil.yo?.id === ficha.id
+        ? { label: 'No soy yo', icon: <IconPendiente aria-hidden="true" />, onClick: () => elegirYo(null) }
+        : { label: 'Soy yo', icon: <IconActual aria-hidden="true" />, onClick: () => elegirYo(ficha) },
+      { type: 'divider' },
+      { label: 'Retirar del equipo', icon: <IconEliminar aria-hidden="true" />, onClick: () => retirar(ficha) },
+    ]} />
+  );
 
   return (
     <div className="page-frame">
@@ -204,21 +217,13 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
                 // (18 dic): aquí queda solo el aviso.
                 sinGrupo > 0 && { valor: sinGrupo, etiqueta: 'sin grupo', tono: 'alerta' },
               ]} />}
-        action={ficha ? (
+        action={ficha ? !enTelefono && (
           <span className="equipo-acciones-cabecera equipo-acciones-ficha">
-            {canalDeFicha && perfil.yo?.id !== ficha.id && (
-              <button type="button" className="btn-ghost" onClick={() => irA(`/equipo/chat?canal=${encodeURIComponent(canalDeFicha)}`)}><IconChat aria-hidden="true" /> Escribir</button>
-            )}
+            {escribirle && <button type="button" className="btn-ghost" onClick={escribirle}><IconChat aria-hidden="true" /> Escribir</button>}
             <button type="button" className="btn-ghost" onClick={() => abrirEdicion(ficha)}><IconEditar aria-hidden="true" /> Editar</button>
-            <MenuEquipo label={`Más acciones de ${ficha.nombre}`} items={[
-              perfil.yo?.id === ficha.id
-                ? { label: 'No soy yo', icon: <IconPendiente aria-hidden="true" />, onClick: () => elegirYo(null) }
-                : { label: 'Soy yo', icon: <IconActual aria-hidden="true" />, onClick: () => elegirYo(ficha) },
-              { type: 'divider' },
-              { label: 'Retirar del equipo', icon: <IconEliminar aria-hidden="true" />, onClick: () => retirar(ficha) },
-            ]} />
+            {menuDeFicha}
           </span>
-        ) : vista === 'integrantes' ? (
+        ) : vista === 'integrantes' && !(enTelefono && activos.length > 0) ? (
           <span className="equipo-acciones-cabecera">
             {/* Jerarquía (U33): ventana interactiva, no una sección propia. */}
             <button type="button" className="btn-ghost equipo-boton-estructura" onClick={() => setEstructuraAbierta(true)}
@@ -262,10 +267,14 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         ) : vista === 'disponibilidad' ? (
           <AvailabilityPanel data={data} mutate={mutate} responsables={activos} />
         ) : ficha ? (
-          <FichaPersona data={data} persona={ficha} activos={activos} carga={cargas.get(ficha.id)} perfil={perfil} elegir={elegirFicha} onEditar={abrirEdicion} />
+          <FichaPersona data={data} persona={ficha} activos={activos} carga={cargas.get(ficha.id)} perfil={perfil} elegir={elegirFicha} onEditar={abrirEdicion} mutate={soloLectura ? null : mutate} acciones={enTelefono ? menuDeFicha : null} />
         ) : (
           <Personas
             data={data}
+            enTelefono={enTelefono}
+            agregarRef={agregarIntegranteRef}
+            onAgregar={abrirNuevo}
+            onEstructura={() => setEstructuraAbierta(true)}
             cargas={cargas}
             activos={activos}
             retirados={retirados}
@@ -297,6 +306,13 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
                 value={formPersona.rol}
                 onChange={(v) => setFormPersona({ ...formPersona, rol: v })} />
             </div>
+            {mismoNombre && (
+              <div className="equipo-mismo-nombre" role="status">
+                <Avatar resp={mismoNombre} title="" />
+                <span><strong>{mismoNombre.nombre}</strong><small>{mismoNombre.estado === 'retirado' ? 'Ya estuvo en el equipo' : ['Ya está en el equipo', cargoDe(mismoNombre)].filter(Boolean).join(', ')}</small></span>
+                {mismoNombre.estado === 'retirado' && !formPersona.id && <Button label="Reactivar" variant="secondary" size="sm" onClick={() => { mutate(mut.reactivarResponsable(mismoNombre.id)); setFormPersona(null); }} />}
+              </div>
+            )}
             <Selector
               label="Grupo"
               description="El grupo ordena el directorio. Solo se mide la carga del Equipo cuantitativo."
@@ -391,6 +407,11 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         >
           Elimina este grupo solo si ya no refleja cómo organizas el trabajo.
         </ConfirmActionDialog>
+      )}
+      {porRetirar && activos.some((p) => p.id === porRetirar) && (
+        <RetirarPersona data={data} persona={activos.find((p) => p.id === porRetirar)} yoId={perfil.yo?.id} mutate={mutate} irA={irA}
+          onCerrar={() => setPorRetirar(null)}
+          onRetirar={() => { mutate(mut.retirarResponsable(porRetirar, new Date().toISOString())); setPorRetirar(null); }} />
       )}
       {personaEliminar && (
         <ConfirmActionDialog

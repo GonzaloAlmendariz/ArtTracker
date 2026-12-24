@@ -282,8 +282,14 @@ test('cambiar el aporte de una sola actividad da la misma carga que recalcular t
       ];
       for (const cambio of cambios) {
         const simulado = { ...data, [key]: data[key].map((x) => (x.id === item.id ? { ...x, ...cambio } : x)) };
-        const [nuevo] = aportesCarga({ ...simulado, macros: [], micros: [], [key]: [{ ...item, ...cambio }] }, semanas);
-        const aportes = base.map((aporte) => (aporte.kind === kind && aporte.id === item.id ? nuevo : aporte));
+        // Cambia con el resto de su macro: el día de una micro no se cuenta dos veces.
+        const familia = kind === 'macro' ? item.id : item.macroId;
+        const nuevos = aportesCarga({
+          ...simulado,
+          macros: simulado.macros.filter((x) => x.id === familia),
+          micros: simulado.micros.filter((x) => x.id === item.id || (familia && x.macroId === familia)),
+        }, semanas);
+        const aportes = base.map((aporte) => nuevos.find((x) => x.kind === aporte.kind && x.id === aporte.id) ?? aporte);
         assert.equal(plano(matrizDesdeAportes(semanas, aportes)), plano(matrizCarga(simulado, semanas)), `${kind} ${item.nombre}`);
         casos += 1;
       }

@@ -1359,12 +1359,20 @@ export function aportesCarga(data, semanas) {
     }
     return filas;
   };
+  const micros = data.micros.map((mi) => {
+    const { inicio, fin } = rangoMicro(mi);
+    return { kind: 'micro', id: mi.id, macroId: mi.macroId ?? null, filas: aporte(mi, inicio, fin) };
+  });
+  // Quien lleva una macro y una de sus micros el mismo día hace un solo
+  // trabajo: cuenta la micro, que dice qué se hace ese día.
+  const conMicro = new Set(micros.filter((x) => x.macroId)
+    .flatMap((x) => x.filas.map(([, persona, , , dia]) => `${x.macroId}|${persona}|${dia}`)));
   return [
-    ...data.macros.map((m) => ({ kind: 'macro', id: m.id, filas: aporte(m, m.inicio, m.fin) })),
-    ...data.micros.map((mi) => {
-      const { inicio, fin } = rangoMicro(mi);
-      return { kind: 'micro', id: mi.id, filas: aporte(mi, inicio, fin) };
-    }),
+    ...data.macros.map((m) => ({
+      kind: 'macro', id: m.id,
+      filas: aporte(m, m.inicio, m.fin).filter(([, persona, , , dia]) => !conMicro.has(`${m.id}|${persona}|${dia}`)),
+    })),
+    ...micros.map(({ kind, id, filas }) => ({ kind, id, filas })),
   ];
 }
 

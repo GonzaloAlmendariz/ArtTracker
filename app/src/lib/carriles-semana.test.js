@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { carrilesDeSemana, cruzaSemana } from './carriles-semana.js';
+import { carrilesDeSemana, conEntregas, cruzaSemana } from './carriles-semana.js';
 
 const lunes = '2026-12-21';
 const hoy = '2026-12-23';
@@ -37,4 +37,16 @@ test('lo hecho no se marca como vencido', () => {
 test('una actividad cruza la semana si toca algún día de ella', () => {
   assert.equal(cruzaSemana({ inicio: '2026-12-10', fin: '2026-12-21' }, lunes), true);
   assert.equal(cruzaSemana({ inicio: '2026-12-28', fin: '2026-12-29' }, lunes), false);
+});
+
+test('lo que entrega esa semana sale en su día, junto a su proyecto y sin lo cerrado', () => {
+  const p = { id: 'p1', nombre: 'Norte', estado: 'en_curso', entregables: [
+    { id: 'e1', nombre: 'Informe', fecha: '2026-12-25', responsableIds: ['u1'] },
+    { id: 'e2', nombre: 'Base', fecha: '2026-12-22', estado: 'entregado', responsableIds: ['u1'] },
+    { id: 'e3', nombre: 'De otra persona', fecha: '2026-12-22', responsableIds: ['u2'] },
+    { id: 'e4', nombre: 'Después', fecha: '2027-01-04', responsableIds: ['u1'] },
+  ] };
+  const [grupo, ...resto] = conEntregas([], { proyectos: [p] }, 'u1', '2026-12-21');
+  assert.equal(resto.length, 0);
+  assert.deepEqual(grupo.entregas.map((e) => [e.id, e.columna, e.lado]), [['e1', 4, 'antes']]);
 });

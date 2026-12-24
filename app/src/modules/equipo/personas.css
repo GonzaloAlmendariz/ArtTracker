@@ -1,6 +1,6 @@
 /* Equipo › Personas: una tarjeta por persona. Las de una misma fila miden lo
    mismo y sus datos quedan a la misma altura. */
-.per-tablero { display: grid; align-content: start; gap: var(--space-5); min-width: 0; min-height: 0; padding: 0 var(--space-1) var(--space-6); overflow-y: auto; }
+.per-tablero { display: grid; grid-auto-rows: max-content; align-content: start; gap: var(--space-5); min-width: 0; min-height: 0; padding: 0 var(--space-1) var(--space-6); overflow-y: auto; }
 .per-grupo { display: grid; gap: var(--space-3); min-width: 0; }
 .per-grupo-vacio { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
 .per-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
@@ -37,6 +37,32 @@
 .per-dato > strong { font-size: var(--text-body); font-weight: 600; }
 .per-dato > span:not(.medidor-dias) { color: var(--text-soft); font-size: var(--text-caption); overflow-wrap: anywhere; }
 
+/* Las cifras que filtran: número y palabra, en una fila que se desliza. */
+.per-cifras { display: flex; gap: var(--space-2); min-width: 0; margin-bottom: calc(-1 * var(--space-2)); padding: 2px; overflow-x: auto; scrollbar-width: none; }
+.per-cifras::-webkit-scrollbar { display: none; }
+.app-shell .app-main .per-cifras > button {
+  flex: none; min-height: var(--h-control-standard); padding: 0 var(--space-3); border: 1px solid var(--contenedor-borde); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text-soft); font: inherit; font-size: var(--text-note); white-space: nowrap; cursor: pointer;
+  transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std);
+}
+.per-cifras strong { margin-right: 2px; color: var(--text); font-size: var(--text-body); font-weight: 600; }
+.per-cifras > [data-tono="alerta"] strong { color: var(--warn-fg); }
+.app-shell .app-main .per-cifras > button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--text); }
+@media (hover: hover) { .app-shell .app-main .per-cifras > button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--text) 5%, var(--surface)); } }
+.per-cifras > button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+@media (pointer: coarse) { .app-shell .app-main .per-cifras > button { min-height: 44px; } }
+.per-tarjetas > li { transition: opacity var(--dur-base) var(--ease-std); }
+.per-tarjetas > li[data-apagada] { opacity: .45; }
+.per-tarjetas > li[data-apagada]:is(:hover, :focus-within) { opacity: 1; }
+
+/* Quien está libre: una tarjeta baja, con su línea al lado. */
+.per-libres > li { grid-row: auto; grid-template-rows: auto; }
+.per-tarjeta--libre { grid-row: auto; grid-template-rows: auto; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-block: var(--space-3); }
+.per-tarjeta--libre .sem-libre { max-width: 11rem; text-align: right; }
+
+.per-agregar { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.app-shell .app-main .per-agregar > .btn-cta { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; justify-content: center; }
+
 .per-pie { display: grid; justify-items: start; gap: var(--space-2); }
 .per-retirados { width: 100%; }
 .per-retirados summary { padding: var(--space-2) var(--space-3); color: var(--text-soft); font-size: var(--text-note); font-weight: 600; cursor: pointer; }
@@ -49,4 +75,8 @@
   .per-pie { justify-items: stretch; }
   .per-pie > .btn-ghost { justify-content: center; }
 }
-@media (prefers-reduced-motion: reduce) { .per-tarjeta, .per-quien > .avatar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .per-tarjeta, .per-tarjetas > li, .per-cifras > button, .per-quien > .avatar { transition: none; } }
+@media (max-width: 767px) {
+  .per-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .app-shell .app-main .per-cifras > button { justify-content: center; }
+}

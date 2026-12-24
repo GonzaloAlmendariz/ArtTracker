@@ -9,14 +9,15 @@ import CarrilSemana, { diasDe, DiasSemana } from '../../components/CarrilSemana.
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import MedidorCarga from '../../components/MedidorCarga.jsx';
 import { Cambio } from '../../components/Piezas.jsx';
+import Reacomodo from '../../components/Reacomodo.jsx';
 import { ViewRegion } from '../../components/ui.jsx';
-import { partesDe } from '../../lib/carga-semanas.js';
-import { carrilesDeSemana } from '../../lib/carriles-semana.js';
+import { partesDe, porCarga } from '../../lib/carga-semanas.js';
+import { carrilesDeSemana, conEntregas } from '../../lib/carriles-semana.js';
 import {
   addDays, feriadosSet, fmtCorto, hoyISO, lunesDe, matrizCarga, rangoMicro, responsablesDeActividad
 } from '../../lib/domain.js';
 import { actividadesAbiertasDe, esDeEstaSemana, sinTerminarDe } from '../../lib/equipo-semanas.js';
-import { IconAlerta, IconDesplegar } from '../../lib/icons.js';
+import { IconAlerta, IconDesplegar, IconOrdenar } from '../../lib/icons.js';
 import { macrosLargasSinEsfuerzo } from '../../lib/macros-largas.js';
 import * as mut from '../../lib/mutators.js';
 import { proyectosEnMarcha, rutaActividad } from '../../lib/que-te-toca.js';
@@ -72,6 +73,24 @@ function CuantoFalta({ x, onResponder }) {
   );
 }
 
+// Lo que cuenta como día completo sin que nadie lo dijera se pregunta aquí
+// mismo. Se guarda en la escala de 1 a 10, solo para esta persona.
+const AL_DIA = [[5, 'Todo el día'], [3, 'Medio día'], [1, 'Un rato']];
+function CuantoAlDia({ macro, persona, mutate }) {
+  const poner = (nivel) => mutate((d) => {
+    const actual = d.macros.find((m) => m.id === macro.id);
+    return actual ? mut.updMacro(macro.id, { esfuerzoPorResponsable: { ...actual.esfuerzoPorResponsable, [persona.id]: nivel } })(d) : d;
+  });
+  return (
+    <div className="cs-falta se-arma" role="group" aria-label={`Cuánto toma al día ${macro.nombre}`}>
+      <span>¿Cuánto toma al día <strong>{macro.nombre}</strong>?</span>
+      <span className="cs-falta-opciones cs-al-dia">
+        {AL_DIA.map(([nivel, rotulo]) => <button key={nivel} type="button" className="btn-ghost" onClick={() => poner(nivel)}>{rotulo}</button>)}
+      </span>
+    </div>
+  );
+}
+
 function Persona({ data, persona, carga, partes, dias, hoy, verHechas, feriados, mutate }) {
   const irA = useIrA();
   const lunes = dias[0].dia;
@@ -95,23 +114,19 @@ function Persona({ data, persona, carga, partes, dias, hoy, verHechas, feriados,
   const abiertas = actividadesAbiertasDe(data, persona.id);
   const hechas = hechasDe(data, persona.id)
     .filter((x) => recien.has(x.a.id) || (verHechas && x.fin >= lunes && x.inicio <= addDays(lunes, 6)));
-  const grupos = carrilesDeSemana([...abiertas.filter((x) => esDeEstaSemana(x, hoy)), ...hechas], { lunes, hoy });
+  const grupos = conEntregas(carrilesDeSemana([...abiertas.filter((x) => esDeEstaSemana(x, hoy)), ...hechas], { lunes, hoy }), data, persona.id, lunes);
   const despues = abiertas.filter((x) => !esDeEstaSemana(x, hoy))
     .sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin));
   const [porPreguntar] = carga && !carga.ausencia ? sinTerminarDe(abiertas, hoy, feriados).porPreguntar : [];
-  const largas = carga && carga.dias > carga.capacidad ? macrosLargasSinEsfuerzo(data, persona.id, lunes) : [];
+  // Una pregunta a la vez.
+  const [larga] = !porPreguntar && carga && carga.dias > carga.capacidad ? macrosLargasSinEsfuerzo(data, persona.id, lunes) : [];
   return (
-    <article className="cs-persona" ref={ref} tabIndex={-1} data-destacable={`persona:${persona.id}`} aria-label={persona.nombre}>
+    <article className="cs-persona" data-pieza={persona.id} ref={ref} tabIndex={-1} data-destacable={`persona:${persona.id}`} aria-label={persona.nombre}>
       <header>
         <QuienEs persona={persona} />
         {carga && <Ocupado carga={carga} partes={partes} />}
         {porPreguntar && <CuantoFalta key={porPreguntar.a.id} x={porPreguntar} onResponder={(x, cuantos) => mutate(mut.decirCuantoFalta({ kind: x.kind, id: x.a.id, dias: cuantos, hoy }))} />}
-        {largas.map((m) => (
-          <div key={m.id} className="cs-pista">
-            <span><strong>{m.nombre}</strong> cuenta como día completo</span>
-            <button type="button" className="btn-quiet" onClick={() => irA(rutaActividad(m.proyectoId, 'macro', m.id))} aria-label={`Cambiar el esfuerzo de ${m.nombre}`}>Cambiar</button>
-          </div>
-        ))}
+        {larga && <CuantoAlDia key={larga.id} macro={larga} persona={persona} mutate={mutate} />}
       </header>
       <div className="cs-semana">
         <DiasSemana dias={dias} className="cs-dias-propios" />
@@ -151,24 +166,33 @@ export default function CargaSemana({ data, secciones, cargas, mutate }) {
   const lunes = lunesDe(hoy);
   const [verHechas, setVerHechas] = useState(false);
   const [verComo, setVerComo] = useState(false);
+  const [ordenado, setOrdenado] = useState(false);
+  const raiz = useRef(null);
+  const enOrden = (personas) => (ordenado ? porCarga(personas, (p) => (cargas.get(p.id) ? cargas.get(p.id).dias - cargas.get(p.id).capacidad : -99)) : personas);
   const feriados = useMemo(() => feriadosSet(data), [data]);
   const dias = useMemo(() => diasDe(lunes, hoy, feriados), [feriados, lunes, hoy]);
   const matriz = useMemo(() => matrizCarga(data, [lunes]).get(lunes), [data, lunes]);
   return (
     <ViewRegion className="cs-region" flush label="Carga de esta semana">
       <div className="cs-cabeza">
-        <Switch label="Mostrar hechas" value={verHechas} onChange={setVerHechas} />
+        <div className="cs-opciones">
+          <Switch label="Hechas" value={verHechas} onChange={setVerHechas} />
+          <button type="button" className="btn-quiet cs-ordenar" aria-pressed={ordenado} aria-label="Ordenar por carga" title="Ordenar por carga" onClick={() => setOrdenado((v) => !v)}><IconOrdenar aria-hidden="true" /><span>Por carga</span></button>
+        </div>
         <DiasSemana dias={dias} />
       </div>
+      <div ref={raiz}>
+      <Reacomodo clave={String(ordenado)} raiz={raiz} piezas=".cs-persona" />
       {secciones.map((s) => (
         <section key={s.id} aria-label={s.nombre}>
           {secciones.length > 1 && <div className="cs-grupo"><CabezaGrupo nombre={s.nombre} /></div>}
-          {s.personas.map((p) => (
+          {enOrden(s.personas).map((p) => (
             <Persona key={p.id} data={data} persona={p} carga={cargas.get(p.id)} partes={partesDe(matriz?.get(p.id)?.porProyecto, data.proyectos)}
               dias={dias} hoy={hoy} verHechas={verHechas} feriados={feriados} mutate={mutate} />
           ))}
         </section>
       ))}
+      </div>
       <details className="cs-como" onToggle={(e) => setVerComo(e.currentTarget.open)}>
         <summary>Método de cálculo</summary>
         {verComo && <p>Cada actividad suma sus días de trabajo de la semana según su esfuerzo: 5 de 10 cuenta como un día por día. Si se cruzan varias, los días se suman. Lo que espera a otra persona no suma. De lo vencido suma lo que se indicó que falta. Solo se mide el Equipo cuantitativo.</p>}

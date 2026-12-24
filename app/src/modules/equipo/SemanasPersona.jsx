@@ -1,12 +1,15 @@
 // Las próximas cuatro semanas de una persona: un renglón por proyecto, de
 // cuándo a cuándo, y un rombo por entrega. En la tarjeta es solo lectura; en
 // su ficha, tocar un renglón abre esa actividad en el plan.
+import { Fragment, useRef } from 'react';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
+import { Avatar } from '../../components/ui.jsx';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { addDays, contar, diasLaborables, feriadosSet, fmtCorto, lunesDe } from '../../lib/domain.js';
 import { columnaDe } from '../../lib/equipo-semanas.js';
 import { IconAlerta } from '../../lib/icons.js';
+import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import { rutaActividad, rutaProducto } from '../../lib/que-te-toca.js';
 import './semanas-persona.css';
 
@@ -47,7 +50,33 @@ function SinTrabajo({ linea, hoy }) {
   );
 }
 
-function Renglon({ fila, hoy, navegar, sombras, ausencias }) {
+// La misma actividad en manos de otra persona, punteada, mientras se elige.
+function Previa({ previa, hoy, sombras }) {
+  const montada = useMontadoAlSalir(Boolean(previa), 260);
+  const ultima = useRef(null);
+  if (previa) ultima.current = previa;
+  if (!montada || !ultima.current) return null;
+  const { actividad, persona } = ultima.current;
+  const inicio = lunesDe(hoy);
+  const desde = Math.max(0, columnaDe(actividad.inicio, inicio));
+  const hasta = Math.min(COLUMNAS - 1, columnaDe(actividad.fin, inicio, 'fin'));
+  return (
+    <span className="sem-previa" data-sale={previa ? undefined : ''}>
+      <span>
+        <span className="sem-renglon" style={{ '--p-color': colorPintado(actividad.proyecto.color) }}>
+          <span className="sem-nombre"><Avatar resp={persona} title="" /><span>{persona.nombre}</span><small>{actividad.nombre}</small></span>
+          <span className="sem-pista">
+            {sombras.map((s) => <i key={s.dia} className="sem-feriado" style={{ left: pct(s.col), width: pct(1) }} />)}
+            {desde <= hasta && <i className="sem-barra" style={{ left: pct(desde), width: pct(hasta - desde + 1) }} />}
+            <i className="sem-hoy" style={{ left: pct(columnaDe(hoy, inicio, 'fin') + 0.5) }} />
+          </span>
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function Renglon({ fila, hoy, navegar, sombras, ausencias, pasa = null }) {
   const { proyecto, tramos, entregas, actividades } = fila;
   const detalle = detalleDe(fila, hoy);
   // Lo que hace ahora en ese proyecto; si aún no empieza, lo primero.
@@ -57,6 +86,8 @@ function Renglon({ fila, hoy, navegar, sombras, ausencias }) {
   return (
     <Etiqueta
       className="sem-renglon"
+      data-pasa={pasa && actividades.length === 1 && actividades[0].id === pasa ? '' : undefined}
+      data-proyecto={proyecto.id}
       style={{ '--p-color': colorPintado(proyecto.color) }}
       title={[proyecto.nombre, ...detalle].join('\n')}
       {...(navegar ? { type: 'button', onClick: abrir, 'aria-label': `${proyecto.nombre}. ${detalle.join('. ')}` } : {})}
@@ -81,7 +112,7 @@ function Renglon({ fila, hoy, navegar, sombras, ausencias }) {
 }
 
 // `linea`: semanasDePersona(). `tope`: cuántos proyectos caben en la tarjeta.
-export default function SemanasPersona({ linea, sombras, hoy, navegar = null, tope = Infinity }) {
+export default function SemanasPersona({ linea, sombras, hoy, navegar = null, tope = Infinity, previa = null }) {
   const inicio = lunesDe(hoy);
   const hoyCol = columnaDe(hoy, inicio, 'fin');
   const filas = linea.filas.slice(0, tope);
@@ -99,7 +130,15 @@ export default function SemanasPersona({ linea, sombras, hoy, navegar = null, to
         ))}
       </span>
       <span className="sem-filas">
-        {filas.map((f) => <Renglon key={f.proyecto.id} fila={f} hoy={hoy} navegar={navegar} sombras={sombras} ausencias={linea.ausencias} />)}
+        {filas.map((f) => {
+          const suya = previa?.actividad.proyecto.id === f.proyecto.id ? previa : null;
+          return (
+            <Fragment key={f.proyecto.id}>
+              <Renglon fila={f} hoy={hoy} navegar={navegar} sombras={sombras} ausencias={linea.ausencias} pasa={suya?.actividad.id} />
+              {navegar && <Previa previa={suya} hoy={hoy} sombras={sombras} />}
+            </Fragment>
+          );
+        })}
       </span>
       {resto > 0 && <span className="sem-resto">y {contar(resto, 'proyecto', 'proyectos')} más</span>}
     </span>

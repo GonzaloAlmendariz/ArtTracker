@@ -151,12 +151,34 @@ export function pendientesDelRelevo(data, proyectoId, antes, despues) {
     for (const e of proyecto.entregables ?? []) {
       const padre = e.microId ?? e.macroId;
       if (entregableCerrado(e) || e.estado === 'aprobado' || tomadas.has(padre) || cerradas.has(padre)) continue;
-      if (responsablesDeEntregable(e).includes(de)) poner({ tipo: 'entregable', id: e.id, nombre: e.nombre, fecha: e.porDefinir ? null : e.fecha });
+      if (responsablesDeEntregable(e).includes(de)) poner({ tipo: 'entregable', id: e.id, nombre: e.nombre, serie: e.serie ?? null, fecha: e.porDefinir ? null : e.fecha });
     }
   }
   return [...grupos].filter(([, items]) => items.length).map(([relevo, items]) => ({
     ...relevo, items: items.sort((a, b) => (a.fecha ?? '9').localeCompare(b.fecha ?? '9') || a.nombre.localeCompare(b.nombre)),
   }));
+}
+
+// Los mismos pendientes, una fila por actividad con sus pasos, y una por cada
+// entrega que se repite. [{ clave, nombre, fecha, items, pasos, entregas }]
+export function agruparPendientes(data, items) {
+  const macros = new Map((data.macros ?? []).map((m) => [m.id, m]));
+  const grupos = new Map();
+  for (const x of items) {
+    const clave = x.tipo === 'macro' ? `macro:${x.id}` : x.macroId && macros.has(x.macroId) ? `macro:${x.macroId}` : x.serie ? `serie:${x.serie}` : x.clave;
+    if (!grupos.has(clave)) grupos.set(clave, []);
+    grupos.get(clave).push(x);
+  }
+  return [...grupos].map(([clave, suyos]) => {
+    const pasos = suyos.filter((x) => x.tipo === 'micro').length;
+    const [uno] = suyos;
+    return {
+      clave, items: suyos, pasos,
+      entregas: suyos.length > 1 && !pasos ? suyos.length : 0,
+      nombre: suyos.length > 1 && clave.startsWith('macro:') ? macros.get(clave.slice(6)).nombre : uno.nombre,
+      fecha: suyos.reduce((f, x) => (x.fecha && x.fecha > (f ?? '') ? x.fecha : f), null),
+    };
+  }).sort((a, b) => (a.fecha ?? '9').localeCompare(b.fecha ?? '9') || a.nombre.localeCompare(b.nombre));
 }
 
 const cambiarId = (ids, de, a) => [...new Set(ids.map((id) => (id === de ? a : id)))];
