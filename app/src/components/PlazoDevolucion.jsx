@@ -6,7 +6,7 @@
 import { useId } from 'react';
 import AppDateField from './AppDateField.jsx';
 import { moverDiasHabiles } from '../lib/revision.js';
-import { fmtCorto } from '../lib/domain.js';
+import { esDiaHabil, fmtCorto } from '../lib/domain.js';
 import { IconCronograma } from '../lib/icons.js';
 import './plazo-devolucion.css';
 
@@ -17,7 +17,7 @@ const fechaCorta = (iso) => `${DIA_CORTO.format(new Date(`${iso}T12:00:00Z`)).re
 export default function PlazoDevolucion({ value, onChange, hoy, feriados = null, alargue = null }) {
   const tituloId = useId();
   const atajos = [
-    { id: 'hoy', titulo: 'Hoy mismo', fecha: hoy },
+    { id: 'hoy', titulo: 'Hoy mismo', fecha: esDiaHabil(hoy, feriados ?? undefined) ? hoy : null },
     { id: 'siguiente', titulo: 'Siguiente día hábil', fecha: moverDiasHabiles(hoy, 1, feriados) },
     { id: 'dos', titulo: 'En 2 días hábiles', fecha: moverDiasHabiles(hoy, 2, feriados) },
   ].filter((atajo, i, todos) => atajo.fecha && todos.findIndex((otro) => otro.fecha === atajo.fecha) === i);

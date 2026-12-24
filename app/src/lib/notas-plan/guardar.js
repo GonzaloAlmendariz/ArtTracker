@@ -150,7 +150,7 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
       const c = base.notas.find((y) => y.id === op.id);
       if (!c) return;
       if (c.tipo === 'nota') pide('acuerdo.seguimiento', { entradaId: c.ref, estado: 'resuelto' }, c.n);
-      else pide('acuerdo.marcar_hecho', { entradaId: c.ref, indice: c.indice, nombre: c.titulo }, c.n);
+      else pide('compromiso.cumplir', { entradaId: c.ref, indice: c.indice, nombre: c.titulo }, c.n);
       anota('hecha', { n: c.n }, n);
     } else if (op.o === 'llego' && suelto) {
       if (suelto.tipo === 'insumo') pide('insumo.recibir', { proyectoId: pid, insumoId: suelto.ref }, suelto.n);

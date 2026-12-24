@@ -7,7 +7,8 @@
 //   - enviar versión, retirarla y marcar observaciones: solo en lo que la
 //     persona tiene a cargo (lo nombra a ella o a la actividad de la que sale);
 //   - comentar: en cualquier producto de un proyecto en marcha;
-//   - pedir más plazo: en lo suyo; llega a la bandeja de coordinación (C5);
+//   - pedir más plazo: en lo suyo, producto o actividad; llega a la bandeja de
+//     coordinación (C5) y se puede retirar mientras no tenga respuesta;
 //   - marcar los pasos de una actividad y avisar que la terminó (o retirar el
 //     aviso): solo en las suyas (23 dic). La cierra coordinación. Lo que lleva
 //     un producto no se avisa así: se entrega y pasa por revisión;
@@ -25,6 +26,7 @@ export const OPERACIONES_EQUIPO = Object.freeze([
   'equipo.retirar_envio',
   'equipo.marcar_atendida',
   'equipo.pedir_plazo',
+  'equipo.retirar_pedido',
   'equipo.marcar_paso',
   'equipo.avisar_terminada',
   'equipo.retirar_aviso',
@@ -57,7 +59,11 @@ export function permisoDelEquipo(datos, personaId, pedido) {
   if (!personaActiva(datos, personaId)) return 'Tu correo no corresponde a una persona activa del equipo.';
   const args = pedido.args ?? {};
   if (op === 'equipo.enviar_reporte') return null;
-  if (SOBRE_SU_ACTIVIDAD.has(op)) {
+  if (op === 'equipo.retirar_pedido') {
+    const suyo = lista(datos?.propuestas).some((p) => p.id === args.pedidoId && p.autorId === personaId);
+    return suyo ? null : 'Solo retiras un pedido tuyo.';
+  }
+  if (SOBRE_SU_ACTIVIDAD.has(op) || (op === 'equipo.pedir_plazo' && !args.entregableId)) {
     const tarea = tareaDelEquipo(datos, personaId, `${args.tipo}:${args.id}`);
     if (!tarea) return 'Solo puedes hacerlo en una actividad que tienes a cargo.';
     if (!proyectoOperativo(tarea.proyecto)) return 'Ese proyecto está cerrado.';
@@ -65,6 +71,7 @@ export function permisoDelEquipo(datos, personaId, pedido) {
       if (tarea.producto) return `Se entrega con "${tarea.producto.nombre}".`;
       return tarea.hecha ? 'Esa actividad ya está cerrada.' : tarea.avisada ? 'Ya avisaste que la terminaste.' : `${tarea.motivo}.`;
     }
+    if (op === 'equipo.pedir_plazo' && !tarea.puedePedirPlazo) return tarea.pedido?.estado === 'pendiente' ? 'Ese pedido ya está enviado.' : 'Esa actividad no admite otra fecha ahora.';
     if (op === 'equipo.retirar_aviso' && !tarea.puedeRetirar) return 'Solo retiras un aviso tuyo que siga abierto.';
     return null;
   }

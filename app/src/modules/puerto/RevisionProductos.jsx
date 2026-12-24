@@ -17,8 +17,8 @@ import { useCorreoDeDevolucion, useCorreoDeVistoBueno } from '../../components/u
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { feriadosSet } from '../../lib/domain.js';
-import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, normalizarRondas, plazoCorreccionPorDefecto } from '../../lib/revision.js';
-import { IconDesplegar, IconEntregable, IconHecha, IconActual, IconSecRevisiones } from '../../lib/icons.js';
+import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, normalizarRondas, plazoCorreccionPorDefecto, proximasPorDia } from '../../lib/revision.js';
+import { IconDesplegar, IconEntregable, IconEstadoVencido, IconHecha, IconActual, IconSecRevisiones } from '../../lib/icons.js';
 import Indicadores from '../../components/Indicadores.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { carpetaDeEntregable } from '../../lib/drive-versiones.js';
@@ -204,7 +204,7 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
 
   const datos = [];
   if (corrigen) {
-    const plazo = lecturaDePlazo(ciclo.plazo, hoy);
+    const plazo = lecturaDePlazo(ciclo.plazo, hoy, new Date());
     datos.push(['Ronda de observaciones', ciclo.ronda]);
     if (plazo) datos.push(['Plazo para subsanar', plazo.fecha, plazo.vencido ? 'danger' : 'warn', plazo.resto]);
     if (personas.length) datos.push(['A cargo de', <Personas key="p" personas={personas} />]);
@@ -224,6 +224,7 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
   // Al revisar una versión subsanada, al lado va lo que se pidió en la ronda
   // anterior para comprobarlo punto por punto.
   const porComprobar = enRevision ? observacionesDeRonda(anterior) : null;
+  const sinVerificar = porComprobar?.marcable ? porComprobar.puntos.length - porComprobar.resueltas : 0;
   const observado = corrigen ? observacionesDeRonda(ultima) : null;
   const deRonda = { item, hoy, data, personaDe };
   return (
@@ -260,8 +261,11 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
       {enRevision && (
         <div className="revision-acciones" role="group" aria-label={`Revisión de ${entregable.nombre}`}>
           {grupo === 'esperando' && <Button label="Empezar revisión" variant="secondary" size="sm" onClick={onEmpezar} />}
-          <Button label="Devolver con observaciones" variant="secondary" size="sm" onClick={onDevolver} />
-          <Button label="Dar visto bueno" variant="primary" size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onVistoBueno} />
+          {/* Con algo por verificar, lo principal es devolver (23 dic). */}
+          <Button label={sinVerificar ? `Devolver con ${sinVerificar === 1 ? '1 pendiente' : `${sinVerificar} pendientes`}` : 'Devolver con observaciones'}
+            variant={sinVerificar ? 'primary' : 'secondary'} size="sm" onClick={onDevolver} />
+          <Button label={sinVerificar ? `Dar visto bueno (${sinVerificar} sin verificar)` : 'Dar visto bueno'}
+            variant={sinVerificar ? 'secondary' : 'primary'} size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onVistoBueno} />
         </div>
       )}
       {grupo === 'por_enviar' && (
@@ -274,10 +278,15 @@ function CasoRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
 }
 
 // Lo que aún no llega por primera vez: qué es y cuándo toca.
-function ProximaRevision({ item, hoy, personaDe, onRecibir, onAbrir }) {
+function ProximaRevision({ item, dia = null, hoy, personaDe, onRecibir, onAbrir }) {
   const { entregable } = item;
   const personas = item.responsableIds.map((id) => personaDe(id)).filter(Boolean);
-  const datos = [['Revisión desde', fechaDato(item.fechaRevision, hoy)], ['Entrega', fechaDato(entregable.fecha, hoy)]];
+  // Bajo su día, la fecha de revisión solo se dice si es otra.
+  const plazo = dia ? null : lecturaDePlazo(entregable.fecha, hoy);
+  const datos = [
+    ...(dia && item.fechaRevision !== dia ? [['Revisión desde', fechaDato(item.fechaRevision, hoy)]] : []),
+    ['Entrega', fechaDato(entregable.fecha, hoy), plazo ? 'danger' : undefined, plazo?.resto],
+  ];
   if (personas.length) datos.push(['A cargo de', <Personas key="p" personas={personas} />]);
   return (
     <li className="revision-fila" data-grupo="proximas" data-pieza={entregable.id}>
@@ -291,6 +300,30 @@ function ProximaRevision({ item, hoy, personaDe, onRecibir, onAbrir }) {
   );
 }
 
+// Las próximas, por día y con cuántas son; lo que no llegó, primero.
+function RegionProximas({ items, acciones }) {
+  if (!items.length) return null;
+  return (
+    <ViewRegion title="Próximas revisiones" label="Próximas revisiones, en los próximos 7 días" flush className="revision-mesa-proximas" bodyClassName="revision-region-cuerpo" meta={<span className="tnum">{items.length}</span>}>
+      {proximasPorDia(items, acciones.hoy).map((grupo) => (
+        <section key={grupo.id} className="revision-dia" data-tarde={grupo.fecha ? undefined : ''}>
+          <h4>
+            {!grupo.fecha && <IconEstadoVencido aria-hidden="true" />}
+            <span>{grupo.fecha ? fechaDato(grupo.fecha, acciones.hoy) : grupo.items.length === 1 ? 'No llegó a tiempo' : 'No llegaron a tiempo'}</span>
+            <small className="tnum">{grupo.items.length === 1 ? '1 revisión' : `${grupo.items.length} revisiones`}</small>
+          </h4>
+          <ul className="revision-lista">
+            {grupo.items.map((item) => (
+              <ProximaRevision key={item.id} item={item} dia={grupo.fecha} hoy={acciones.hoy} personaDe={acciones.personaDe}
+                onRecibir={() => acciones.onRecibir(item)} onAbrir={() => acciones.onAbrir(item)} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </ViewRegion>
+  );
+}
+
 function RegionRevision({ title, label, grupos, acciones, className }) {
   const items = grupos.flatMap(([grupo, lista]) => lista.map((item) => ({ item, grupo })));
   if (!items.length) return null;
@@ -298,9 +331,8 @@ function RegionRevision({ title, label, grupos, acciones, className }) {
     <ViewRegion title={title} label={label} flush className={className} bodyClassName="revision-region-cuerpo" meta={<span className="tnum">{items.length}</span>}>
       <ul className="revision-lista">
         {items.map(({ item, grupo }) => {
-          const Fila = grupo === 'proximas' ? ProximaRevision : CasoRevision;
           return (
-            <Fila key={item.id} item={item} grupo={grupo} hoy={acciones.hoy} data={acciones.data} personaDe={acciones.personaDe}
+            <CasoRevision key={item.id} item={item} grupo={grupo} hoy={acciones.hoy} data={acciones.data} personaDe={acciones.personaDe}
               onEmpezar={() => acciones.onEmpezar(item)}
               onVistoBueno={(evento) => salirYAplicar(evento?.currentTarget?.closest?.('.revision-fila') ?? null, () => acciones.onVistoBueno(item), { parecido: '.revision-acciones .astryx-button.primary', boton: evento?.currentTarget ?? null })}
               onDevolver={() => acciones.onDevolver(item)}
@@ -391,8 +423,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
                 grupos={[['vencidas', bandeja.vencidas], ['corrigiendo', bandeja.corrigiendo]]} />
             </div>
           )}
-          <RegionRevision title="Próximas revisiones" label="Próximas revisiones, en los próximos 7 días" acciones={acciones} className="revision-mesa-proximas"
-            grupos={[['proximas', bandeja.proximas]]} />
+          <RegionProximas items={bandeja.proximas} acciones={acciones} />
           {hayMetricas && (
           <div className="view-toolbar revision-banda revision-mesa-banda">
             {/* Cómo viene el ciclo, al final (22 dic): arriba, una cifra sola

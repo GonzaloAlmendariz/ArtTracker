@@ -10,6 +10,7 @@
 //   finalizar (cerrar)  → marcar la macro o micro Hecha, o el entregable Entregado
 //   enviar              → dejar la espera de la respuesta en la misma nota
 //   evaluar             → anotar la decisión que salió
+import { faltaParaEnviar } from './antes-de-enviar.js';
 import { referenciaComoTexto } from './bitacora-format.js';
 import * as mut from './mutators.js';
 
@@ -76,7 +77,7 @@ export function efectoAlCumplir(compromiso, data, { hoy, ahora = new Date().toIS
       }
       if (cita.clase === 'entregable') {
         const item = entregable(data, compromiso.proyectoId, cita.valor);
-        if (!item || item.noAplica || item.estado === 'entregado') continue;
+        if (!item || item.noAplica || item.estado === 'entregado' || faltaParaEnviar(data, compromiso.proyectoId, item).length) continue;
         return { tipo: 'aplicar', etiqueta: `Marcar "${item.nombre}" como entregado`, aplicar: mut.updSub(compromiso.proyectoId, 'entregables', item.id, { estado: 'entregado' }) };
       }
     }

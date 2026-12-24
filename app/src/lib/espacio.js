@@ -48,13 +48,12 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
   // Para cuándo se arma el Estado semanal: el día y la hora de la reunión de
   // estatus (lib/estado-semanal.js).
   estadoSemanal: Object.freeze({ dia: 1, hora: '10:00' }),
-  // Las reuniones de estatus que se pasaron a otro día o se saltaron, cuando no
-  // hay una serie en el calendario: { fecha: otra fecha | null }
-  // (lib/reunion-semanal.js).
-  reunionesCambiadas: Object.freeze({}),
   // Pregunta semanal por proyecto (versión 2, tanda 12; lib/pregunta-semanal.js):
   // el día y la hora en que sale, con margen antes de la reunión de estatus.
   preguntaSemanal: Object.freeze({ activa: true, dia: 4, hora: '15:00' }),
+  // Recordatorio del reporte del día, dentro de la app y solo para
+  // coordinación (dueño, 23 dic: «normalmente lo lleno a las 4:30»).
+  reporteDia: Object.freeze({ aviso: true, hora: '16:30' }),
   // Borrador del reporte de avance al cliente (tanda 7, lib/reporte-cliente.js):
   // el día para el que se arma y la plantilla con el tono y el cierre. Una
   // plantilla vacía toma la de partida.
@@ -106,10 +105,6 @@ function estadoSemanalDe(valor) {
   };
 }
 
-const FECHA = /^\d{4}-\d{2}-\d{2}$/;
-const reunionesCambiadasDe = (valor) => Object.fromEntries(Object.entries(objeto(valor))
-  .filter(([de, a]) => FECHA.test(de) && (a === null || FECHA.test(a))).sort().slice(-60));
-
 function preguntaSemanalDe(valor) {
   const p = objeto(valor);
   const base = ESPACIO_POR_DEFECTO.preguntaSemanal;
@@ -120,6 +115,11 @@ function preguntaSemanalDe(valor) {
     hora: horaValida(p.hora) ?? base.hora,
   };
 }
+
+const reporteDiaDe = (valor) => ({
+  aviso: objeto(valor).aviso !== false,
+  hora: horaValida(objeto(valor).hora) ?? ESPACIO_POR_DEFECTO.reporteDia.hora,
+});
 
 function reporteClienteDe(valor) {
   const r = objeto(valor);
@@ -163,6 +163,12 @@ function pasosDe(valor) {
 
 const idsDe = (valor) => [...new Set(lista(valor).map((id) => texto(id, 80)).filter(Boolean))].slice(0, 20);
 
+// La reunión semanal que cayó en un día sin trabajo: su fecha → la nueva, o
+// null si esa semana se saltó (lib/dia-de-reunion.js).
+const DIA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const reunionesMovidasDe = (v) => Object.fromEntries(Object.entries(objeto(v))
+  .filter(([original, fecha]) => DIA_ISO.test(original) && (fecha === null || DIA_ISO.test(fecha))));
+
 export function leerEspacio(data) {
   const guardado = objeto(objeto(data?.ajustes).espacio);
   return {
@@ -175,8 +181,9 @@ export function leerEspacio(data) {
     personasPrueba: idsDe(guardado.personasPrueba),
     jornada: jornadaNormalizada(guardado.jornada),
     estadoSemanal: estadoSemanalDe(guardado.estadoSemanal),
-    reunionesCambiadas: reunionesCambiadasDe(guardado.reunionesCambiadas),
+    reunionesMovidas: reunionesMovidasDe(guardado.reunionesMovidas),
     preguntaSemanal: preguntaSemanalDe(guardado.preguntaSemanal),
+    reporteDia: reporteDiaDe(guardado.reporteDia),
     reporteCliente: reporteClienteDe(guardado.reporteCliente),
     plantillaObservaciones: plantillaObservacionesDe(guardado.plantillaObservaciones),
   };
@@ -196,9 +203,10 @@ export const actualizarEspacio = (cambios) => (data) => {
   if ('equipoAbierto' in c) siguiente.equipoAbierto = c.equipoAbierto === true;
   if ('personasPrueba' in c) siguiente.personasPrueba = idsDe(c.personasPrueba);
   if ('jornada' in c) siguiente.jornada = jornadaNormalizada(c.jornada);
+  if ('reunionesMovidas' in c) siguiente.reunionesMovidas = reunionesMovidasDe(c.reunionesMovidas);
   if ('estadoSemanal' in c) siguiente.estadoSemanal = estadoSemanalDe(c.estadoSemanal);
-  if ('reunionesCambiadas' in c) siguiente.reunionesCambiadas = reunionesCambiadasDe(c.reunionesCambiadas);
   if ('preguntaSemanal' in c) siguiente.preguntaSemanal = preguntaSemanalDe(c.preguntaSemanal);
+  if ('reporteDia' in c) siguiente.reporteDia = reporteDiaDe(c.reporteDia);
   if ('reporteCliente' in c) siguiente.reporteCliente = reporteClienteDe(c.reporteCliente);
   if ('plantillaObservaciones' in c) siguiente.plantillaObservaciones = plantillaObservacionesDe(c.plantillaObservaciones);
   return { ...data, ajustes: { ...ajustes, espacio: siguiente } };

@@ -5,13 +5,15 @@
 // salud y lo que pasó vienen de «Cómo van» (resumen-operativo.js) y lo
 // trabado, de las esperas (esperas.js). Solo lee.
 import { addDays, fmtCorto, hoyISO, ZONA_HORARIA } from './domain.js';
+import { proximaReunionDe, reunionAnteriorDe } from './dia-de-reunion.js';
 import { fechasClaveDeProyecto } from './fechas-clave.js';
 import { conDia, deIso } from './notas-plan/dias.js';
-import { leerEspacio, nombreTipoCliente } from './espacio.js';
+import { nombreTipoCliente } from './espacio.js';
 import { loQueEsperoDeOtros } from './esperas.js';
 import { resumenOperativo } from './resumen-operativo.js';
 import { DIAS_LARGOS } from './selector-fecha.js';
 import { horaCorta } from './jornada.js';
+import { cicloDe } from './revision.js';
 import { respuestasParaReunion, textoRespuesta, textoSalida } from './pregunta-semanal.js';
 
 const TOPE = 3;
@@ -30,23 +32,9 @@ const formatoHora = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA_HORARIA, h
 export const horaLima = (ahora = new Date()) => formatoHora.format(ahora);
 const diaDe = (iso) => new Date(`${iso}T12:00:00`).getDay();
 
-// La reunión para la que se arma: la próxima vez que llega el día y la hora
-// configurados. El mismo día, antes de la hora, es hoy.
-export function proximaReunion({ dia, hora }, hoy, horaActual = '00:00') {
-  let fecha = hoy;
-  for (let i = 0; i < 8; i += 1) {
-    const candidata = addDays(hoy, i);
-    if (diaDe(candidata) !== dia) continue;
-    if (i === 0 && horaActual >= hora) continue;
-    fecha = candidata;
-    break;
-  }
-  return { fecha, hora };
-}
-
 export function textoReunion({ fecha, hora }, hoy) {
   const dia = fecha === hoy ? 'de hoy' : fecha === addDays(hoy, 1) ? 'de mañana' : `del ${DIAS_LARGOS[diaDe(fecha)]} ${fmtCorto(fecha)}`;
-  return `Para la reunión ${dia} a las ${horaCorta(hora)}`;
+  return `${fecha < hoy ? 'Reunión' : 'Para la reunión'} ${dia}${hora ? ` a las ${horaCorta(hora)}` : ''}`;
 }
 
 const textoEspera = (espera) => {
@@ -59,26 +47,28 @@ const textoEspera = (espera) => {
 // Lo que se entrega hasta la semana que sigue a la reunión, con lo que ya
 // venció; si no hay nada tan cerca, la siguiente entrega.
 function entregasDe(data, proyecto, hoy, hasta) {
+  // Lo ya enviado se dice «En revisión», aunque su fecha haya pasado.
+  const enRevision = new Set((proyecto.entregables ?? []).filter((e) => ['listo', 'revision'].includes(cicloDe(e).fase)).map((e) => e.id));
   const abiertas = fechasClaveDeProyecto(data, proyecto, hoy)
     .filter((f) => f.tipo === 'entregable' && f.estado !== 'cumplida')
-    .map((f) => ({ id: f.id, nombre: f.titulo, fecha: f.fecha, dia: conDia(deIso(f.fecha)), vencida: f.estado === 'vencida', responsableIds: f.responsableIds }));
+    .map((f) => ({ id: f.id, nombre: f.titulo, fecha: f.fecha, dia: conDia(deIso(f.fecha)), vencida: f.estado === 'vencida' && !enRevision.has(f.id), enRevision: enRevision.has(f.id), responsableIds: f.responsableIds }));
   const cerca = abiertas.filter((e) => e.fecha <= hasta);
   return cerca.length ? cerca : abiertas.slice(0, 1);
 }
 
-export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), horaActual = horaLima(ahora), tipoCliente = null } = {}) {
-  const config = leerEspacio(data).estadoSemanal;
-  const reunion = proximaReunion(config, hoy, horaActual);
+export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), horaActual = horaLima(ahora), tipoCliente = null, anterior = false } = {}) {
+  // La reunión de hoy se queda todo el día, que es cuando se usa (S1, 23 dic).
+  // `anterior`: la última que ya pasó, con los cambios de su semana.
+  const pasada = anterior ? reunionAnteriorDe(data, hoy) : null;
+  const reunion = pasada ?? proximaReunionDe(data, hoy);
   // La semana que se cuenta: desde la reunión anterior hasta hoy.
-  const desde = addDays(reunion.fecha, -7) > hoy ? hoy : addDays(reunion.fecha, -7);
-  const resumen = resumenOperativo(data, { hoy, desde });
+  const previa = reunionAnteriorDe(data, reunion.fecha)?.fecha ?? addDays(reunion.fecha, -7);
+  const desde = previa > hoy ? hoy : previa;
+  const resumen = resumenOperativo(data, { hoy: pasada ? reunion.fecha : hoy, desde });
   const esperas = loQueEsperoDeOtros(data, hoy);
   const proyectos = new Map((data?.proyectos ?? []).map((p) => [p.id, p]));
   // Lo que respondió el equipo a la pregunta semanal (tanda 12).
-  // El día de la reunión, ya pasada su hora, las respuestas siguen siendo las
-  // de esa reunión (se discuten en ella), no las de la semana siguiente.
-  const reunionDeRespuestas = diaDe(hoy) === config.dia && horaActual >= config.hora ? { fecha: hoy, hora: config.hora } : reunion;
-  const pregunta = respuestasParaReunion(data, reunionDeRespuestas, { dia: hoy, hora: horaActual });
+  const pregunta = respuestasParaReunion(data, reunion, { dia: hoy, hora: horaActual });
   const filas = resumen.proyectos.map((p) => {
     const proyecto = proyectos.get(p.proyectoId) ?? {};
     const cambios = p.paso.items.map((h) => h.texto);
@@ -110,9 +100,11 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
     .map(([id, nombre]) => ({ id, nombre }));
   return {
     reunion,
+    anterior: Boolean(pasada),
+    hayAnterior: Boolean(reunionAnteriorDe(data, hoy)),
     titulo: textoReunion(reunion, hoy),
     desde,
-    periodo: `Semana: del ${fmtCorto(desde)} a hoy`,
+    periodo: pasada ? `Semana: del ${fmtCorto(desde)} al ${fmtCorto(reunion.fecha)}` : `Semana: del ${fmtCorto(desde)} a hoy`,
     filas: visibles,
     tipos,
     trabados: visibles.filter((f) => f.trabado.length).length,
@@ -121,19 +113,27 @@ export function estadoSemanal(data, { ahora = new Date(), hoy = hoyISO(ahora), h
   };
 }
 
-// El Estado semanal como texto, para pegarlo en el acta o en un correo.
+// El Estado semanal como texto, para pegarlo en el acta o en un correo: cada
+// parte con su título, sin signos que haya que descifrar.
 export function estadoSemanalEnTexto(estado) {
   const lineas = [estado.titulo, estado.periodo, ''];
+  const parte = (titulo, items) => { if (items.length) lineas.push(`${titulo}:`, ...items.map((t) => `  ${t}`)); };
+  const mas = (n, uno, varios) => (n ? [`y ${n} ${n === 1 ? uno : varios}`] : []);
   for (const fila of estado.filas) {
-    lineas.push(`${fila.nombre}: ${fila.salud.texto}`);
-    for (const e of fila.entregas) lineas.push(`  * ${e.vencida ? 'Se debía entregar' : 'Se entrega'} ${e.dia}: ${e.nombre}`);
-    if (fila.entregasMas) lineas.push(`  * y ${fila.entregasMas} ${fila.entregasMas === 1 ? 'entrega más' : 'entregas más'}`);
-    for (const cambio of fila.cambios) lineas.push(`  - ${cambio}`);
-    if (fila.cambiosMas) lineas.push(`  - y ${fila.cambiosMas} ${fila.cambiosMas === 1 ? 'cambio más' : 'cambios más'}`);
-    if (!fila.cambios.length) lineas.push('  - Sin cambios en la semana');
-    for (const t of fila.trabado) lineas.push(`  ! ${t}`);
-    for (const r of fila.equipo?.respuestas ?? []) lineas.push(`  > ${textoRespuesta(r)}`);
-    if (fila.equipo?.faltan?.length) lineas.push(`  > Sin responder: ${fila.equipo.faltan.join(', ')}`);
+    // La salud es la de ahora: de una semana pasada no se guarda.
+    lineas.push(estado.anterior ? fila.nombre : `${fila.nombre}: ${fila.salud.texto}`);
+    if (!estado.anterior) {
+      parte('Se entrega', [
+        ...fila.entregas.map((e) => `${e.dia}: ${e.nombre}${e.enRevision ? ' (en revisión)' : e.vencida ? ' (atrasado)' : ''}`),
+        ...mas(fila.entregasMas, 'entrega más', 'entregas más'),
+      ]);
+    }
+    parte('Cambió', [...(fila.cambios.length ? fila.cambios : ['Sin cambios en la semana']), ...mas(fila.cambiosMas, 'cambio más', 'cambios más')]);
+    if (!estado.anterior) parte('En espera', [...fila.trabado, ...mas(fila.trabadoMas, 'más', 'más')]);
+    parte('Equipo', [
+      ...(fila.equipo?.respuestas ?? []).map(textoRespuesta),
+      ...(fila.equipo?.faltan?.length ? [`Sin responder: ${fila.equipo.faltan.join(', ')}`] : []),
+    ]);
     lineas.push('');
   }
   return lineas.join('\n').trim();

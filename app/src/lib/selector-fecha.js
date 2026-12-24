@@ -7,7 +7,7 @@
 // `limite` es { inicio, fin } (cualquiera puede faltar). `contexto` agrega lo
 // que se muestra: { tipo: 'macro' | 'fase', nombre, inicio, fin, fase,
 // micros: [{ fecha, nombre }], otras: [{ fecha, nombre }] }.
-import { addDays, diffDays, esFinDeSemana, fmtCorto, parseISO, toISO } from './domain.js';
+import { addDays, diffDays, esFinDeSemana, fmtCorto, parseISO, primerDiaHabil, toISO } from './domain.js';
 
 export const DIAS_CORTOS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 export const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -83,7 +83,6 @@ export function intersectarLimites(contexto, limite) {
 }
 
 export const esHabil = (iso, feriados) => !esFinDeSemana(iso) && !feriados?.has(iso);
-const siguienteHabil = (iso) => { let d = iso; while (esFinDeSemana(d)) d = addDays(d, 1); return d; };
 
 export function diasHabiles(inicio, fin, feriados) {
   let n = 0;
@@ -149,6 +148,9 @@ export function atajosDeFecha({ hoy, contexto = null, limite = null, modoRango =
         { etiqueta: 'Primer día libre', inicio: primerDiaLibre({ limite: contexto, ocupados, hoy, feriados }) },
         { etiqueta: 'Último día', inicio: contexto.fin },
       ].filter((a) => a.inicio);
+  // Un atajo que cae en feriado propone el siguiente día de trabajo y lo dice.
+  const enTrabajo = (etiqueta, dia) => (feriados?.has(dia)
+    ? { etiqueta: 'Siguiente día hábil', inicio: primerDiaHabil(dia, feriados) } : { etiqueta, inicio: dia });
   const generales = modoRango
     ? [
       { etiqueta: 'Esta semana', inicio: hoy, fin: proximoDia(addDays(hoy, -1), 5) },
@@ -158,11 +160,11 @@ export function atajosDeFecha({ hoy, contexto = null, limite = null, modoRango =
     ]
     : [
       { etiqueta: 'Hoy', inicio: hoy },
-      { etiqueta: 'Mañana', inicio: addDays(hoy, 1) },
-      { etiqueta: 'Este viernes', inicio: proximoDia(addDays(hoy, -1), 5) },
-      { etiqueta: 'Lunes que viene', inicio: lunesQueViene },
+      enTrabajo('Mañana', addDays(hoy, 1)),
+      enTrabajo('Este viernes', proximoDia(addDays(hoy, -1), 5)),
+      enTrabajo('Lunes que viene', lunesQueViene),
       // En dos semanas, en día hábil: un plazo no cae en fin de semana.
-      { etiqueta: 'En dos semanas', inicio: siguienteHabil(addDays(hoy, 14)) },
+      { etiqueta: 'En dos semanas', inicio: primerDiaHabil(addDays(hoy, 14), feriados ?? undefined) },
       fechaFinal && { etiqueta: 'Fecha final', inicio: fechaFinal },
     ];
   // Un atajo no repite un día que ya ofrece otro («Mañana» y «Lunes que
@@ -207,7 +209,7 @@ export function fichasDeFecha({ modoRango, pendiente, valor, rango, seleccion, e
   fichas.push({
     etiqueta: 'Fecha', valor: fechaLarga(d, hoy), sub: capital(relativo(d, hoy)),
     pastillas: [
-      nombresFeriados?.get(d) && { tono: 'aviso', texto: 'Feriado' },
+      nombresFeriados?.get(d) && { tono: 'aviso', texto: `Feriado: ${nombresFeriados.get(d)}` },
       esFinDeSemana(d) && { tono: 'neutro', texto: 'Fin de semana' },
       contexto?.micros?.some((m) => m.fecha === d) && { tono: 'neutro', texto: 'Ya hay una micro' },
       fechaFinal && d === fechaFinal && { tono: 'neutro', texto: 'Fecha final' },

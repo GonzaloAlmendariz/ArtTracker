@@ -2,6 +2,7 @@
 // es el servidor). Sin React.
 
 import { textoLegible } from './chat-piezas.js';
+import { sinMiNombre } from './chat-para-mi.js';
 import { nuevaClaveDeEnvio } from './chat-cola.js';
 
 export const MAX_TEXTO_CHAT = 4000;
@@ -63,8 +64,6 @@ export function nombreDeAutor(mensaje, { yo = null, personas = [] } = {}) {
   return mensaje?.autorNombre ?? 'Coordinación';
 }
 
-export const totalNoLeidos = (canales) => lista(canales).reduce((n, c) => n + (Number(c?.noLeidos) || 0), 0);
-
 // Iniciales para el círculo de cada persona o canal («Diana Rivas» → «DR»).
 export function iniciales(nombre) {
   const partes = String(nombre ?? '').trim().split(/\s+/).filter((p) => /\p{L}|\d/u.test(p));
@@ -75,10 +74,11 @@ export function iniciales(nombre) {
 
 // La línea bajo el nombre en la lista: «Tú: …» o «Ana: …» y el texto en una línea.
 export function vistaPrevia(canal, estado = {}) {
-  const ultimo = canal?.ultimo;
+  // Con algo para quien lee, se muestra ese mensaje y no el último.
+  const ultimo = canal?.paraMi && canal.mio ? canal.mio : canal?.ultimo;
   if (!ultimo) return canal?.tipo === 'directo' ? 'Escribe el primer mensaje' : 'Sin mensajes todavía';
   if (ultimo.borradoEn) return 'Mensaje borrado';
-  const texto = textoLegible(ultimo.texto).replace(/\s+/g, ' ').trim();
+  const texto = sinMiNombre(ultimo.texto, estado.yo?.personaId).replace(/\s+/g, ' ').trim();
   if (ultimo.aviso) return texto;
   const yo = estado.yo;
   const propio = Boolean(yo) && (ultimo.autorId ? ultimo.autorId === yo.personaId : !yo.personaId && ultimo.autorNombre === yo.nombre);
@@ -87,14 +87,19 @@ export function vistaPrevia(canal, estado = {}) {
   return `${nombreDeAutor(ultimo, estado).split(/\s+/)[0]}: ${texto}`;
 }
 
+// La hora del mensaje que muestra la fila (vistaPrevia).
+export const cuandoDeCanal = (c) => (c?.paraMi && c.mio?.en) || (c?.ultimo?.en ?? '');
+
 // Los canales como en un chat de teléfono: lo más reciente arriba; sin
 // mensajes, General primero y luego por nombre.
-// Primero los que tienen urgentes sin leer; luego el más reciente.
+// Primero los que tienen algo para quien lee, luego los que tienen urgentes sin
+// leer y luego el más reciente.
 export function canalesRecientes(canales) {
   const peso = (c) => (c.tipo === 'general' ? 0 : c.tipo === 'proyecto' ? 1 : 2);
   const urgente = (c) => ((Number(c?.urgentes) || 0) > 0 ? 0 : 1);
-  return [...lista(canales)].sort((a, b) => urgente(a) - urgente(b)
-    || (b.ultimo?.en ?? '').localeCompare(a.ultimo?.en ?? '')
+  const paraMi = (c) => (Number(c?.paraMi) > 0 ? 0 : 1);
+  return [...lista(canales)].sort((a, b) => paraMi(a) - paraMi(b) || urgente(a) - urgente(b)
+    || cuandoDeCanal(b).localeCompare(cuandoDeCanal(a))
     || peso(a) - peso(b) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
 }
 
@@ -184,12 +189,12 @@ export function cuandoEnLista(iso, hoy) {
 }
 
 // Aviso de un grupo del riel o de la barra del teléfono: lo urgente del equipo
-// en el grupo que lo lleva (conAviso) y, en el del chat, los mensajes sin
-// leer. null si no hay nada que avisar.
-export function avisoDeGrupo(grupo, { urgentes = null, noLeidosChat = 0 } = {}) {
+// en el grupo que lo lleva (conAviso) y, en el del chat, los mensajes para quien
+// lee (lib/chat-para-mi.js). null si no hay nada que avisar.
+export function avisoDeGrupo(grupo, { urgentes = null, paraMiChat = 0 } = {}) {
   if (!grupo) return null;
   if (grupo.conAviso && urgentes?.total > 0) return { ...urgentes, que: 'para atender hoy' };
-  if (grupo.id === 'chat' && noLeidosChat > 0) return { total: noLeidosChat, que: noLeidosChat === 1 ? 'mensaje sin leer' : 'mensajes sin leer' };
+  if (grupo.id === 'chat' && paraMiChat > 0) return { total: paraMiChat, que: paraMiChat === 1 ? 'mensaje para ti' : 'mensajes para ti' };
   return null;
 }
 // La cifra de la insignia: más de 99 se lee «99+».

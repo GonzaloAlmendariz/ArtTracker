@@ -137,17 +137,17 @@ test('anticipa el mayor pico futuro por persona sin multiplicar alertas semanale
     responsables: [{ id: 'r-1', nombre: 'Ana' }],
     macros: [{
       id: 'm-1', proyectoId: 'p-1', nombre: 'Campo futuro', estado: 'pendiente',
-      inicio: '2026-08-03', fin: '2026-08-07', responsableId: 'r-1',
+      inicio: '2026-08-10', fin: '2026-08-14', responsableId: 'r-1',
     }],
     micros: [
-      { id: 'mi-1', proyectoId: 'p-1', nombre: 'Control 1', estado: 'pendiente', fecha: '2026-08-04', dias: 2, responsableId: 'r-1' },
-      { id: 'mi-2', proyectoId: 'p-1', nombre: 'Control 2', estado: 'pendiente', fecha: '2026-08-06', dias: 2, responsableId: 'r-1' },
+      { id: 'mi-1', proyectoId: 'p-1', nombre: 'Control 1', estado: 'pendiente', fecha: '2026-08-11', dias: 2, responsableId: 'r-1' },
+      { id: 'mi-2', proyectoId: 'p-1', nombre: 'Control 2', estado: 'pendiente', fecha: '2026-08-13', dias: 2, responsableId: 'r-1' },
     ],
   };
-  const items = calcularAtenciones(data, '2026-07-18').filter((item) => item.tipo === 'capacidad-futura');
+  const items = calcularAtenciones(data, '2026-07-25').filter((item) => item.tipo === 'capacidad-futura');
   assert.equal(items.length, 1);
   assert.equal(items[0].prioridad, 'alta');
-  assert.equal(items[0].fecha, '2026-08-03');
+  assert.equal(items[0].fecha, '2026-08-10');
   assert.match(items[0].detalle, /\(4 días de más\)/);
 });
 

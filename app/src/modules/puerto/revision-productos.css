@@ -117,6 +117,19 @@
 @media (min-width: 1101px) {
   .revision-mesa:has(> .revision-mesa-principal):has(> .revision-mesa-proximas) { grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr); }
 }
+/* Las próximas, por día: el día y cuántas son; lo que no llegó, con su icono. */
+.revision-dia + .revision-dia { border-top: 1px solid var(--border); }
+.revision-dia > h4 {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin: 0; padding: var(--space-3) var(--space-4) 0;
+  color: var(--text); font-size: var(--text-note); font-weight: 600; line-height: 1.35;
+}
+.revision-dia > h4 > span::first-letter { text-transform: uppercase; }
+.revision-dia > h4 > small { margin-left: auto; color: var(--text-soft); font-size: var(--text-caption); font-weight: 500; white-space: nowrap; }
+.revision-dia > h4 > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
+.revision-dia[data-tarde] > h4 { margin: var(--space-3) var(--space-3) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); background: var(--danger-bg); color: var(--danger-fg); }
+.revision-dia[data-tarde] > h4 > small { color: inherit; }
+.revision-dia > .revision-lista > .revision-fila:first-child { border-top: 0; }
 /* Sin nada en marcha, las próximas usan el ancho en columnas. */
 .revision-mesa > .revision-mesa-proximas:first-child .revision-lista { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 
@@ -176,6 +189,8 @@
 .revision-rondas h5 small::first-letter { text-transform: uppercase; }
 @container revision-caso (min-width: 720px) {
   .revision-ronda-cuerpo:has(> .revision-observado) { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr); }
+  /* Con un nombre de archivo largo, los archivos toman más ancho (23 dic). */
+  .revision-ronda-cuerpo:has(> .revision-observado):has(> .revision-version .subir-archivos-nombre[data-largo]) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
 .revision-ronda-previa { min-width: 0; border-bottom: 1px solid var(--border); }
 .revision-ronda-previa > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-height: var(--h-control); color: var(--text-soft); font-size: var(--text-note); list-style: none; cursor: pointer; }

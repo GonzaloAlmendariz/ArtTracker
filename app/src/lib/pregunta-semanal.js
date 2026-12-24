@@ -16,6 +16,7 @@
 //
 // Lógica pura: corre igual en la app y en el servidor.
 import { addDays, feriadosSet } from './domain.js';
+import { proximaReunionDe } from './dia-de-reunion.js';
 import { leerEspacio } from './espacio.js';
 import { participaEn } from './operaciones/equipo.js';
 import { proyectosEnMarcha } from './que-te-toca.js';
@@ -39,6 +40,8 @@ export function momentoLima(ahora = new Date(), zona = ZONA_NEGOCIO) {
   const valor = (tipo) => partes.find((p) => p.type === tipo)?.value ?? '00';
   return { dia: diaEnZona(instante, zona), hora: `${valor('hour')}:${valor('minute')}` };
 }
+// Una reunión sin hora vale todo el día.
+const FIN_DEL_DIA = '23:59';
 const clave = ({ dia, hora }) => `${dia}T${hora}`;
 
 // Lunes de la semana de un día.
@@ -77,14 +80,8 @@ export function salidaDeLaSemana(data, semana) {
 // La reunión de estatus que sigue a un momento (estricto: la misma hora ya
 // cuenta como pasada).
 export function reunionDespuesDe(data, momento) {
-  const { dia, hora } = leerEspacio(data).estadoSemanal;
-  for (let i = 0; i <= 7; i += 1) {
-    const candidata = addDays(momento.dia, i);
-    if (diaDe(candidata) !== dia) continue;
-    if (i === 0 && hora <= momento.hora) continue;
-    return { dia: candidata, hora };
-  }
-  return { dia: addDays(momento.dia, 7), hora };
+  const { fecha, hora } = proximaReunionDe(data, momento.dia, { vale: (r) => r.fecha > momento.dia || (r.hora ?? FIN_DEL_DIA) > momento.hora });
+  return { dia: fecha, hora: hora ?? FIN_DEL_DIA };
 }
 
 // La pregunta que corre ahora, si hay: la de esta semana desde que sale, o la
@@ -169,7 +166,7 @@ export const guardarRespuestaSemana = ({ semana, proyectoId, personaId, estado, 
 // La semana cuyas respuestas van a una reunión: la última pregunta que salió
 // antes de ella.
 export function semanaParaReunion(data, reunion) {
-  const momento = { dia: reunion.fecha ?? reunion.dia, hora: reunion.hora };
+  const momento = { dia: reunion.fecha ?? reunion.dia, hora: reunion.hora ?? FIN_DEL_DIA };
   for (const semana of [semanaDe(momento.dia), addDays(semanaDe(momento.dia), -7)]) {
     const sale = salidaDeLaSemana(data, semana);
     if (clave(sale) < clave(momento)) return { semana, sale };

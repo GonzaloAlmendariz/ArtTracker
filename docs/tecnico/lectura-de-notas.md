@@ -91,7 +91,7 @@ vuelve a leer (`notas-plan/premisas.js` y `notas-plan/encargos.js`):
 
 - **Cierra un pendiente de otra nota** (`notas-plan/casillas.js`): "Carla ya envió la base
   corregida" propone marcar ese pendiente, y siempre se confirma. Al guardar, la casilla de
-  la otra nota queda marcada (`acuerdo.marcar_hecho`).
+  la otra nota queda marcada (`compromiso.cumplir`).
 - **No se entendió** (`notas-plan/sin-entender.js`): una frase terminada que nombra una
   actividad y no dice qué le pasa. Se dice, y se ofrecen respuestas: "Solo un comentario",
   "Terminado", una fecha. Solo en Notas, y deja de preguntar tras tres comentarios.

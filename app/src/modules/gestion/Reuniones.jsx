@@ -23,9 +23,10 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {
   IconAgregar, IconCalendario, IconCopiar, IconDesplegar, IconEditar, IconNuevoEvento, IconSecReuniones, IconVideollamada,
 } from '../../lib/icons.js';
+import AvisoDiaDeReunion from '../../components/AvisoDiaDeReunion.jsx';
 import { eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
 import { acuerdosDeSesion, cifrasDeSesion, insumoDeReunion } from '../../lib/insumo-reunion.js';
-import { cambiarReunion, reunionEnFeriado, reunionSinNotas } from '../../lib/reunion-semanal.js';
+import { cambiarReunion, reunionSinNotas } from '../../lib/reunion-semanal.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { GrupoDeLineas, LineaDeCambio, seDice } from '../../components/LineasDeProyecto.jsx';
@@ -215,7 +216,6 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   const manana = addDays(hoy, 1);
   const cerca = agendadas.filter((e) => e.fecha === hoy || e.fecha === manana);
   const despues = agendadas.filter((e) => !cerca.includes(e));
-  const feriado = !deHoy && insumo.proyectos.length > 0 ? reunionEnFeriado(data, insumo) : null;
   const sinNotas = useMemo(() => (insumo.proyectos.length > 0 ? reunionSinNotas(data, hoy) : null), [data, hoy, insumo]);
   const cambiar = ({ original }, fecha, mensaje) => aplicarConDeshacer({ toast, mutate, mensaje, uniqueID: 'reunion-semanal', colecciones: ['eventos', 'ajustes'], cambio: cambiarReunion({ original, fecha }) });
   // Desde diez reuniones se pueden buscar por lo que se dijo o el proyecto.
@@ -309,17 +309,10 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
       />
 
       <div className="page-frame-body es-workbench reu-cuerpo">
-        {(cerca.length > 0 || feriado || sinNotas) && (
+        <AvisoDiaDeReunion reunion={deHoy ? null : insumo.toca} />
+        {(cerca.length > 0 || sinNotas) && (
           <section className="panel reu-panel reu-avisos" aria-label="Reuniones de hoy y mañana">
             <ul className="reu-agendadas">
-              {feriado && (
-                <Aviso Icono={IconCalendario} acciones={[
-                  feriado.otro && { texto: `Pasar al ${conDia(deIso(feriado.otro))}`, alTocar: () => cambiar(feriado, feriado.otro, `Reunión pasada al ${conDia(deIso(feriado.otro))}`) },
-                  { texto: 'Saltar esta semana', alTocar: () => cambiar(feriado, null, `Reunión del ${conDia(deIso(feriado.fecha))} saltada`) },
-                ]}>
-                  La reunión cae en feriado, el {conDia(deIso(feriado.fecha))}{feriado.nombre && feriado.nombre !== 'Feriado' ? ` (${feriado.nombre})` : ''}
-                </Aviso>
-              )}
               {sinNotas && (
                 <Aviso Icono={IconSecReuniones} acciones={[
                   { texto: 'Anotarla', alTocar: () => abrirReunion('nueva', null, sinNotas.fecha) },

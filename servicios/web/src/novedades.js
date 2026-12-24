@@ -4,8 +4,8 @@
 //   GET  /api/novedades               tus novedades (las tuyas y, si coordinas,
 //                                     las de coordinación), cuántas sin leer y
 //                                     tus preferencias
-//   POST /api/novedades/leido         { hasta? } marca leído hasta ese instante
-//                                     (sin `hasta`, todo)
+//   POST /api/novedades/leido         { ids } marca leídas solo esas; { hasta? }
+//                                     todo hasta ese instante (sin nada, todo)
 //   POST /api/novedades/preferencias  { correoDiario } enciende o apaga tu
 //                                     resumen por correo
 //   GET  /api/novedades/resumen       cómo se verá tu correo de hoy
@@ -18,7 +18,8 @@
 // Almacén: una bandeja por destinatario en novedades/bandejas/<para>.json (las
 // MAX_EN_BANDEJA más nuevas de los últimos DIAS_EN_BANDEJA días; leerla es una
 // sola lectura) y el estado de cada lector en novedades/estado/<lector>.json
-// ({ leidoHasta, correoDiario, ultimoCorreo }). El estado vive fuera de los
+// ({ leidoHasta, leidas, correoDiario, ultimoCorreo }): `leidas` son las
+// abiertas una por una, posteriores a `leidoHasta`. El estado vive fuera de los
 // datos para que el equipo, que no edita los datos, pueda marcar leído y
 // apagar su correo.
 import { bucketDe } from './almacen-do.js';
@@ -29,7 +30,7 @@ import { guardarParaDespues, marcarTerminada } from './novedades-reunion.js';
 import { correoConfigurado } from './correo.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import {
-  encargosRetirados, juntarPlazos, novedadesDelCambio, normalizarNovedad, PARA_COORDINACION,
+  encargosRetirados, juntarPlazos, novedadesDelCambio, novedadesQueSeRetiran, normalizarNovedad, PARA_COORDINACION,
 } from '../../../app/src/lib/novedades.js';
 import { TIPOS_DE_REUNION } from '../../../app/src/lib/novedades-reunion.js';
 import { resumenDelDia } from '../../../app/src/lib/resumen-diario.js';
@@ -109,6 +110,20 @@ export async function guardarNovedades(bucket, novedades, { ahora = Date.now() }
   return guardadas;
 }
 
+// Quita de una bandeja las novedades que ya no valen (un aviso o un pedido que
+// su autor retiró). Nunca lanza.
+export async function retirarNovedades(bucket, para, fuera) {
+  const clave = (n) => `${n?.tipo}|${n?.objetivo?.tipo}|${n?.objetivo?.id}`;
+  const quitar = new Set(lista(fuera).map(clave));
+  try {
+    await actualizarJson(bucket, claveBandeja(para), (previa) => ({ novedades: lista(previa?.novedades).filter((n) => !quitar.has(clave(n))) }));
+    return true;
+  } catch (e) {
+    console.error('No se pudieron retirar las novedades:', e);
+    return false;
+  }
+}
+
 // Marca como confirmadas las novedades de un «/recordar» (las que apuntan al
 // mensaje `mensajeId`) en la bandeja de `para`. Nunca lanza.
 export async function marcarConfirmada(bucket, para, mensajeId, en) {
@@ -134,10 +149,15 @@ export async function leerBandejas(bucket, paras) {
   return todas.sort((a, b) => String(b.en).localeCompare(String(a.en)));
 }
 
+// Quien coordina y además está en el equipo lee dos bandejas llenas a la vez.
+const MAX_LEIDAS = MAX_EN_BANDEJA * 2;
+const idsLeidas = (v) => lista(v).filter((id) => typeof id === 'string' && id && id.length <= 80).slice(-MAX_LEIDAS);
+
 export async function leerEstado(bucket, lector) {
   const { valor } = await leerJson(bucket, claveEstado(lector));
   return {
     leidoHasta: typeof valor?.leidoHasta === 'string' ? valor.leidoHasta : null,
+    leidas: idsLeidas(valor?.leidas),
     correoDiario: valor?.correoDiario !== false,
     ultimoCorreo: typeof valor?.ultimoCorreo === 'string' ? valor.ultimoCorreo : null,
   };
@@ -145,7 +165,10 @@ export async function leerEstado(bucket, lector) {
 
 export const cambiarEstado = (bucket, lector, cambio) => actualizarJson(bucket, claveEstado(lector), (previo) => ({ ...(previo ?? {}), ...cambio }));
 
-export const conLeidas = (novedades, leidoHasta) => novedades.map((n) => ({ ...n, leida: Boolean(leidoHasta && n.en <= leidoHasta) }));
+export function conLeidas(novedades, { leidoHasta = null, leidas = [] } = {}) {
+  const una = new Set(leidas);
+  return novedades.map((n) => ({ ...n, leida: Boolean((leidoHasta && n.en <= leidoHasta) || una.has(n.id)) }));
+}
 
 async function quitarRetirados(bucket, retirados) {
   for (const para of new Set(retirados.map((r) => r.para))) {
@@ -170,6 +193,8 @@ export async function avisarCambio(env, antes, despues, usuario, { ahora = Date.
     const deReunion = await guardarParaDespues(bucket, antes, despues, { autor, ahora });
     const novedades = novedadesDelCambio(antes, despues, { autor, en: new Date(ahora).toISOString() })
       .filter((n) => !deReunion || !TIPOS_DE_REUNION.has(n.tipo));
+    const fuera = novedadesQueSeRetiran(antes, despues);
+    if (fuera.length) await retirarNovedades(bucket, PARA_COORDINACION, fuera);
     if (!novedades.length) return 0;
     return await guardarNovedades(bucket, novedades, { ahora });
   } catch (e) {
@@ -208,7 +233,7 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
   if (ruta === '/api/novedades') {
     if (metodo !== 'GET') return falla(405, 'metodo', 'Método no permitido.');
     const estado = await leerEstado(bucket, quien.clave);
-    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado.leidoHasta);
+    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado);
     return json({
       ok: true,
       novedades,
@@ -223,6 +248,14 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
     if (!mismoOrigen(request)) return falla(403, 'no_permitida', 'Solo la propia app puede marcar leído.');
     const cuerpo = await cuerpoJson(request);
     if (!cuerpo) return falla(400, 'invalida', 'JSON no válido.');
+    // Una por una: solo las que se abrieron, sin tocar las anteriores.
+    if (Array.isArray(cuerpo.ids)) {
+      const guardado = await actualizarJson(bucket, claveEstado(quien.clave), (previo) => ({
+        ...(previo ?? {}), leidas: idsLeidas([...new Set([...idsLeidas(previo?.leidas), ...idsLeidas(cuerpo.ids)])]),
+      }));
+      const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), guardado);
+      return json({ ok: true, leidas: guardado.leidas, noLeidas: novedades.filter((n) => !n.leida).length });
+    }
     const tope = new Date(ahora).toISOString();
     const pedido = typeof cuerpo.hasta === 'string' && !Number.isNaN(Date.parse(cuerpo.hasta)) ? new Date(cuerpo.hasta).toISOString() : tope;
     const hasta = pedido > tope ? tope : pedido;
@@ -233,7 +266,7 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
       return { ...(previo ?? {}), leidoHasta: anterior && anterior > hasta ? anterior : hasta };
     });
     const { leidoHasta } = guardado;
-    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), leidoHasta);
+    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), guardado);
     return json({ ok: true, leidoHasta, noLeidas: novedades.filter((n) => !n.leida).length });
   }
 
@@ -258,7 +291,7 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
   if (ruta === '/api/novedades/resumen') {
     if (metodo !== 'GET') return falla(405, 'metodo', 'Método no permitido.');
     const estado = await leerEstado(bucket, quien.clave);
-    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado.leidoHasta);
+    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado);
     const hoy = diaEnZona(new Date(ahora));
     const resumen = resumenDelDia(datos, {
       personaId: quien.personaId, nombre: quien.nombre, coordinacion: quien.rol === 'coordinacion', novedades: novedades.filter((n) => !n.leida), hoy,

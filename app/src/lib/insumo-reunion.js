@@ -13,13 +13,17 @@ import { SALUD_SEMANAL } from './estado-semanal.js';
 import { momentoLima, RESPUESTA_SEMANA_LABEL, respuestasParaReunion, semanasConAviso, textoSemanasSeguidas } from './pregunta-semanal.js';
 import { saludDeProyectos } from './resumen-operativo.js';
 import { equipoDeLaReunion, temasDeNotas } from './reunion-estatus.js';
-import { reunionQueToca } from './reunion-semanal.js';
+import { proximaReunionDe } from './dia-de-reunion.js';
 import { sesionesDeEstatus } from './reuniones.js';
 import { cicloDe } from './revision.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const SEMANA = 7;
+
+// La reunión que toca: la de hoy si hoy es el día, o la próxima. El día sale de
+// la serie del calendario y, si no hay, de Ajustes (lib/dia-de-reunion.js).
+export const reunionQueToca = (data, hoy) => proximaReunionDe(data, hoy);
 
 // ── Lo que se entrega ────────────────────────────────────────────────────────
 // Los entregables abiertos por fecha. Un proyecto sin entregables cuenta sus
@@ -326,7 +330,7 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
   for (const fila of filas) fila.lugar = lugarDe(fila, hasta);
   filas.sort((a, b) => a.lugar - b.lugar || sinPendientes(a) - sinPendientes(b));
   return {
-    fecha, hora, original: suya ? null : toca.original, deHoy, ultima, desde: base.fecha, hasta,
+    fecha, hora, toca: suya ? null : toca, deHoy, ultima, desde: base.fecha, hasta,
     preside: equipo?.preside ?? null,
     // Cuántas personas no han respondido cómo va su parte.
     sinResponder: new Set(delEquipo.flatMap((p) => p.faltanIds)).size,

@@ -8,9 +8,8 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, fechasDeEvento, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
-import { alternarCompromiso } from '../bitacora-format.js';
 import { compromisosDeEntrada } from '../compromisos.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -21,8 +20,11 @@ import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEn
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
+import { operacionDelPedido, pedidoDe } from '../pedidos-de-plazo.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
+import { faltaParaEnviar, textoFaltaParaEnviar } from '../antes-de-enviar.js';
+import { alternarCompromiso, casillasDe } from '../bitacora-format.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFinal, requisitoDeActividad } from '../aprobacion-final.js';
 import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
@@ -104,6 +106,16 @@ const yo = (d, ctx) => {
   const candidatos = perfilLocalVale(ctx) ? [ctx.autorId, d.ajustes?.miResponsableId] : [ctx.autorId];
   return candidatos.find((id) => id && activos.has(id)) ?? null;
 };
+// De qué es un pedido de más plazo: un producto o una actividad, con su fecha.
+const piezaDelPlazo = (d, a) => {
+  if (a.entregableId) {
+    const e = entregable(d, a.proyectoId, a.entregableId);
+    return { tipo: 'entregable', id: e.id, entregable: e, proyectoId: a.proyectoId, nombre: e.nombre, antes: e.fecha ?? null };
+  }
+  if (!a.tipo || !a.id) falla('Falta decir de qué producto o actividad', 'invalida');
+  const act = actividad(d, a.tipo, a.id);
+  return { tipo: a.tipo, id: act.id, actividad: act, proyectoId: act.proyectoId, nombre: act.nombre, antes: (a.tipo === 'micro' ? rangoMicro(act).fin : act.fin) ?? null };
+};
 const faseDe = (p, fecha) => {
   const fases = [...(p.etapas ?? [])].filter((e) => e.inicio && e.fin).sort((a, b) => a.inicio.localeCompare(b.inicio));
   return fases.find((e) => e.inicio <= fecha && fecha <= e.fin) ?? fases.find((e) => fecha < e.inicio) ?? fases.at(-1) ?? null;
@@ -168,22 +180,6 @@ const definiciones = [
     },
     resumen: (a) => `Corregir la nota ${a.entradaId}`,
   },
-  // Marcar hecha una casilla de otra nota ("Carla ya envió la base corregida").
-  {
-    nombre: 'acuerdo.marcar_hecho',
-    grupo: 'notas',
-    titulo: 'Marcar hecho un acuerdo',
-    descripcion: 'Marca como hecha una casilla de una nota, por su orden dentro de la nota (la primera es 0). Con `nombre` se comprueba que sea esa.',
-    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 }, nombre: TEXTO(1000) }, ['entradaId', 'indice']),
-    construir: ({ entradaId, indice, nombre }, d) => {
-      const nota = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
-      const suyo = compromisosDeEntrada(nota).find((c) => c.indice === indice);
-      if (!suyo || (nombre !== undefined && suyo.titulo !== nombre)) falla('El acuerdo ya no está en esa nota', 'no_encontrado');
-      if (suyo.completada) falla('El acuerdo ya está hecho', 'sin_efecto');
-      return mut.updEntrada(entradaId, { texto: alternarCompromiso(nota.texto, indice) });
-    },
-    resumen: (a) => `Acuerdo hecho en la nota ${a.entradaId}`,
-  },
   {
     nombre: 'nota.anotar_plan',
     grupo: 'notas',
@@ -239,6 +235,21 @@ const definiciones = [
       return mut.updEntrada(entradaId, patch);
     },
     resumen: (a) => `Seguimiento del acuerdo ${a.entradaId}${a.estado ? ` → ${a.estado}` : ''}`,
+  },
+
+  {
+    nombre: 'compromiso.cumplir',
+    grupo: 'notas',
+    titulo: 'Marcar cumplido un compromiso',
+    descripcion: 'Marca como cumplida una casilla de una nota. `indice` es su lugar entre las casillas de la nota, desde 0. Con `nombre` se comprueba que sea esa. Si ya estaba marcada, no cambia nada.',
+    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 }, nombre: TEXTO(1000) }, ['entradaId', 'indice']),
+    construir: ({ entradaId, indice, nombre }, d) => {
+      const entrada = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+      const casilla = casillasDe(entrada.texto)[indice] ?? falla('Ese compromiso ya no está en la nota', 'no_encontrado');
+      if (nombre !== undefined && compromisosDeEntrada(entrada).find((c) => c.indice === indice)?.titulo !== nombre) falla('Ese compromiso ya no está en la nota', 'no_encontrado');
+      return casilla.hecha ? (x) => x : mut.updEntrada(entradaId, { texto: alternarCompromiso(entrada.texto, indice) });
+    },
+    resumen: (a, d) => `Compromiso cumplido: "${casillasDe((d.bitacora ?? []).find((e) => e.id === a.entradaId)?.texto)[a.indice]?.texto ?? ''}"`,
   },
 
   // Plan
@@ -707,11 +718,13 @@ const definiciones = [
     nombre: 'entregable.cambiar_estado',
     grupo: 'entregables',
     titulo: 'Cambiar el estado de un entregable',
-    descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. "entregado" = enviado al cliente.',
+    descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. "entregado" = enviado al cliente: si el producto lleva borrador o revisión, primero tiene que estar el borrador y el visto bueno (estado aprobado).',
     esquema: objeto({ proyectoId: ID, entregableId: ID, estado: { type: 'string', enum: ESTADO_ENTREGABLE } }, ['proyectoId', 'entregableId', 'estado']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (e.estado === a.estado) falla(`Ya está en ${a.estado}`, 'conflicto');
+      const falta = a.estado === 'entregado' ? faltaParaEnviar(d, a.proyectoId, e) : [];
+      if (falta.length) falla(`${textoFaltaParaEnviar(falta)} de "${e.nombre}"`, 'conflicto');
       // Si deja de estar entregado, la conformidad del cliente ya no vale.
       const sinConformidad = a.estado !== 'entregado' && e.conformidad ? { conformidad: null } : {};
       return mut.pasarEntregableA({ proyectoId: a.proyectoId, entregableId: a.entregableId, estado: a.estado, fecha: ctx.ahora, extra: sinConformidad });
@@ -1477,24 +1490,47 @@ const definiciones = [
     nombre: 'equipo.pedir_plazo',
     grupo: 'propuestas',
     titulo: 'Pedir más plazo',
-    descripcion: 'Pide mover la fecha de un producto. Llega a la bandeja de propuestas de coordinación, que la acepta o la descarta; la fecha no cambia hasta entonces.',
+    descripcion: 'Pide mover la fecha de un producto o de una actividad propia. Llega a la bandeja de propuestas de coordinación, que la acepta o la descarta; la fecha no cambia hasta entonces.',
     publica: false,
-    esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA, motivo: TEXTO(200, 'Por qué hace falta más plazo.') }, ['proyectoId', 'entregableId', 'fecha', 'motivo']),
+    esquema: objeto({
+      proyectoId: ID, entregableId: ID, tipo: TIPO_ACTIVIDAD, id: ID, fecha: DIA,
+      motivo: { type: 'string', maxLength: 200, description: 'Por qué hace falta más plazo (opcional).' },
+    }, ['fecha']),
     construir: (a, d, ctx) => {
-      const e = entregable(d, a.proyectoId, a.entregableId);
-      if (e.fecha === a.fecha) falla('El producto ya tiene esa fecha', 'sin_efecto');
+      const pieza = piezaDelPlazo(d, a);
+      if (pieza.antes === a.fecha) falla('Ya tiene esa fecha', 'sin_efecto');
       if (a.fecha < ctx.hoy) falla('La fecha nueva no puede estar en el pasado', 'invalida');
+      const autorId = yo(d, ctx);
+      // Un pedido a la vez: repetirlo dejaba dos propuestas iguales.
+      const previo = autorId ? pedidoDe(d, autorId, pieza.tipo, pieza.id) : null;
+      if (previo?.estado === 'pendiente') falla(`Ya pediste el ${fmtCorto(previo.fecha)}. Para elegir otra fecha, retira ese pedido`, 'conflicto');
       const quien = ctx.autor ?? 'Alguien del equipo';
+      const motivo = a.motivo?.trim() ?? '';
       return agregarPropuesta({
         id: uid('prop'), origen: 'nota', tipo: 'operaciones', creadaEn: ctx.ahora,
-        resumen: `${quien} pide mover "${e.nombre}" al ${a.fecha}: ${a.motivo.trim()}`,
-        proyectoId: a.proyectoId,
-        operaciones: [{ op: 'entregable.mover_fecha', args: { proyectoId: a.proyectoId, entregableId: e.id, fecha: a.fecha, motivo: a.motivo.trim() } }],
+        resumen: `${quien} pide mover "${pieza.nombre}" al ${a.fecha}${motivo ? `: ${motivo}` : ''}`,
+        proyectoId: pieza.proyectoId,
+        operaciones: [operacionDelPedido({ ...pieza, fecha: a.fecha, motivo: motivo || `Más plazo para ${quien}`.slice(0, 200) })],
+        plazo: { tipo: pieza.tipo, id: pieza.id, proyectoId: pieza.proyectoId, fecha: a.fecha, antes: pieza.antes },
         evidencia: {}, estado: 'pendiente', autor: ctx.autor ?? null, canal: ctx.canal,
-        ...(yo(d, ctx) ? { autorId: yo(d, ctx) } : {}),
+        ...(autorId ? { autorId } : {}),
       });
     },
-    resumen: (a, d) => `Pedir mover "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" al ${a.fecha}`,
+    resumen: (a, d) => `Pedir mover "${piezaDelPlazo(d, a).nombre}" al ${a.fecha}`,
+  },
+  {
+    nombre: 'equipo.retirar_pedido',
+    grupo: 'propuestas',
+    titulo: 'Retirar un pedido de más plazo',
+    descripcion: 'Quien pidió más plazo retira su pedido mientras nadie lo haya respondido. La fecha queda como estaba.',
+    publica: false,
+    esquema: objeto({ pedidoId: ID }, ['pedidoId']),
+    construir: (a, d, ctx) => {
+      const p = propuestaDe(d, a.pedidoId) ?? falla('No existe ese pedido', 'no_encontrado');
+      if (p.estado !== 'pendiente') falla('Ese pedido ya tiene respuesta', 'conflicto');
+      return resolverPropuesta(p.id, { estado: 'descartada', retirada: true, resueltaEn: ctx.ahora });
+    },
+    resumen: () => 'Retirar el pedido de más plazo',
   },
   // Mi día (23 dic): la persona marca sus pasos y avisa que terminó. Cerrar la
   // actividad es de coordinación.
@@ -1534,6 +1570,19 @@ const definiciones = [
       return mut.avisarActividadLista({ kind: a.tipo, id: a.id, aviso: null });
     },
     resumen: (a, d) => `Volver a abrir "${nombreDe(actividad(d, a.tipo, a.id))}" para quien la hace`,
+  },
+  {
+    nombre: 'actividad.todavia_falta',
+    grupo: 'plan',
+    titulo: 'Devolver una actividad avisada como terminada',
+    descripcion: 'Coordinación responde a "Terminé" con lo que todavía falta (opcional). La actividad vuelve a quien la hace, que lo lee en su fila.',
+    publica: false,
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, falta: { type: 'string', maxLength: 300, description: 'Qué falta (opcional).' } }, ['tipo', 'id']),
+    construir: (a, d, ctx) => {
+      if (!actividad(d, a.tipo, a.id).avisoListo) falla('No hay un aviso que responder', 'conflicto');
+      return mut.devolverActividadAvisada({ kind: a.tipo, id: a.id, por: yo(d, ctx), texto: a.falta ?? '', en: ctx.ahora });
+    },
+    resumen: (a, d) => `"${nombreDe(actividad(d, a.tipo, a.id))}" todavía no está terminada${a.falta?.trim() ? `: ${a.falta.trim()}` : ''}`,
   },
   // ── Versión 2, tanda 12: pregunta semanal y reporte diario en la app ─────
   {

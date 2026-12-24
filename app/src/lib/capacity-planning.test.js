@@ -8,23 +8,23 @@ import { normalizarAjustesCarga } from './domain.js';
 import { aplicarReprogramacionCarga } from './mutators.js';
 import { datosCargaPorGrupo } from './team-management.js';
 
-function escenario(deadline = '2026-09-30') {
+function escenario(deadline = '2026-10-28') {
   return {
     proyectos: [{ id: 'p-1', codigo: 'CAP-01', nombre: 'Capacidad', estado: 'activo', deadline, etapas: [] }],
     responsables: [{ id: 'r-1', nombre: 'Ana' }],
     macros: [{
       id: 'm-1', proyectoId: 'p-1', nombre: 'Trabajo principal', estado: 'pendiente',
-      inicio: '2026-08-03', fin: '2026-08-07', responsableId: 'r-1',
+      inicio: '2026-08-31', fin: '2026-09-04', responsableId: 'r-1',
     }],
     micros: [{
       id: 'mi-1', proyectoId: 'p-1', nombre: 'Control puntual', estado: 'pendiente',
-      fecha: '2026-08-05', dias: 1, responsableId: 'r-1',
+      fecha: '2026-09-02', dias: 1, responsableId: 'r-1',
     }],
     bitacora: [],
   };
 }
 
-const semanas = ['2026-08-03', '2026-08-10', '2026-08-17'];
+const semanas = ['2026-08-31', '2026-09-07', '2026-09-14'];
 
 test('propone el movimiento mínimo que elimina exceso sin crear otra sobrecarga', () => {
   const plan = analizarPlanCapacidad(escenario(), semanas);
@@ -33,7 +33,7 @@ test('propone el movimiento mínimo que elimina exceso sin crear otra sobrecarga
   assert.equal(plan.sobrecargas[0].dias, 6);
   assert.equal(plan.sugerencias[0].kind, 'micro');
   assert.equal(plan.sugerencias[0].tipoAjuste, 'mover');
-  assert.equal(plan.sugerencias[0].propuesta.inicio, '2026-08-12');
+  assert.equal(plan.sugerencias[0].propuesta.inicio, '2026-09-09');
   assert.equal(plan.sugerencias[0].excesoPortafolioDespues, 0);
 });
 
@@ -51,7 +51,7 @@ test('prefiere reasignar dentro del equipo y del mismo rol cuando conserva las f
   assert.equal(sugerencia.responsableDestinoId, 'r-2');
   assert.deepEqual(sugerencia.propuesta, sugerencia.original);
 
-  const actualizado = aplicarReprogramacionCarga(sugerencia, '2026-07-18')(data);
+  const actualizado = aplicarReprogramacionCarga(sugerencia, '2026-08-15')(data);
   assert.equal(actualizado.micros[0].responsableId, 'r-2');
   assert.match(actualizado.bitacora[0].texto, /se reasignó de Ana a Luis/);
 });
@@ -67,18 +67,18 @@ test('reasignar cambia la lista de responsables, con su esfuerzo, y la sugerenci
   Object.assign(data.micros.find((mi) => mi.id === sugerencia.tareaId), {
     responsableIds: ['r-9', 'r-1'], responsableId: 'r-9', esfuerzoPorResponsable: { 'r-9': 'alto', 'r-1': 'bajo' },
   });
-  const actualizado = aplicarReprogramacionCarga(sugerencia, '2026-07-18')(data);
+  const actualizado = aplicarReprogramacionCarga(sugerencia, '2026-08-15')(data);
   const micro = actualizado.micros.find((mi) => mi.id === sugerencia.tareaId);
   assert.deepEqual(micro.responsableIds, ['r-9', 'r-2']);
   assert.equal(micro.responsableId, 'r-9');
   assert.deepEqual(micro.esfuerzoPorResponsable, { 'r-9': 'alto', 'r-2': 'bajo' });
   assert.match(actualizado.bitacora.at(-1).texto, /se reasignó de Ana a Luis/);
   // Ya no es de Ana: aplicarla otra vez no cambia nada ni deja otra nota.
-  assert.equal(aplicarReprogramacionCarga(sugerencia, '2026-07-18')(actualizado), actualizado);
+  assert.equal(aplicarReprogramacionCarga(sugerencia, '2026-08-15')(actualizado), actualizado);
 });
 
 test('no recomienda movimientos que rompen el deadline contractual', () => {
-  const plan = analizarPlanCapacidad(escenario('2026-08-07'), semanas);
+  const plan = analizarPlanCapacidad(escenario('2026-09-04'), semanas);
   assert.equal(plan.excesoTotal, 1);
   assert.deepEqual(plan.sugerencias, []);
 });
@@ -86,8 +86,8 @@ test('no recomienda movimientos que rompen el deadline contractual', () => {
 test('aplica una propuesta vigente y deja una decisión trazable en bitácora', () => {
   const data = escenario();
   const sugerencia = analizarPlanCapacidad(data, semanas).sugerencias[0];
-  const actualizado = aplicarReprogramacionCarga(sugerencia, '2026-07-18')(data);
-  assert.equal(actualizado.micros[0].fecha, '2026-08-12');
+  const actualizado = aplicarReprogramacionCarga(sugerencia, '2026-08-15')(data);
+  assert.equal(actualizado.micros[0].fecha, '2026-09-09');
   assert.equal(actualizado.bitacora.length, 1);
   assert.equal(actualizado.bitacora[0].tipo, 'decision');
   assert.match(actualizado.bitacora[0].texto, /reduce el exceso estimado de 1 a 0 días de carga/);
@@ -96,8 +96,8 @@ test('aplica una propuesta vigente y deja una decisión trazable en bitácora', 
 test('rechaza silenciosamente una propuesta obsoleta', () => {
   const data = escenario();
   const sugerencia = analizarPlanCapacidad(data, semanas).sugerencias[0];
-  data.micros[0].fecha = '2026-08-06';
-  assert.equal(aplicarReprogramacionCarga(sugerencia, '2026-07-18')(data), data);
+  data.micros[0].fecha = '2026-09-03';
+  assert.equal(aplicarReprogramacionCarga(sugerencia, '2026-08-15')(data), data);
 });
 
 test('el filtro de equipo acota matriz, exceso y propuestas al mismo grupo', () => {
@@ -110,11 +110,11 @@ test('el filtro de equipo acota matriz, exceso y propuestas al mismo grupo', () 
   data.responsables.push({ id: 'r-2', nombre: 'Luis', grupoId: 'g-pulso' });
   data.macros.push({
     id: 'm-2', proyectoId: 'p-1', nombre: 'Trabajo Pulso', estado: 'pendiente',
-    inicio: '2026-08-03', fin: '2026-08-07', responsableId: 'r-2',
+    inicio: '2026-08-31', fin: '2026-09-04', responsableId: 'r-2',
   });
   data.micros.push({
     id: 'mi-2', proyectoId: 'p-1', nombre: 'Control Pulso', estado: 'pendiente',
-    fecha: '2026-08-05', dias: 1, responsableId: 'r-2',
+    fecha: '2026-09-02', dias: 1, responsableId: 'r-2',
   });
 
   const plan = analizarPlanCapacidad(datosCargaPorGrupo(data, 'g-cuanti'), semanas);
@@ -177,39 +177,39 @@ test('no propone reasignar a una persona solo histórica cuando ya existen asign
 test('distribuye macros y micros por cada día laborable y acumula su esfuerzo', () => {
   const data = escenario();
   data.macros[0] = {
-    ...data.macros[0], inicio: '2026-08-03', fin: '2026-08-14', estado: 'en_curso',
+    ...data.macros[0], inicio: '2026-08-31', fin: '2026-09-11', estado: 'en_curso',
   };
   data.micros[0] = {
-    ...data.micros[0], fecha: '2026-08-07', dias: 2, estado: 'pendiente',
+    ...data.micros[0], fecha: '2026-09-04', dias: 2, estado: 'pendiente',
   };
 
   const diagnostico = diagnosticoEsfuerzoDiario(
-    data, ['r-1'], '2026-08-03', '2026-08-14'
+    data, ['r-1'], '2026-08-31', '2026-09-11'
   );
   const carga = diagnostico.porResponsable.get('r-1');
 
   assert.equal(diagnostico.dias.length, 10, 'excluye sábados y domingos');
-  assert.equal(carga.get('2026-08-06').esfuerzo, 1, 'la macro se distribuye en todo el rango');
-  assert.equal(carga.get('2026-08-07').esfuerzo, 2, 'la micro suma esfuerzo adicional');
-  assert.equal(carga.get('2026-08-10').micros, 1, 'la micro continúa el lunes, no el fin de semana');
-  assert.equal(carga.get('2026-08-14').macros, 1, 'la macro conserva la segunda semana');
+  assert.equal(carga.get('2026-09-03').esfuerzo, 1, 'la macro se distribuye en todo el rango');
+  assert.equal(carga.get('2026-09-04').esfuerzo, 2, 'la micro suma esfuerzo adicional');
+  assert.equal(carga.get('2026-09-07').micros, 1, 'la micro continúa el lunes, no el fin de semana');
+  assert.equal(carga.get('2026-09-11').macros, 1, 'la macro conserva la segunda semana');
 });
 
 test('un feriado no suma esfuerzo aunque la actividad lo cruce', () => {
   const data = escenario();
-  data.macros[0] = { ...data.macros[0], inicio: '2026-08-03', fin: '2026-08-07', estado: 'en_curso' };
+  data.macros[0] = { ...data.macros[0], inicio: '2026-08-31', fin: '2026-09-04', estado: 'en_curso' };
   data.micros = [];
-  data.feriados = [{ fecha: '2026-08-06', nombre: 'Feriado de prueba' }];
+  data.feriados = [{ fecha: '2026-09-03', nombre: 'Feriado de prueba' }];
 
-  const diagnostico = diagnosticoEsfuerzoDiario(data, ['r-1'], '2026-08-03', '2026-08-07');
+  const diagnostico = diagnosticoEsfuerzoDiario(data, ['r-1'], '2026-08-31', '2026-09-04');
   const carga = diagnostico.porResponsable.get('r-1');
 
   assert.equal(diagnostico.dias.length, 5, 'el feriado permanece en el eje L–V (se muestra en gris)');
-  assert.equal(diagnostico.dias.includes('2026-08-06'), true, 'la columna del feriado sigue presente');
-  assert.ok(diagnostico.feriados.has('2026-08-06'), 'el diagnóstico expone el set de feriados');
-  assert.equal(carga.get('2026-08-06').esfuerzo, 0, 'el feriado no acumula carga aunque la actividad lo cruce');
-  assert.equal(carga.get('2026-08-05').esfuerzo, 1, 'los días previos conservan su carga');
-  assert.equal(carga.get('2026-08-07').esfuerzo, 1, 'la actividad sigue cruzando y cargando tras el feriado');
+  assert.equal(diagnostico.dias.includes('2026-09-03'), true, 'la columna del feriado sigue presente');
+  assert.ok(diagnostico.feriados.has('2026-09-03'), 'el diagnóstico expone el set de feriados');
+  assert.equal(carga.get('2026-09-03').esfuerzo, 0, 'el feriado no acumula carga aunque la actividad lo cruce');
+  assert.equal(carga.get('2026-09-02').esfuerzo, 1, 'los días previos conservan su carga');
+  assert.equal(carga.get('2026-09-04').esfuerzo, 1, 'la actividad sigue cruzando y cargando tras el feriado');
 });
 
 test('clasifica exposición de actividad y tensión diaria con umbrales explícitos', () => {
@@ -238,11 +238,11 @@ test('los márgenes configurables corren los umbrales de alto y crítico', () =>
 test('normalizarAjustesCarga sanea la tolerancia y los overrides de capacidad', () => {
   const n = normalizarAjustesCarga({
     margenAlto: 1, margenCritico: 1, toleranciaGrupoDias: -3,
-    capacidadSemanal: { '2026-08-31': 6, basura: 9, '2026-09-07': -2, '2026-09-14': 4.3 },
+    capacidadSemanal: { '2026-09-28': 6, basura: 9, '2026-10-05': -2, '2026-10-12': 4.3 },
   });
   assert.equal(n.toleranciaGrupoDias, 0, 'tolerancia negativa cae a 0');
   assert.equal(n.margenCritico, 2, 'crítico se mantiene por encima de alto');
-  assert.deepEqual(n.capacidadSemanal, { '2026-08-31': 6, '2026-09-14': 4.5 },
+  assert.deepEqual(n.capacidadSemanal, { '2026-09-28': 6, '2026-10-12': 4.5 },
     'descarta clave inválida y valor no positivo; redondea a medios días');
 });
 
@@ -250,15 +250,15 @@ test('capacidadEfectivaPorSemana deriva de disponibilidad y respeta override y t
   const data = {
     responsables: [{ id: 'r-1' }, { id: 'r-2' }],
     disponibilidades: [],
-    ajustesCarga: { capacidadSemanal: { '2026-08-31': 6 }, toleranciaGrupoDias: 2 },
+    ajustesCarga: { capacidadSemanal: { '2026-09-28': 6 }, toleranciaGrupoDias: 2 },
   };
-  const cap = capacidadEfectivaPorSemana(data, data.responsables, ['2026-08-24', '2026-08-31']);
-  const derivada = cap.get('2026-08-24');
+  const cap = capacidadEfectivaPorSemana(data, data.responsables, ['2026-09-21', '2026-09-28']);
+  const derivada = cap.get('2026-09-21');
   assert.equal(derivada.derivada, 10, '2 personas × 5 días por defecto');
   assert.equal(derivada.efectiva, 10);
   assert.equal(derivada.tieneOverride, false);
   assert.equal(derivada.umbral, 12, 'capacidad + tolerancia');
-  const override = cap.get('2026-08-31');
+  const override = cap.get('2026-09-28');
   assert.equal(override.efectiva, 6, 'usa el override manual');
   assert.equal(override.tieneOverride, true);
   assert.equal(override.umbral, 8, 'override + tolerancia');
@@ -267,7 +267,7 @@ test('capacidadEfectivaPorSemana deriva de disponibilidad y respeta override y t
 test('cambiar el aporte de una sola actividad da la misma carga que recalcular todo', async () => {
   const { aportesCarga, matrizCarga, matrizDesdeAportes, addDays: sumar, lunesDe: lunes } = await import('./domain.js');
   const { demoDataset } = await import('./demo-dataset.js');
-  const hoy = '2026-09-28';
+  const hoy = '2026-10-26';
   const data = demoDataset({ hoy });
   const semanas = Array.from({ length: 4 }, (_, i) => sumar(lunes(hoy), i * 7));
   const base = aportesCarga(data, semanas);

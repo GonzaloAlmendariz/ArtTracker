@@ -26,7 +26,7 @@ test('una espera hasta el lunes empuja las impresiones y deja la capacitación d
   assert.equal(probables.get('micro:mi-aprobacion').fin, '2026-10-05');
   assert.equal(probables.get('micro:mi-aprobacion').motivo, 'espera');
   assert.deepEqual([probables.get('macro:m-impresion').inicio, probables.get('macro:m-impresion').fin], ['2026-10-06', '2026-10-07']);
-  assert.equal(probables.get('macro:m-capacitacion').inicio, '2026-10-08');
+  assert.equal(probables.get('macro:m-capacitacion').inicio, '2026-10-09', 'el 8 es feriado');
 
   const [riesgo] = riesgosDeCascada(base(), 'p-sa', '2026-10-02');
   assert.equal(riesgo.clave, 'macro:m-capacitacion');

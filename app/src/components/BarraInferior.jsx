@@ -18,8 +18,8 @@ const MUELLE = { type: 'spring', bounce: 0.28, duration: 0.5 };
 const ESTIRON = { type: 'spring', bounce: 0.45, duration: 0.6 };
 
 export default function BarraInferior({ grupos, grupoActivoId, iconos = {}, aviso }) {
-  const noLeidosChat = useChat()?.noLeidos ?? 0;
-  const pestanas = pestanasDeBarra(grupos, grupoActivoId, aviso, noLeidosChat);
+  const paraMiChat = useChat()?.paraMi ?? 0;
+  const pestanas = pestanasDeBarra(grupos, grupoActivoId, aviso, paraMiChat);
 
   return (
     <MotionConfig reducedMotion="user">

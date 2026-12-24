@@ -3,6 +3,7 @@
 // cronograma completo, que en el teléfono quedaba apretado.
 //   - si con ella se entrega un producto, «Entregar» abre ese envío;
 //   - si no, «Avisar que terminé» se lo dice a coordinación, que la cierra;
+//   - «Pedir más plazo» propone otra fecha, que coordinación acepta o no;
 //   - «Pedir apoyo» escribe a coordinación por el chat directo.
 import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
@@ -13,13 +14,15 @@ import PasosDelEquipo from './PasosDelEquipo.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
 import { InstruccionesActividad } from './PasosYAprobacion.jsx';
 import { MarcaEstado } from './Estado.jsx';
+import { PedirPlazo } from './PedirPlazo.jsx';
+import RespuestaDeTarea from './RespuestaDeTarea.jsx';
 import { useChat } from '../modules/chat/chat-contexto.jsx';
 import { useStore } from '../lib/store.jsx';
 import { hoyISO } from '../lib/domain.js';
 import { estadoDeTarea, rutaProducto, tareaDelEquipo } from '../lib/que-te-toca.js';
 import { rangoLegible } from '../lib/selector-fecha.js';
 import { textoDeApoyo } from '../lib/pedir-apoyo.js';
-import { IconActual, IconCalendario, IconChat, IconSubirArchivo } from '../lib/icons.js';
+import { IconActual, IconCalendario, IconChat, IconMoverFecha, IconSubirArchivo } from '../lib/icons.js';
 import './acciones-del-equipo.css';
 import './tarea-del-equipo.css';
 
@@ -54,26 +57,29 @@ export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) 
   const { data, accionDelEquipo } = useStore();
   const ctx = useChat();
   const hoy = hoyISO();
-  const tarea = useMemo(() => tareaDelEquipo(data, personaId, clave), [data, personaId, clave]);
+  const tarea = useMemo(() => tareaDelEquipo(data, personaId, clave, hoy), [data, personaId, clave, hoy]);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [apoyo, setApoyo] = useState(null); // 'escribir' | 'enviado' | null
+  const [plazo, setPlazo] = useState(false);
   if (!tarea) return null;
 
   const { kind, id, actividad, proyecto, macro, producto } = tarea;
   const coordinacion = ctx?.estado?.personas?.find((p) => p.id === ctx.estado.duenoPersonaId && p.canal) ?? null;
   const estado = estadoDeTarea(tarea, hoy);
-  const correr = async (op) => {
+  const correr = async (op, args = { tipo: kind, id }) => {
     setOcupado(true);
     setError('');
-    const r = await accionDelEquipo([{ op, args: { tipo: kind, id } }], { personaId });
+    const r = await accionDelEquipo([{ op, args }], { personaId });
     setOcupado(false);
     if (!r?.ok) setError(r?.error || 'No se pudo guardar. Vuelve a intentarlo.');
+    return Boolean(r?.ok);
   };
+  const escribiendo = apoyo === 'escribir' || plazo;
   const irA = (ruta) => { onCerrar(); navegar?.(ruta); };
 
   return (
-    <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose={apoyo === 'escribir' ? 'form' : 'info'}
+    <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose={escribiendo ? 'form' : 'info'}
       width="var(--dialog-width-form)" maxHeight="calc(100dvh - var(--space-8))" aria-label={actividad.nombre}>
       <AppDialogHeader title={actividad.nombre} onClose={onCerrar} />
       <div className="astryx-dialog-cuerpo tarea-equipo">
@@ -85,22 +91,36 @@ export default function TareaDelEquipo({ clave, personaId, navegar, onCerrar }) 
             <MarcaEstado tono={estado.tono}>{conMayuscula(estado.texto)}</MarcaEstado>
           </span>
         </div>
+        {tarea.devuelta && <RespuestaDeTarea data={data} devuelta={tarea.devuelta} hoy={hoy} />}
+        {tarea.pedido && <RespuestaDeTarea data={data} pedido={tarea.pedido} fecha={tarea.fin} hoy={hoy} />}
         <InstruccionesActividad actividad={actividad} kind={kind} readOnly />
         <PasosDelEquipo actividad={actividad} kind={kind} personaId={personaId} />
         {apoyo === 'escribir' && coordinacion && (
           <PedirApoyo tarea={tarea} coordinacion={coordinacion} chat={ctx.chat} onListo={() => setApoyo('enviado')} onCancelar={() => setApoyo(null)} />
+        )}
+        {plazo && (
+          <PedirPlazo data={data} personaId={personaId} hoy={hoy} ocupado={ocupado} pieza={{ tipo: kind, id, fecha: tarea.fin }}
+            salvo={producto ? [`entregable:${producto.id}`] : undefined}
+            onEnviar={({ fecha, motivo }) => correr('equipo.pedir_plazo', { tipo: kind, id, fecha, ...(motivo ? { motivo } : {}) }).then((ok) => { if (ok) setPlazo(false); })}
+            onCancelar={() => setPlazo(false)} />
         )}
         {apoyo === 'enviado' && coordinacion && (
           <p className="acciones-equipo-hecho" role="status">Enviado a {coordinacion.nombre}. La respuesta llega al chat.</p>
         )}
         {error && <p className="acciones-equipo-aviso" role="alert">{error}</p>}
         {tarea.motivo && <p className="acciones-equipo-ayuda">{tarea.motivo}</p>}
-        {apoyo !== 'escribir' && (
+        {!escribiendo && (
           <div className="tarea-equipo-pie">
             <button type="button" className="btn-quiet" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.id)}/cronograma`)}>Ver el cronograma</button>
             <span className="tarea-equipo-acciones">
               {coordinacion && !tarea.hecha && !tarea.avisada && (
                 <Button label="Pedir apoyo" variant="secondary" icon={<IconChat aria-hidden="true" />} isDisabled={ocupado} onClick={() => setApoyo('escribir')} />
+              )}
+              {tarea.puedePedirPlazo && (
+                <Button label="Pedir más plazo" variant="secondary" icon={<IconMoverFecha aria-hidden="true" />} isDisabled={ocupado} onClick={() => setPlazo(true)} />
+              )}
+              {tarea.pedido?.estado === 'pendiente' && (
+                <Button label="Retirar pedido" variant="secondary" isDisabled={ocupado} onClick={() => correr('equipo.retirar_pedido', { pedidoId: tarea.pedido.pedidoId })} />
               )}
               {producto && (
                 <Button label="Entregar" variant="primary" icon={<IconSubirArchivo aria-hidden="true" />} isDisabled={ocupado}

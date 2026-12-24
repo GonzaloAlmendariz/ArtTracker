@@ -53,7 +53,7 @@ test('contar que algo se hizo pregunta si se cierra el pendiente de otra nota', 
 
 test('marcar hecho un acuerdo no toca otra casilla ni la reabre', () => {
   const indice = Number(abierto.id.split(':').at(-1));
-  const lote = (args, d = data) => aplicarLote(d, [{ op: 'acuerdo.marcar_hecho', args: { entradaId: abierto.entradaId, indice, ...args } }], { canal: 'interfaz' });
+  const lote = (args, d = data) => aplicarLote(d, [{ op: 'compromiso.cumplir', args: { entradaId: abierto.entradaId, indice, ...args } }], { canal: 'interfaz' });
   assert.equal(lote({ nombre: 'Otra cosa' }).ok, false);
   const hecho = lote({});
   assert.ok(!sigue(hecho.datos));

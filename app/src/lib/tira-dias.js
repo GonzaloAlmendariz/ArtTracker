@@ -14,10 +14,10 @@ const rotuloDia = (iso) => `${mayuscula(DIA_CORTO.format(deISO(iso)).replace('.'
 // `fechaDe`: el día por el que se ordena cada fila (en Mi día, `orden`).
 export function celdaDe(item, grupo, fechaDe = (i) => i.fecha) {
   if (grupo === 'semana') return fechaDe(item) ?? 'sinFecha';
-  return grupo === 'curso' ? 'hoy' : grupo;
+  return grupo;
 }
 
-export function tiraDeDias(grupos, { hoy, feriados = new Set(), fechaDe, dias = 6, tonoAtraso = 'danger' }) {
+export function tiraDeDias(grupos, { hoy, feriados = new Map(), fechaDe, dias = 6, tonoAtraso = 'danger' }) {
   const porCelda = new Map();
   for (const [grupo, items] of Object.entries(grupos ?? {})) {
     for (const item of items) {
@@ -33,12 +33,16 @@ export function tiraDeDias(grupos, { hoy, feriados = new Set(), fechaDe, dias = 
   const celdas = [];
   if (porCelda.has('atrasado')) celdas.push(celda('atrasado', 'Atrasado', 'Atrasado', { tono: tonoAtraso }));
   celdas.push(celda('hoy', 'Hoy', 'Hoy'));
+  // Lo que sigue en curso lleva su propia cifra: sumado a Hoy, la tira decía
+  // más que la lista (M8, 23 dic).
+  if (porCelda.has('curso')) celdas.push(celda('curso', 'En curso', 'En curso'));
   for (let i = 1; i <= dias; i += 1) {
     const dia = addDays(hoy, i);
     if (esFinDeSemana(dia) && !porCelda.has(dia)) continue;
-    celdas.push(celda(dia, rotuloDia(dia), mayuscula(DIA_LARGO.format(deISO(dia)).replace(', ', ' ')), { feriado: feriados.has(dia) }));
+    celdas.push(celda(dia, rotuloDia(dia), mayuscula(DIA_LARGO.format(deISO(dia)).replace(', ', ' ')), { feriado: feriados.has(dia) ? feriados.get(dia) || 'Feriado' : null }));
   }
   if (porCelda.has('despues')) celdas.push(celda('despues', 'Más adelante', 'Más adelante'));
+  if (porCelda.has('espera')) celdas.push(celda('espera', 'En espera', 'En espera'));
   if (porCelda.has('sinFecha')) celdas.push(celda('sinFecha', 'Sin fecha', 'Sin fecha'));
   return celdas;
 }

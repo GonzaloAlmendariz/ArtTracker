@@ -74,7 +74,7 @@ function Pendiente({ p, hoy, conCara }) {
   );
 }
 
-export default function PanelPlan({ grupos, pendientes, nombradas, hoy, conProyecto, conCara, onNombrar, onCerrar }) {
+export default function PanelPlan({ grupos, pendientes, nombradas, hoy, conProyecto, conCara, onNombrar, onCerrar, sale = false, quieto = false, clave }) {
   const ref = useRef(null);
   // La fila que se acaba de nombrar queda a la vista dentro del panel.
   const primera = [...nombradas][0] ?? null;
@@ -87,12 +87,12 @@ export default function PanelPlan({ grupos, pendientes, nombradas, hoy, conProye
     if (r.top < c.top || r.bottom > c.bottom) caja.scrollTo({ top: caja.scrollTop + r.top - c.top - c.height / 3, behavior: 'smooth' });
   }, [primera]);
   return (
-    <aside ref={ref} className="chat-plan" aria-label="Entregas">
+    <aside ref={ref} className="chat-plan" aria-label="Entregas" data-sale={sale ? '' : undefined} data-quieto={quieto ? '' : undefined} inert={sale || undefined}>
       <header>
         <h2>Entregas</h2>
         <IconButton label="Cerrar entregas" Icon={IconCerrar} onClick={onCerrar} />
       </header>
-      <div className="chat-plan-lista">
+      <div className="chat-plan-lista" key={clave}>
         {!grupos.length && !pendientes.length && <p className="chat-lista-nada">Nada abierto</p>}
         {grupos.map((g) => (
           <section key={g.id} data-grupo={g.id}>

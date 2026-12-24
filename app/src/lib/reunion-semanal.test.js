@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fechasDeEvento } from './domain.js';
-import { cambiarReunion, reunionEnFeriado, reunionQueToca, reunionSinNotas } from './reunion-semanal.js';
+import { reunionQueToca } from './insumo-reunion.js';
+import { cambiarReunion, reunionEnSuDia, reunionSinNotas } from './reunion-semanal.js';
 import { camposEventoEstatus } from './reunion-estatus.js';
 
 const base = { proyectos: [], macros: [], micros: [], responsables: [], bitacora: [], eventos: [], ajustes: {} };
@@ -20,13 +21,13 @@ test('la reunión que toca es la de hoy o la próxima, según la serie o Ajustes
 test('una reunión en feriado se pasa al siguiente día de trabajo o se salta', () => {
   for (const d of [base, conSerie].map((x) => ({ ...x, feriados: [{ fecha: LUNES, nombre: 'Feriado' }, { fecha: '2026-12-29', nombre: '' }] }))) {
     const toca = reunionQueToca(d, '2026-12-24');
-    assert.deepEqual(reunionEnFeriado(d, toca), { original: LUNES, fecha: LUNES, nombre: 'Feriado', otro: '2026-12-30' });
+    assert.deepEqual(toca.sinTrabajo, { motivo: 'Feriado', propuesta: '2026-12-30' });
     const pasada = cambiarReunion({ original: LUNES, fecha: '2026-12-30' })(d);
     for (const hoy of ['2026-12-24', '2026-12-29', '2026-12-30']) assert.equal(reunionQueToca(pasada, hoy).fecha, '2026-12-30', hoy);
     assert.equal(reunionQueToca(pasada, '2026-12-31').fecha, '2027-01-04');
-    assert.equal(reunionEnFeriado(pasada, reunionQueToca(pasada, '2026-12-24')), null);
+    assert.equal(reunionQueToca(pasada, '2026-12-24').sinTrabajo, undefined);
     assert.equal(reunionQueToca(cambiarReunion({ original: LUNES, fecha: null })(d), '2026-12-24').fecha, '2027-01-04');
-    assert.equal(reunionQueToca(cambiarReunion({ original: LUNES, fecha: LUNES })(pasada), '2026-12-24').fecha, LUNES);
+    assert.equal(reunionQueToca(reunionEnSuDia(LUNES)(pasada), '2026-12-24').fecha, LUNES);
   }
 });
 

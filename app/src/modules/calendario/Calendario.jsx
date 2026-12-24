@@ -13,7 +13,7 @@ import { compromisosDeEntrada } from '../../lib/compromisos.js';
 import * as mut from '../../lib/mutators.js';
 import {
   RECURRENCIA_EVENTO_LABEL, RECURRENCIAS_EVENTO, TIPO_EVENTO_LABEL, TIPOS_EVENTO,
-  addDays, derivarEventosCalendario, esFeriado, esFinDeSemana, feriadoDe,
+  addDays, derivarEventosCalendario, esFeriado, feriadosSet, primerDiaHabil, esFinDeSemana, feriadoDe,
   fmtCorto, fmtLargo, hoyISO, lunesDe, parseISO, toISO,
   ESTADO_ENTREGABLE_LABEL,
 } from '../../lib/domain.js';
@@ -818,7 +818,7 @@ function FeriadoControl({ data, fecha, onMarcar, onQuitar }) {
           <span><strong>Feriado</strong>{feriado.nombre && <em>{feriado.nombre}</em>}</span>
           <small className="tnum">{fmtCorto(fecha)}</small>
         </span>
-        <button type="button" className="cal-feriado-quitar" onClick={() => onQuitar(fecha)}>Quitar</button>
+        {!feriado.nacional && <button type="button" className="cal-feriado-quitar" onClick={() => onQuitar(fecha)}>Quitar</button>}
       </div>
     );
   }
@@ -1734,7 +1734,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     // próximo día hábil: nadie agenda la reunión del equipo para el domingo.
     // Un día elegido a propósito (doble clic en la celda) se respeta.
     let fecha = fechaPedida ?? fechaElegida;
-    if (!fechaPedida && fecha === hoyISO()) while (esFinDeSemana(fecha)) fecha = addDays(fecha, 1);
+    if (!fechaPedida && fecha === hoyISO()) fecha = primerDiaHabil(fecha, feriadosSet(data));
     recordarDisparadorInspector(trigger);
     cerrarFormulariosComite();
     // Hoy, la próxima hora en punto dentro de la jornada; otro día, las 9.

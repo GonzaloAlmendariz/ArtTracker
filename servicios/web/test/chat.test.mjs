@@ -502,3 +502,40 @@ test('repetir un «/tarea» no deja otro pendiente, ni cuando solo faltó public
   t += 61_000;
   assert.equal(chat.apartarEnvio(otra).ok, true, 'uno que quedó a medias se puede volver a pedir');
 });
+
+test('el resumen separa lo que es para quien lee', () => {
+  let t = Date.parse('2026-12-23T15:00:00Z');
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  const di = (clave, texto, mas = {}) => chat.publicar({ canal: 'p:x', autor: { clave: `p:${clave}`, id: clave }, texto, ...mas }).mensaje;
+  const mio = di('h', '¿Quién tiene la lista?');
+  di('a', 'Ya subí la cuota');
+  di('a', 'La tengo yo', { respondeA: mio.id });
+  const ver = (lector) => chat.resumen({ lector: `p:${lector}`, personaId: lector, canales: ['p:x'], dia: '2026-12-23' }).canales['p:x'];
+  assert.deepEqual([ver('h').noLeidos, ver('h').paraMi, ver('h').mio.texto], [2, 1, 'La tengo yo']);
+  assert.deepEqual([ver('b').noLeidos, ver('b').paraMi], [3, undefined]);
+  const r = di('a', 'La guía', { recordatorio: { para: ['h'], items: [{ personaId: 'h', nombre: 'Guía', fecha: '2026-12-24' }] } });
+  chat.leido({ lector: 'p:h', canal: 'p:x' });
+  assert.deepEqual([ver('h').noLeidos, ver('h').paraMi], [0, 1], 'leído, pero falta confirmar');
+  chat.confirmar({ id: r.id, persona: 'h' });
+  assert.equal(ver('h').paraMi, undefined);
+});
+
+test('editar: solo el propio, por 15 minutos, y queda dicho', async () => {
+  let t = Date.parse('2026-12-23T15:00:00Z');
+  const chat = nucleoChat(sqlFalso(), { ahora: () => t, nuevoId: () => 'm1' });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'El 15 aplica' });
+  assert.equal(chat.editar({ id: 'm1', autorClave: 'p:b', texto: 'x' }).error, 'ajeno');
+  const m = chat.editar({ id: 'm1', autorClave: 'p:a', texto: 'El código 15 aplica' }).mensaje;
+  assert.equal(m.texto, 'El código 15 aplica');
+  assert.ok(m.editadoEn);
+  t += 16 * 60_000;
+  assert.equal(chat.editar({ id: 'm1', autorClave: 'p:a', texto: 'y' }).error, 'tarde');
+
+  const env = await preparar();
+  const { mensaje } = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'general', texto: 'Hola' }, correo: 'ana@ejemplo.org' })).json();
+  const editar = (correo, texto) => pedir(env, '/api/chat/editar', { metodo: 'POST', cuerpo: { id: mensaje.id, texto }, correo });
+  assert.equal((await editar('luis@ejemplo.org', 'x')).status, 403);
+  assert.equal((await editar('ana@ejemplo.org', '/tarea x')).status, 400);
+  assert.equal((await (await editar('ana@ejemplo.org', 'Hola a todos')).json()).mensaje.texto, 'Hola a todos');
+});

@@ -49,12 +49,13 @@ test('diasLaborables excluye feriados solo cuando se le pasa el set', () => {
 });
 
 test('los selectores de feriado leen la lista normalizada', () => {
-  const data = { feriados: [{ fecha: '2026-07-28', nombre: 'Fiestas Patrias' }] };
-  assert.deepEqual([...feriadosSet(data)], ['2026-07-28']);
+  const data = { feriados: [{ fecha: '2026-12-24', nombre: '' }] };
   assert.equal(esFeriado(data, '2026-07-28'), true);
-  assert.equal(esFeriado(data, '2026-07-29'), false);
+  assert.equal(esFeriado(data, '2026-12-24'), true);
+  assert.equal(esFeriado(data, '2026-07-30'), false);
+  assert.equal(feriadosSet(data).has('2026-12-25'), true, 'los nacionales valen sin cargarlos');
   assert.equal(feriadoDe(data, '2026-07-28').nombre, 'Fiestas Patrias');
-  assert.equal(feriadoDe(data, '2026-07-29'), null);
+  assert.equal(feriadoDe(data, '2026-07-30'), null);
 });
 
 test('matrizCarga no acumula carga en un feriado que la actividad cruza', () => {

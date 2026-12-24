@@ -28,6 +28,7 @@ import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
   entregableCerrado,
+  feriadosSet,
   fmtLargo,
   fmtSegunAnio,
   hoyISO,
@@ -263,7 +264,7 @@ export default function EntregablesLane({
     const ciclo = cicloDe(entregable);
     const cicloTexto = textoCiclo(ciclo, delEquipo);
     // La revisión prevista solo informa antes de la primera ronda; luego lo dice el ciclo.
-    const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable) : null;
+    const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable, feriadosSet(revision?.data)) : null;
     return { temporal, estado, esSiguiente, indiceActual, ciclo, cicloTexto, revisionDesde };
   };
   // Inspector (dic 2026): seleccionar muestra el detalle a la derecha, sin

@@ -21,6 +21,7 @@ import { normalizarArchivo } from './drive-versiones.js';
 import { normalizarAdjuntos } from './adjuntos.js';
 import { MAX_DETALLE, MAX_MENSAJE } from './devolucion.js';
 import { normalizarPautaMarcada } from './pautas-revision.js';
+import { diaDeTrabajo } from './momento-dia.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
 export const CLASE_ENTREGABLE_LABEL = Object.freeze({ interno: 'Interno', cliente: 'Al cliente' });
@@ -309,7 +310,18 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
       else if (ciclo.fase === 'elaboracion' && item.fechaRevision && item.fechaRevision <= limite) grupos.proximas.push(item);
     }
   }
-  const porEnvio = (a, b) => (a.enviadoEn ?? '').localeCompare(b.enviadoEn ?? '');
+  // Primero lo que se entrega antes (dueño, 23 dic); el mismo día, lo del cliente
+  // y luego lo que llegó antes. Lo que no tiene fecha va al final, y sube al
+  // cumplir tres días hábiles de espera.
+  const turno = (i) => {
+    const fecha = i.entregable.porDefinir ? null : i.entregable.fecha;
+    if (fecha) return fecha;
+    const llego = i.enviadoEn ? diaDeTrabajo(i.enviadoEn) : null;
+    return llego && moverDiasHabiles(llego, 3, feriados) <= hoy ? hoy : '9999';
+  };
+  const porEnvio = (a, b) => turno(a).localeCompare(turno(b))
+    || Number(b.clase === 'cliente') - Number(a.clase === 'cliente')
+    || (a.enviadoEn ?? '').localeCompare(b.enviadoEn ?? '');
   grupos.esperando.sort(porEnvio);
   grupos.revisando.sort(porEnvio);
   grupos.por_enviar.sort((a, b) => String(a.entregable.fecha ?? '9999').localeCompare(String(b.entregable.fecha ?? '9999')));
@@ -318,6 +330,21 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
   grupos.corrigiendo.sort(porPlazo);
   grupos.proximas.sort((a, b) => a.fechaRevision.localeCompare(b.fechaRevision));
   return grupos;
+}
+
+// Las próximas revisiones por día (dueño, 23 dic): primero lo que ya debía
+// haberse entregado y no llegó; el resto, bajo el día en que empieza su
+// revisión. Lo que ya podía revisarse y aún está en plazo va en hoy.
+export function proximasPorDia(proximas, hoy) {
+  const grupos = new Map();
+  for (const item of lista(proximas)) {
+    const tarde = entregableVencido(item.entregable, hoy);
+    const dia = item.fechaRevision < hoy ? hoy : item.fechaRevision;
+    const id = tarde ? 'no_llego' : dia;
+    if (!grupos.has(id)) grupos.set(id, { id, fecha: tarde ? null : dia, items: [] });
+    grupos.get(id).items.push(item);
+  }
+  return [...grupos.values()].sort((a, b) => (a.fecha ?? '').localeCompare(b.fecha ?? ''));
 }
 
 // Indicadores internos, solo para el dueño: cuántas rondas necesita un

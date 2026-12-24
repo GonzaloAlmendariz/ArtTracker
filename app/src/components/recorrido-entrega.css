@@ -1,0 +1,46 @@
+/* El recorrido de una entrega (RecorridoEntrega.jsx). Sus colores dicen el
+   estado, iguales en todos los proyectos: con el color del proyecto, un paso
+   terminado en rojo ladrillo se leía como un error. */
+.cadena { display: flex; align-items: center; min-width: 0; margin-top: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); }
+.cadena-paso { display: flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; }
+.cadena-punto {
+  position: relative; display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong, var(--text-faint));
+  transition: background var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
+}
+.cadena-punto > .icono-paso { --paso-tam: 14px; color: inherit; }
+.cadena-suelto { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* El visto, en la esquina: el icono del tipo se sigue viendo. */
+.cadena-visto {
+  position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--success-fg); color: var(--surface); box-shadow: 0 0 0 1.5px var(--surface); scale: 0; transition: scale var(--dur-base) var(--ease-std);
+}
+.cadena-visto > svg { width: 8px; height: 8px; }
+.cadena-paso[data-e="hecho"] .cadena-punto { background: var(--success-bg); box-shadow: none; color: var(--success-fg); }
+.cadena-paso[data-e="hecho"] .cadena-visto { scale: 1; }
+.cadena-paso[data-e="ahora"] {
+  padding: 2px 8px 2px 2px; border-radius: var(--radius-pill);
+  background: var(--primary-soft); color: var(--text); font-weight: 600;
+}
+.cadena-paso[data-e="ahora"] .cadena-punto { box-shadow: inset 0 0 0 2px var(--primary); color: var(--primary); }
+.cadena-tramo {
+  flex: 0 1 auto; width: 28px; min-width: 6px; height: 2px; margin: 0 6px; border-radius: 1px;
+  background: linear-gradient(var(--success-fg), var(--success-fg)) 0 / 0 100% no-repeat var(--border);
+  transition: background-size var(--dur-base) var(--ease-std);
+}
+.cadena-tramo[data-e="hecho"] { background-size: 100% 100%; }
+.cadena .avatar { width: 20px; height: 20px; font-size: 9px; }
+.cadena[data-largo] .cadena-paso:not([data-e="ahora"]) :is(.cadena-nombre, .avatar) { display: none; }
+/* En iPad y PC, quien tiene el paso de ahora va en la columna de la fila. */
+@media (min-width: 768px) { .hoy .cadena-paso[data-e="ahora"] > .avatar { display: none; } }
+/* Sin sitio para todos los nombres, solo el paso de ahora lleva el suyo. */
+@media (max-width: 767px) {
+  .cadena-paso:not([data-e="ahora"]) :is(.cadena-nombre, .avatar) { display: none; }
+  .cadena-tramo { width: 20px; margin: 0 4px; }
+}
+
+.avance-pasos { display: inline-flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
+.avance-pasos-barra { display: inline-flex; gap: 2px; }
+.avance-pasos-barra i { width: 12px; height: 5px; border-radius: 2px; background: var(--border-strong, var(--border)); }
+.avance-pasos-barra i[data-hecho] { background: var(--p-color); }
+@media (prefers-reduced-motion: reduce) { .cadena-punto, .cadena-visto, .cadena-tramo { transition: none; } }

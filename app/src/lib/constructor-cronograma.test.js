@@ -5,6 +5,7 @@ import {
   finHabil, interpretarEntrada, motivoVinculoInvalido, moverAContinuacion, moverFase, planDePlantilla, quitarVinculo,
   siguienteHabil, vincularEnCronograma, vinculoEnConflicto,
 } from './constructor-cronograma.js';
+import { feriadosSet } from './domain.js';
 
 const responsables = [
   { id: 'r1', nombre: 'Renzo Salas', iniciales: 'RS', estado: 'activo' },
@@ -22,10 +23,13 @@ const base = () => ({
   bitacora: [], eventos: [], responsables,
 });
 
-test('los días hábiles saltan el fin de semana', () => {
+test('los días hábiles saltan el fin de semana y los feriados', () => {
   assert.equal(siguienteHabil('2026-10-10'), '2026-10-12');
-  assert.equal(finHabil('2026-10-08', 3), '2026-10-12');
-  assert.equal(diasHabiles('2026-10-05', '2026-10-16'), 10);
+  assert.equal(finHabil('2026-10-07', 3), '2026-10-12', 'el 8 es feriado');
+  assert.equal(diasHabiles('2026-10-05', '2026-10-16'), 9);
+  // El 24 lo marcó el equipo: con sus feriados tampoco se propone.
+  assert.equal(siguienteHabil('2026-12-24', feriadosSet({ feriados: [{ fecha: '2026-12-24' }] })), '2026-12-28');
+  assert.equal(planDePlantilla('fases', '2026-12-25').inicio, '2026-12-28');
 });
 
 test('interpretarEntrada separa nombre, duración y responsable', () => {
@@ -65,7 +69,7 @@ test('una micro dura de 1 a 4 días y avisa si se recortó', () => {
 test('una fase nueva empieza al terminar la última', () => {
   const d = base();
   assert.deepEqual(fechasNuevaFase({ etapas: d.proyectos[0].etapas, hoy: '2026-10-01' }), { inicio: '2026-10-19', fin: '2026-10-30' });
-  assert.deepEqual(fechasNuevaFase({ etapas: [], hoy: '2026-10-03' }), { inicio: '2026-10-05', fin: '2026-10-16' });
+  assert.deepEqual(fechasNuevaFase({ etapas: [], hoy: '2026-10-03' }), { inicio: '2026-10-05', fin: '2026-10-19' });
 });
 
 test('crear una macro fuera de su fase alarga la fase', () => {

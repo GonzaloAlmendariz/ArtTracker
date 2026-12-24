@@ -168,6 +168,11 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
       detalle: item.de ? `a la espera de ${item.de}` : 'sin indicar de quién',
       fecha: item.hasta ?? null,
       aviso: item.vencida ? 'Debía llegar' : null, tono: item.vencida ? 'vencido' : 'espera',
+      responsableIds: item.responsableIds,
+      espera: {
+        kind: item.kind, actividadId: item.actividadId, insumoId: item.insumoId, entradaId: item.entradaId, compromisoId: item.compromisoId,
+        de: item.de, que: item.que, desde: item.desde, hasta: item.hasta, destraba: item.destraba,
+      },
       ruta: '/panorama/esperas',
     });
   }
@@ -291,10 +296,10 @@ export function entregablesQueSeCierran(items = []) {
 // porque decir «ya lo entregué» costaba tres pasos). Lo que cierra la fila:
 // un entregable pasa a entregado; una actividad vencida se resuelve como en
 // el lote (arrastra sus entregables); una del día se marca hecha.
-export function pedidosRapidos(item, accion = 'hecha', fecha = null) {
+export function pedidosRapidos(item, accion = 'hecha', fecha = null, { falta = '' } = {}) {
   const l = item?.lote;
   if (!l) return [];
-  if (accion === 'devolver') return [{ op: 'equipo.retirar_aviso', args: { tipo: l.tipo, id: l.id } }];
+  if (accion === 'devolver') return [{ op: 'actividad.todavia_falta', args: { tipo: l.tipo, id: l.id, ...(falta.trim() ? { falta: falta.trim() } : {}) } }];
   if (accion === 'hecha' && l.tipo !== 'entregable' && item.grupo !== 'atrasado') {
     return [{ op: 'actividad.marcar_hecha', args: { tipo: l.tipo, id: l.id } }];
   }

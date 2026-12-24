@@ -3,7 +3,7 @@
 // edición pasa por mutadores con aviso y Deshacer; fuera de este modo el
 // cronograma sigue siendo de lectura y arrastre de fechas.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fmtCorto } from '../../lib/domain.js';
+import { feriadosSet, fmtCorto } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
@@ -59,6 +59,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
   const macrosDeEtapa = (etapaId) => data.macros.filter((m) => m.proyectoId === proyecto?.id && m.etapaId === etapaId);
 
   // Lo que se crearía con lo escrito y lo dibujado: nombre, responsable y fechas.
+  const feriados = feriadosSet(data);
   const vistaPrevia = (destino, texto, dibujo) => {
     if (!destino || !proyecto) return null;
     const entrada = interpretarEntrada(texto, personas);
@@ -68,23 +69,23 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     if (destino.tipo !== 'fase') responsable ??= responsablePorFuncion(data, proyecto.id, entrada.nombre)?.persona ?? null;
     let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado "${entrada.mencionSinPersona}"` : '';
     if (destino.tipo === 'fase') {
-      fechas = fechasNuevaFase({ etapas: proyecto.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null });
+      fechas = fechasNuevaFase({ etapas: proyecto.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null, feriados });
       const companera = destino.paralelaA && !dibujo ? proyecto.etapas.find((etapa) => etapa.id === destino.paralelaA) : null;
       if (companera) aviso = `En paralelo con "${companera.nombre}"`;
     } else if (destino.tipo === 'macro') {
       const etapa = proyecto.etapas.find((item) => item.id === destino.etapaId);
-      fechas = fechasNuevaMacro({ etapa, macrosEtapa: macrosDeEtapa(destino.etapaId), duracion: entrada.duracion, dibujo, hoy });
+      fechas = fechasNuevaMacro({ etapa, macrosEtapa: macrosDeEtapa(destino.etapaId), duracion: entrada.duracion, dibujo, hoy, feriados });
     } else {
       const macro = data.macros.find((item) => item.id === destino.macroId);
       if (macro) {
-        fechas = fechasNuevaMicro({ macro, microsMacro: data.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo, hoy });
+        fechas = fechasNuevaMicro({ macro, microsMacro: data.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo, hoy, feriados });
         responsable ??= data.responsables.find((r) => r.id === (macro.responsableIds?.[0] ?? macro.responsableId)) ?? null;
         if (fechas?.recortada) aviso = 'Una micro dura hasta 4 días hábiles';
         else if (fechas && (fechas.inicio < macro.inicio || fechas.fin > macro.fin)) aviso = `La macro "${macro.nombre}" se alargará`;
       }
     }
     if (!fechas) return null;
-    return { ...entrada, responsable, fechas, aviso, dibujado: Boolean(dibujo), habiles: diasHabiles(fechas.inicio, fechas.fin) };
+    return { ...entrada, responsable, fechas, aviso, dibujado: Boolean(dibujo), habiles: diasHabiles(fechas.inicio, fechas.fin, destino.tipo === 'micro' ? null : feriados) };
   };
 
   // ---------- escribir ----------

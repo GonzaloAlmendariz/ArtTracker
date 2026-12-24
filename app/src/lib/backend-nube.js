@@ -418,6 +418,7 @@ export function crearBackendNube({
       },
       estado() { return this.pedir('/api/novedades'); },
       marcarLeido(hasta = null) { return this.pedir('/api/novedades/leido', { metodo: 'POST', cuerpo: hasta ? { hasta } : {} }); },
+      marcarLeidas(ids) { return this.pedir('/api/novedades/leido', { metodo: 'POST', cuerpo: { ids } }); },
       preferencias(cambio) { return this.pedir('/api/novedades/preferencias', { metodo: 'POST', cuerpo: cambio }); },
       resumen() { return this.pedir('/api/novedades/resumen'); },
       reunionTerminada(reunionId) { return this.pedir('/api/novedades/reunion-terminada', { metodo: 'POST', cuerpo: { reunionId } }); },
@@ -490,6 +491,7 @@ export function crearBackendNube({
       reaccionar(mensajeId, emoji) { return this.pedir('/api/chat/reaccion', { metodo: 'POST', cuerpo: { mensajeId, emoji } }); },
       avatar(rasgos) { return this.pedir('/api/chat/avatar', { metodo: 'POST', cuerpo: { rasgos } }); },
       leido(canal) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal } }); },
+      editar(id, texto) { return this.pedir('/api/chat/editar', { metodo: 'POST', cuerpo: { id, texto } }); },
       borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
       // «/tarea …»: el servidor deja el pendiente (o la propuesta del equipo)
       // y publica el mensaje con su tarjeta; luego se traen los datos nuevos.
