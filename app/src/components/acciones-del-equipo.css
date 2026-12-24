@@ -51,3 +51,7 @@
 }
 .acciones-equipo-plazo svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
 .acciones-equipo-plazo[data-vencido] { background: var(--danger-bg); color: var(--danger-fg); }
+
+/* Una versión empezada y sin enviar. */
+.acciones-equipo-borrador { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600; }
+.acciones-equipo-borrador svg { width: var(--icon-compact); height: var(--icon-compact); }

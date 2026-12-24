@@ -33,6 +33,16 @@ export function borrarBorrador(clave, { almacen = almacenPorDefecto() } = {}) {
   try { almacen?.removeItem(clave); } catch { /* nada */ }
 }
 
+// Los borradores de una misma clase, por lo que sigue al prefijo: el del reporte
+// va por día.
+export function borradoresDe(prefijo, { campos = null, almacen = almacenPorDefecto() } = {}) {
+  try {
+    return Array.from({ length: almacen?.length ?? 0 }, (_, i) => almacen.key(i))
+      .filter((clave) => clave?.startsWith(prefijo) && leerBorrador(clave, { campos, almacen }))
+      .map((clave) => clave.slice(prefijo.length)).sort();
+  } catch { return []; }
+}
+
 export const horaDelBorrador = (borrador) => (borrador?.guardado
   ? new Date(borrador.guardado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
   : '');

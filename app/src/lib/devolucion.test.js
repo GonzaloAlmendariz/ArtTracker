@@ -72,3 +72,14 @@ test('lo que no se dio por resuelto abre la devolución siguiente', () => {
   assert.deepEqual(devolucionConPendientes(observacionesDeRonda(ronda([{ id: 'a', texto: 'Ya', estado: 'resuelta' }]))), devolucionVacia());
   assert.deepEqual(devolucionConPendientes(null), devolucionVacia());
 });
+
+test('el borrador de una devolución pierde lo que se verificó mientras tanto', async () => {
+  const { conBorradorDeDevolucion, mismaDevolucion, devolucionConPendientes } = await import('./devolucion.js');
+  const punto = (id, resuelta) => ({ ids: [id], texto: `Punto ${id}`, detalle: '', resuelta });
+  const antes = { marcable: true, ronda: 1, puntos: [punto('a', false), punto('b', false)] };
+  const borrador = { mensaje: 'Hola', observaciones: [...devolucionConPendientes(antes).observaciones, { texto: 'Falta la base', detalle: '' }] };
+  const ahora = { ...antes, puntos: [punto('a', true), punto('b', false)] };
+  assert.deepEqual(conBorradorDeDevolucion(borrador, ahora).observaciones.map((o) => o.texto), ['Punto b', 'Falta la base']);
+  assert.ok(mismaDevolucion(devolucionConPendientes(antes), devolucionConPendientes(antes)));
+  assert.ok(!mismaDevolucion(borrador, devolucionConPendientes(antes)));
+});

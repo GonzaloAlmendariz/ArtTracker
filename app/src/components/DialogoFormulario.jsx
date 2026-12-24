@@ -9,7 +9,8 @@ import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import { aplicarAtajoGuardar, botonPrincipal, esAtajoGuardar, textoAtajo } from '../lib/formulario-atajo.js';
 import './dialogo-formulario.css';
 
-export function Dialog({ isOpen, onOpenChange, purpose, children, ...props }) {
+// `conserva`: lo escrito queda como borrador, así que Esc cierra sin preguntar.
+export function Dialog({ isOpen, onOpenChange, purpose, conserva = false, children, ...props }) {
   const [confirmando, setConfirmando] = useState(false);
   const sucio = useRef(false);
   const contenidoRef = useRef(null);
@@ -51,7 +52,7 @@ export function Dialog({ isOpen, onOpenChange, purpose, children, ...props }) {
   }, [isOpen]);
 
   const alCambiarApertura = (abierto) => {
-    if (!abierto && esFormulario && sucio.current) {
+    if (!abierto && esFormulario && !conserva && sucio.current) {
       setConfirmando(true);
       return;
     }
