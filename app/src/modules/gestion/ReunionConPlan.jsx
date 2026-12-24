@@ -80,7 +80,7 @@ export default function ReunionConPlan({ data, mutate, sesionId, fechaInicial = 
       puntosDe: (pid) => (particular ? puntosDeAgenda(evento, sesion.escrito) : filas.get(pid)?.puntos ?? []),
       semanaDe: (pid) => {
         const fila = filas.get(pid);
-        return fila ? { titulo: tituloDePaso(insumo), paso: fila.paso, viene: vieneHasta(fila, insumo.hasta) } : null;
+        return fila ? { titulo: tituloDePaso(insumo), paso: fila.paso, viene: vieneHasta(fila, insumo.hasta), salud: fila.salud, equipo: fila.equipo } : null;
       },
       alGuardar: () => alGuardar(id), alTerminar: () => alTerminar(id),
     };

@@ -29,7 +29,7 @@ import { guardarParaDespues, marcarTerminada } from './novedades-reunion.js';
 import { correoConfigurado } from './correo.js';
 import { quienEs } from '../../../app/src/lib/identidad.js';
 import {
-  encargosRetirados, novedadesDelCambio, normalizarNovedad, PARA_COORDINACION,
+  encargosRetirados, juntarPlazos, novedadesDelCambio, normalizarNovedad, PARA_COORDINACION,
 } from '../../../app/src/lib/novedades.js';
 import { TIPOS_DE_REUNION } from '../../../app/src/lib/novedades-reunion.js';
 import { resumenDelDia } from '../../../app/src/lib/resumen-diario.js';
@@ -96,8 +96,10 @@ export async function guardarNovedades(bucket, novedades, { ahora = Date.now() }
   for (const [para, nuevas] of porPara) {
     try {
       // eslint-disable-next-line no-await-in-loop
+      const leidoHasta = nuevas.some((n) => n.tipo === 'plazo') ? (await leerEstado(bucket, `p:${para}`)).leidoHasta : null;
+      // eslint-disable-next-line no-await-in-loop
       await actualizarJson(bucket, claveBandeja(para), (previa) => ({
-        novedades: recortarBandeja([...nuevas, ...lista(previa?.novedades)], ahora),
+        novedades: recortarBandeja(juntarPlazos(nuevas, previa?.novedades, { leidoHasta }), ahora),
       }));
       guardadas += nuevas.length;
     } catch (e) {

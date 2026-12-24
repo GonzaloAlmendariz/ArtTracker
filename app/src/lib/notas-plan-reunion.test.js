@@ -50,7 +50,9 @@ test('la reunión parte de cómo estaba el plan en la anterior', () => {
 test('lo que cambió desde la reunión: las fechas primero y sin repetir las micros que siguieron a su macro', () => {
   const { anterior } = reunionEnCurso(data, { hoy: HOY });
   const { cambios } = cambiosDesdeReunion(data, pid, anterior, { aIso, dif });
-  assert.deepEqual(cambios[0], { que: 'fecha', kind: 'macro', nombre: 'Trabajo de campo', de: '2027-01-15', a: '2027-01-20', corrida: 3, motivo: 'El campo se atrasa porque faltan encuestadores en Lima Sur' });
+  const { id: _id, guardado, ...primero } = cambios[0];
+  assert.ok(guardado);
+  assert.deepEqual(primero, { que: 'fecha', kind: 'macro', nombre: 'Trabajo de campo', de: '2027-01-15', a: '2027-01-20', corrida: 3, motivo: 'El campo se atrasa porque faltan encuestadores en Lima Sur' });
   assert.equal(new Set(cambios.map((c) => c.nombre)).size, cambios.length);
   assert.deepEqual(cambiosDesdeReunion(data, pid, null, { aIso, dif }).cambios, []);
   // Una decisión escrita antes de que las notas movieran el plan también cuenta.

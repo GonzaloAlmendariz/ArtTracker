@@ -4,7 +4,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { hoyISO } from '../lib/domain.js';
 import { conDia, deIso } from '../lib/notas-plan/dias.js';
-import { IconActual, IconAgregar, IconCerrar, IconDesplegar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconSecCalendario, IconSecEntregables, IconSeleccionar } from '../lib/icons.js';
+import { IconActual, IconAgregar, IconCerrar, IconDesplegar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconResponder, IconSecCalendario, IconSecEntregables, IconSecEtapa, IconSeleccionar } from '../lib/icons.js';
 import { conSigno, detalleDePunto, ICONO_DE_PUNTO, rotuloDeCambio } from '../modules/bitacora/escribir/rotulos.jsx';
 import Plegable from './Plegable.jsx';
 import { Avatar, IconButton } from './ui.jsx';
@@ -32,6 +32,7 @@ function rotulo(c) {
     // Lo que avisó cada persona de sus tareas.
     case 'reportado': return { Icono: ICONO_DE_AVANCE[c.avance] ?? IconNovedadComentario, que: c.nombre, tono: TONO_DE_AVANCE[c.avance], estado: c.dato, detalle: c.a ? [`Pasa al ${dia(c.a)}`] : null };
     case 'juntas': return { Icono: IconSecCalendario, que: c.nombre };
+    case 'etapa': return { Icono: IconSecEtapa, que: 'Etapa', dato: <b>{c.texto}</b> };
     case 'nota': return { Icono: IconNovedadComentario, que: c.texto };
     case 'decision': return { ...rotuloDeCambio(c), que: c.texto ?? c.nombre };
     default: {
@@ -124,14 +125,16 @@ export function LineaConFecha({ e, porId, conHoy = true, children = null }) {
   );
 }
 
-export function LineaDePunto({ p, porId, alQuitar = null }) {
+// `alResponder`: escribirle por el chat a quien respondió con dudas o trabado.
+export function LineaDePunto({ p, porId, alQuitar = null, alResponder = null }) {
   const Icono = ICONO_DE_PUNTO[p.que];
   const detalle = detalleDePunto(p);
   const quien = p.quien ? porId(p.quien) : null;
   return (
     <li className="lin" data-que={p.que}>
       {quien ? <Avatar resp={quien} title={quien.nombre} /> : <Icono aria-hidden="true" />}
-      <span className="lin-que">{p.texto}{detalle.length > 0 && <small>{detalle.map((d) => <span key={d}>{d}</span>)}</small>}</span>
+      <span className="lin-que">{p.texto}{(p.estado || detalle.length > 0) && <small>{p.estado && <Estado tono="aviso">{p.estado}</Estado>}{detalle.map((d) => <span key={d}>{d}</span>)}</small>}</span>
+      {alResponder && <IconButton label={`Responder a ${quien?.nombre ?? 'la persona'} por el chat`} tooltip="Responder por el chat" Icon={IconResponder} onClick={alResponder} />}
       {alQuitar && <IconButton label={`Quitar ${p.texto}`} tooltip="Quitar" Icon={IconCerrar} onClick={alQuitar} />}
     </li>
   );

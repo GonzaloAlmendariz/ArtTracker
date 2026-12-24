@@ -4,12 +4,14 @@
 // ya está en el plan y en las notas; no se guarda nada aparte.
 import { textoPlano } from './bitacora-format.js';
 import { compromisosDeEntrada } from './compromisos.js';
-import { addDays, entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { addDays, entregableCerrado, ETAPA_ESTUDIO_LABEL, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { actividadAbierta, loQueEsperoDeOtros, textoEspera } from './esperas.js';
 import { calendarioDe } from './notas-plan/desde-datos.js';
 import { aIso, conDia, crearCalendario, deIso, enDias } from './notas-plan/dias.js';
 import { cambiosDesdeReunion, decisionesDeNota, planEntonces, reunionEnCurso, sinMotivoRepetido } from './notas-plan/reunion.js';
-import { respuestasParaReunion } from './pregunta-semanal.js';
+import { SALUD_SEMANAL } from './estado-semanal.js';
+import { momentoLima, RESPUESTA_SEMANA_LABEL, respuestasParaReunion, semanasConAviso, textoSemanasSeguidas } from './pregunta-semanal.js';
+import { saludDeProyectos } from './resumen-operativo.js';
 import { equipoDeLaReunion, temasDeNotas } from './reunion-estatus.js';
 import { reunionQueToca } from './reunion-semanal.js';
 import { sesionesDeEstatus } from './reuniones.js';
@@ -131,19 +133,30 @@ function porConversar(data, proyecto, { temas, abiertas, esperas, cambios, respu
     if (terminada(c)) continue;
     puntos.push({ id: `${c.que}:${c.kind}:${c.id}`, que: c.que, texto: c.nombre, detalle: c.frase ?? null, fecha: c.que === 'quizas' ? c.a ?? null : null });
   }
-  for (const r of respuestas) if (r.nota && r.estado !== 'bien') puntos.push({ id: `respuesta:${r.id}`, que: 'respuesta', texto: r.nota, quien: r.personaId });
+  for (const r of respuestas) {
+    if (r.estado === 'bien') continue;
+    const estado = RESPUESTA_SEMANA_LABEL[r.estado];
+    puntos.push({ id: `respuesta:${r.id}`, que: 'respuesta', texto: r.nota || estado, quien: r.personaId, ...(r.nota ? { estado } : {}), detalle: textoSemanasSeguidas(semanasConAviso(data, r)) });
+  }
   return puntos;
 }
 
-// Lo que pasó en el plan sin que lo dijera una nota: entregas cerradas e insumos
-// recibidos.
-function sinNota(proyecto, desde, cambios) {
+// Lo que pasó en el plan sin que lo dijera una nota: entregas cerradas, las que
+// se movieron y no tienen actividad, la etapa e insumos recibidos.
+function sinNota(proyecto, desde, cambios, dif) {
   const dichos = new Set(cambios.map((c) => c.nombre));
   const salida = [];
   for (const e of lista(proyecto.entregables)) {
     const cuando = lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1)?.fecha;
     if (e.estado === 'entregado' && cuando && cuando.slice(0, 10) >= desde && !dichos.has(e.nombre)) salida.push({ que: 'entregado', nombre: e.nombre });
+    const movida = e.macroId || e.microId ? [] : lista(e.cambiosFecha).filter((c) => c?.de && c.a && String(c.fecha ?? '').slice(0, 10) >= desde);
+    if (movida.length && movida[0].de !== e.fecha && !entregableCerrado(e)) {
+      const motivo = movida.at(-1).motivo;
+      salida.push({ que: 'fecha', nombre: e.nombre, de: movida[0].de, a: e.fecha, corrida: dif(deIso(movida[0].de), deIso(e.fecha)), deEntrega: true, ...(typeof motivo === 'string' && motivo ? { motivo } : {}) });
+    }
   }
+  const etapa = lista(proyecto.historialEtapasEstudio).findLast((m) => String(m.fecha ?? '') >= desde && ETAPA_ESTUDIO_LABEL[m.hacia]);
+  if (etapa && etapa.hacia === proyecto.etapaEstudio) salida.push({ que: 'etapa', texto: ETAPA_ESTUDIO_LABEL[etapa.hacia] });
   for (const i of lista(proyecto.insumos)) if (i.estado === 'recibido' && i.llegoEn >= desde && !dichos.has(i.nombre)) salida.push({ que: 'llego', nombre: i.nombre });
   return salida;
 }
@@ -192,7 +205,9 @@ function tareasDelEquipo(data, { actividades, integrantes, hoy }) {
 // "Reporte de avance, semana 1", 2, 3 y 4, las cuatro un día antes: una línea,
 // "Reporte de avance, semanas 1 a 4". Solo se junta lo que se llama igual salvo
 // el número del final y se movió los mismos días.
+// Y lo que se movió junto, en un mismo guardado: "3 actividades".
 const CON_NUMERO = /^(.*\S)(\s+)(\d{1,3})$/;
+const PARA_JUNTAR = 3;
 const enPlural = (nombre) => nombre.replace(/[aeiouáéíóú]$/i, '$&s');
 function losNumeros(numeros) {
   const n = [...numeros].sort((a, b) => a - b);
@@ -200,6 +215,19 @@ function losNumeros(numeros) {
   return `${n.slice(0, -1).join(', ')} y ${n.at(-1)}`;
 }
 export function juntarRepetidos(cambios) {
+  return juntarCadenas(juntarNumeradas(cambios));
+}
+function juntarCadenas(cambios) {
+  const claveDe = (c) => (c.que === 'fecha' && c.corrida && c.guardado && !c.motivo && !c.deEntrega ? `${c.guardado}|${c.corrida}` : null);
+  const grupos = new Map();
+  for (const c of cambios) { const k = claveDe(c); if (k) grupos.set(k, [...(grupos.get(k) ?? []), c]); }
+  return cambios.flatMap((c) => {
+    const suyos = grupos.get(claveDe(c));
+    if (!suyos || suyos.length < PARA_JUNTAR) return [c];
+    return suyos[0] === c ? [{ que: 'juntas', nombre: `${suyos.length} actividades`, corrida: c.corrida, items: suyos }] : [];
+  });
+}
+function juntarNumeradas(cambios) {
   const claveDe = (c) => {
     const m = c.que === 'fecha' && c.corrida && !c.motivo ? String(c.nombre ?? '').match(CON_NUMERO) : null;
     return m ? `${m[1].toLocaleLowerCase('es')}|${c.corrida}` : null;
@@ -223,7 +251,7 @@ const lugarDe = (fila, hasta) => {
   if (fila.puntos.length || fila.paso.some((c) => c.que === 'vencida' && !c.fase)) return 0;
   return fila.viene.some((e) => e.fecha <= hasta) || fila.paso.some((c) => c.que === 'vencida') ? 1 : 2;
 };
-export const sinPendientes = (fila) => fila.lugar === 2 && !fila.paso.length && !fila.acuerdos.length && !fila.conNota && !fila.sePasa;
+export const sinPendientes = (fila) => fila.lugar === 2 && !fila.paso.length && !fila.acuerdos.length && !fila.conNota && !fila.sePasa && fila.salud?.tono !== 'riesgo';
 
 // `fecha`: la de la reunión si ya se está llevando, aunque no sea su día.
 export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
@@ -240,7 +268,11 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
   const { enMarcha } = reunionEnCurso(data, { hoy });
   const temas = temasDeNotas(data, fecha);
   const esperas = loQueEsperoDeOtros(data, hoy);
-  const pregunta = respuestasParaReunion(data, { fecha, hora: hora ?? '23:59' });
+  const pregunta = respuestasParaReunion(data, { fecha, hora: hora ?? '23:59' }, { dia: hoy, hora: momentoLima().hora });
+  // Sin ninguna respuesta, quién falta se dice una vez y no en cada proyecto.
+  const delEquipo = pregunta?.salio ? [...pregunta.porProyecto.values()] : [];
+  const respondieron = delEquipo.some((p) => p.respuestas.length);
+  const saludes = saludDeProyectos(data, hoy);
   const equipo = equipoDeLaReunion(data);
   const proyectos = enMarcha.map((id) => data.proyectos.find((p) => p.id === id));
   const actividades = actividadesAbiertas(data, { proyectos, hoy, fecha, hasta });
@@ -253,7 +285,12 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
       ...lista(data.micros).map((m) => ({ ...m, ...rangoMicro(m) })),
     ].filter((x) => x.proyectoId === id && actividadAbierta(x));
     const previo = deHoy ? cambiosDesdeReunion(data, id, base, { aIso, dif, sin: deHoy }) : plan;
-    const cambios = [...previo.cambios, ...sinNota(proyecto, base.fecha, previo.cambios)];
+    // Mover una actividad que es una entrega importa más que mover otra.
+    const conEntrega = new Set(lista(proyecto.entregables).map((e) => e.microId ?? e.macroId).filter(Boolean));
+    const cambios = [...previo.cambios.map((c) => (c.que === 'fecha' && conEntrega.has(c.id) ? { ...c, deEntrega: true } : c)), ...sinNota(proyecto, base.fecha, previo.cambios, dif)];
+    const del = (...que) => cambios.filter((c) => que.includes(c.que));
+    const suyo = respondieron ? pregunta.porProyecto.get(id) : null;
+    const salud = saludes.get(id);
     const entregas = entregasDe(data, proyecto, { antes, dif, abiertas });
     const enEntregas = new Set(entregas.map((e) => e.id));
     const suyas = actividades.filter((a) => a.x.proyectoId === id && !a.delEntregable && !enEntregas.has(a.x.id));
@@ -261,15 +298,21 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
     const final = proyecto.deadline ? deIso(proyecto.deadline) : null;
     return {
       id, proyecto,
+      salud: salud ? { ...(SALUD_SEMANAL[salud.nivel] ?? SALUD_SEMANAL.vigilado), principal: salud.principal } : null,
+      equipo: suyo ? { respuestas: suyo.respuestas.map(({ personaId, estado }) => ({ personaId, estado })), faltan: suyo.faltanIds } : null,
       conNota: Boolean(deHoy?.proyectoIds.includes(id)),
       termina: plan.fin, corrida: plan.corrida, final,
       sePasa: plan.fin != null && final != null && plan.fin > final ? dif(final, plan.fin) : 0,
       paso: sinMotivoRepetido([
-        ...cambios.filter((c) => ['hecha', 'entregado', 'llego'].includes(c.que)),
+        // Por importancia: las entregas, lo atrasado, lo terminado y lo demás.
+        ...del('entregado'),
         ...vencidas,
-        ...cambios.filter((c) => ['fecha', 'inicio'].includes(c.que)),
+        ...del('fecha').filter((c) => c.deEntrega),
+        ...del('hecha', 'llego'),
+        ...del('etapa'),
+        ...del('fecha', 'inicio').filter((c) => !c.deEntrega),
         ...acuerdosDe(ultima, id),
-        ...cambios.filter((c) => c.que === 'decision'),
+        ...del('decision'),
       ]),
       viene: entregas.filter((e) => e.fecha >= hoy),
       actividades: suyas.filter((a) => a.fecha >= hoy).map(({ id: clave, nombre, fecha: dia, quienes }) => ({ id: clave, nombre, fecha: dia, quienes })),
@@ -285,6 +328,8 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
   return {
     fecha, hora, original: suya ? null : toca.original, deHoy, ultima, desde: base.fecha, hasta,
     preside: equipo?.preside ?? null,
+    // Cuántas personas no han respondido cómo va su parte.
+    sinResponder: new Set(delEquipo.flatMap((p) => p.faltanIds)).size,
     proyectos: filas,
     equipo: tareasDelEquipo(data, { actividades, integrantes: equipo?.integrantes ?? null, hoy }),
   };
@@ -321,6 +366,7 @@ export function cambioEnTexto(c) {
     case 'llego': return `${c.nombre}: recibido`;
     case 'vencida': return `${c.nombre}: ${c.fase ? c.fase.toLocaleLowerCase('es') : 'pendiente'}, era para el ${dia(c.fecha)}`;
     case 'decision': return `Acuerdo: ${c.texto}`;
+    case 'etapa': return `Etapa: ${c.texto}`;
     case 'encargo': return `${c.texto}${c.hecho ? ': terminado' : c.fecha ? `, para el ${dia(c.fecha)}` : ''}`;
     default: return c.nombre ?? c.texto ?? '';
   }
@@ -329,7 +375,7 @@ export function cambioEnTexto(c) {
 export function puntoEnTexto(p, { persona = () => null } = {}) {
   const quien = p.quien ? persona(p.quien)?.nombre : null;
   const cuando = p.fecha ? `${{ abierta: 'previsto para el', espera: p.tarde ? 'debía llegar el' : 'llega el', quizas: 'puede pasar al' }[p.que] ?? 'para el'} ${dia(p.fecha)}` : '';
-  const dicho = [p.detalle, cuando].filter(Boolean).join(', ');
+  const dicho = [p.estado?.toLocaleLowerCase('es'), p.que === 'respuesta' ? p.detalle?.toLocaleLowerCase('es') : p.detalle, cuando].filter(Boolean).join(', ');
   return `${quien ? `${quien}: ` : ''}${p.texto}${dicho ? ` (${dicho})` : ''}`;
 }
 
@@ -338,6 +384,7 @@ export function insumoEnTexto(insumo, { persona } = {}) {
   const grupo = (titulo, items) => { if (items.length) lineas.push(titulo, ...items.map((t) => `• ${t}`)); };
   for (const p of insumo.proyectos) {
     lineas.push('', p.proyecto.nombre.toLocaleUpperCase('es'));
+    if (p.salud) lineas.push(`Estado: ${p.salud.texto}`);
     if (p.termina != null) lineas.push(`Termina el ${conDia(p.termina)}${conCorrida(p.corrida)}${p.sePasa ? `, ${enDias(p.sePasa)} después de la fecha final` : ''}`);
     grupo(tituloDePaso(insumo), juntarRepetidos(p.paso).map(cambioEnTexto));
     grupo('Lo que viene', p.viene.map((e) => `${dia(e.fecha)}: ${e.nombre}${conCorrida(e.corrida)}${e.fase ? `, ${e.fase.toLocaleLowerCase('es')}` : ''}${e.dependeDe ? `, depende de ${e.dependeDe}` : ''}`));

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoDataset } from './demo-dataset.js';
+import { addDays } from './domain.js';
 import { acuerdosDeSesion, cifrasDeSesion, insumoDeReunion, insumoEnTexto, juntarRepetidos, sinPendientes, tituloDePaso, vieneHasta } from './insumo-reunion.js';
 import { pasarEntregableA, updMacro } from './mutators.js';
 import { agregarPunto, quitarPunto } from './puntos-de-reunion.js';
@@ -183,4 +184,38 @@ test('primero lo atrasado o por conversar, después lo que se entrega y al final
 test('las cifras de una reunión: sus acuerdos y los encargos que siguen abiertos', () => {
   const nota = data.bitacora.find((n) => n.reunionId === 'reunion-demo' && n.proyectoId === id('SAT-2026'));
   assert.deepEqual(cifrasDeSesion(data, { notas: [nota], proyectoIds: [nota.proyectoId] }), { acuerdos: 3, abiertos: 1 });
+});
+
+test('cada proyecto dice cómo va, quién respondió y quién falta', () => {
+  const insumo = insumoDeReunion(data, { hoy: '2026-12-27', fecha: '2026-12-28' });
+  const filas = insumo.proyectos.filter((p) => p.equipo?.respuestas.length);
+  assert.ok(filas.length >= 2);
+  for (const p of filas) assert.ok(p.salud.texto && p.equipo.faltan.every((x) => !p.equipo.respuestas.some((r) => r.personaId === x)));
+  assert.ok(insumo.sinResponder > 0);
+  const sinNadie = insumoDeReunion({ ...data, respuestasSemana: [] }, { hoy: '2026-12-27', fecha: '2026-12-28' });
+  assert.ok(sinNadie.proyectos.every((p) => p.equipo === null) && sinNadie.sinResponder > 0, 'si nadie respondió se dice una vez');
+});
+
+test('una respuesta con dudas que se repite dice cuántas semanas lleva', () => {
+  const r = data.respuestasSemana.find((x) => x.estado === 'dudas');
+  const antes = (n, estado = 'trabada') => ({ ...r, id: `r${n}`, semana: addDays(r.semana, -7 * n), estado });
+  const detalle = (...mas) => insumoDeReunion({ ...data, respuestasSemana: [...data.respuestasSemana, ...mas] }, { hoy: '2026-12-27', fecha: '2026-12-28' })
+    .proyectos.flatMap((p) => p.puntos).find((p) => p.id === `respuesta:${r.id}`).detalle;
+  assert.equal(detalle(), null);
+  assert.equal(detalle(antes(1), antes(2)), 'Tercera semana');
+  assert.equal(detalle(antes(1, 'bien'), antes(2)), null);
+  assert.equal(detalle(antes(2)), null, 'una semana sin respuesta corta la cuenta');
+});
+
+test('lo que se movió junto va en una línea y las entregas primero', () => {
+  const cambio = (nombre, mas = {}) => ({ que: 'fecha', nombre, corrida: 2, guardado: '2026-12-21T15:00:00.000Z', ...mas });
+  const juntas = juntarRepetidos([cambio('Informe', { deEntrega: true }), cambio('Revisión'), cambio('Limpieza'), cambio('Análisis'), cambio('Otra', { guardado: '2026-12-22T15:00:00.000Z' })]);
+  assert.deepEqual(juntas.map((c) => c.nombre), ['Informe', '3 actividades', 'Otra']);
+  assert.equal(juntarRepetidos([cambio('Revisión'), cambio('Limpieza')]).length, 2);
+  const sat = data.proyectos.find((p) => p.id === id('SAT-2026'));
+  const suelta = { id: 'suelta', nombre: 'Nota de prensa', fecha: '2027-01-11', estado: 'pendiente', cambiosFecha: [{ fecha: '2026-12-21', de: '2027-01-08', a: '2027-01-11' }] };
+  const con = { ...data, proyectos: data.proyectos.map((p) => (p === sat ? { ...p, etapaEstudio: 'campo', historialEtapasEstudio: [{ fecha: '2026-12-21', desde: 'inicio', hacia: 'campo' }], entregables: [...p.entregables, suelta] } : p)) };
+  const { paso } = de(insumoDeReunion(con, { hoy: HOY }), 'SAT-2026');
+  const lugar = (f) => paso.findIndex(f);
+  assert.ok(lugar((c) => c.nombre === 'Nota de prensa') >= 0 && lugar((c) => c.nombre === 'Nota de prensa') < lugar((c) => c.que === 'etapa'));
 });

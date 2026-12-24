@@ -12,15 +12,15 @@ function ejemplos(ahora = Date.now()) {
       id: 'd0', en: hace(4), para: 'demo', tipo: 'reunion', texto: 'Reunión del lun 21 dic', detalle: '1 encargo, 2 fechas cambiadas', autor: 'Coordinación',
       cambios: [
         { texto: 'Te asignaron la actividad "Avance del informe"', detalle: 'Para el 4 de enero', proyecto: 'Evaluación del programa escolar', ruta: '/proyectos' },
-        { texto: 'Cambió la fecha de "Trabajo de campo"', detalle: 'Ahora termina el 15 de enero (antes, el 8 de enero)', proyecto: 'Estudio de movilidad urbana', ruta: '/proyectos' },
-        { texto: 'Cambió el plazo de "Base de datos depurada"', detalle: 'Pasó del 12 al 19 de enero', proyecto: 'Estudio de movilidad urbana', ruta: '/proyectos' },
+        { texto: 'Cambió la fecha de "Trabajo de campo"', detalle: 'Ahora termina el 15 de enero (antes, el 8 de enero)', de: '2027-01-08', a: '2027-01-15', proyecto: 'Estudio de movilidad urbana', ruta: '/proyectos' },
+        { texto: 'Cambió el plazo de "Base de datos depurada"', detalle: 'Pasó del 12 al 19 de enero', de: '2027-01-12', a: '2027-01-19', proyecto: 'Estudio de movilidad urbana', ruta: '/proyectos' },
       ],
     },
     { id: 'd1', en: hace(8), para: 'demo', tipo: 'observaciones', texto: '"Cuestionario de hogares" volvió con observaciones', detalle: 'Corregir para el viernes', proyecto: 'Estudio de movilidad urbana', autor: 'Coordinación' },
     { id: 'd2', en: hace(35), para: 'demo', tipo: 'drive', texto: 'Marta Salas agregó 3 archivos a 3. Trabajo de campo', detalle: 'base_hogares.xlsx, actas_campo.pdf, fotos_zona_norte.zip', proyecto: 'Estudio de movilidad urbana', autor: 'Marta Salas' },
     { id: 'd3', en: hace(90), para: 'demo', tipo: 'comentario', texto: 'Diego Paredes escribió sobre "Informe de resultados"', detalle: 'Ya subí la versión con los cuadros corregidos; queda pendiente la sección de conclusiones.', proyecto: 'Evaluación del programa escolar', autor: 'Diego Paredes' },
     { id: 'd4', en: hace(60 * 20), para: 'demo', tipo: 'asignado', texto: 'Te asignaron "Base de datos depurada"', detalle: 'Para el 22 de diciembre', proyecto: 'Encuesta de satisfacción', autor: 'Coordinación' },
-    { id: 'd5', en: hace(60 * 26), para: 'demo', tipo: 'plazo', texto: 'Cambió el plazo de "Guía de entrevista"', detalle: 'Pasó del 16 al 19 de diciembre', proyecto: 'Estudio de movilidad urbana', autor: 'Coordinación' },
+    { id: 'd5', en: hace(60 * 26), para: 'demo', tipo: 'plazo', texto: 'Cambió el plazo de "Guía de entrevista"', detalle: 'Pasó del 16 al 19 de diciembre', de: '2026-12-16', a: '2026-12-19', proyecto: 'Estudio de movilidad urbana', autor: 'Coordinación' },
     { id: 'd6', en: hace(60 * 50), para: 'demo', tipo: 'visto_bueno', texto: '"Plan de muestreo" tiene visto bueno', proyecto: 'Encuesta de satisfacción', autor: 'Coordinación' },
     { id: 'd7', en: hace(60 * 75), para: 'demo', tipo: 'para_revisar', texto: 'Lucía Vega mandó "Instrumento cualitativo" para revisar', detalle: 'Versión 2', proyecto: 'Evaluación del programa escolar', autor: 'Lucía Vega' },
   ];

@@ -71,6 +71,7 @@
 .np-resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--view-gap); min-width: 0; }
 .np-resumen > section { padding: var(--space-4) var(--space-5); animation: np-sube var(--dur-panel) var(--ease-out); }
 .np-resumen h2, .np-hoja-titulo h2 { margin: 0 0 var(--space-3); color: var(--text); font-size: var(--text-body); font-weight: 600; line-height: 1.3; }
+.np-resumen .cva { margin-bottom: var(--space-3); }
 .np-resumen .lin-grupo { --p-color: var(--np-color); }
 
 /* ── La nota ──────────────────────────────────────────────────────────────── */
@@ -295,6 +296,7 @@
 .np-puntos button[data-listo] { color: var(--text-soft); }
 .np-puntos button[data-listo] > svg { color: var(--success); animation: np-aparece-crece var(--dur-panel) var(--ease-out); }
 .np-puntos button > span { min-width: 0; overflow-wrap: break-word; }
+.np-puntos small b { font-weight: 600; color: var(--warn-fg); }
 .np-puntos small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
 
 /* ── Notas anteriores ─────────────────────────────────────────────────────── */
