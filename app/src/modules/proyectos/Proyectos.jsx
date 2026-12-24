@@ -762,7 +762,7 @@ export default function Proyectos({
             {formMacro.editor !== 'cronograma' && <TextInput
               label="Nombre"
               value={formMacro.nombre}
-              placeholder={esFrente(proyectoFormMacro) ? 'Guía de uso de la herramienta de campo' : 'Despliegue de campo en la zona norte'}
+              placeholder={esFrente(proyectoFormMacro) ? 'Guía de uso de la herramienta de campo' : 'Despliegue de campo'}
               onChange={(v) => setFormMacro(conNombreYQuien(data, formMacro, v))}
             />}
             {!macroFormConMicros && (

@@ -76,6 +76,9 @@
   /* Con diez o más, el nombre se quedaba en "Encuesta de": va el código. */
   .bosque[data-muchos] .bosque-fase em, .bosque[data-muchos] .bosque-nombre:has(> .bosque-codigo) > strong { display: none; }
   .bosque[data-muchos] .bosque-codigo { display: block; }
+  .bosque[data-muchos] .bosque-arbol:not([data-abierto]) > header { padding-inline: 0; }
+  /* Con muchos, cada columna guarda sitio para su código y para el dedo, y el resto se desliza. */
+  .bosque[data-muchos] > .bosque-arboles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(1.75rem, 1fr); overflow: auto hidden; overscroll-behavior-x: contain; }
   .bosque-regla > .ramas-leyenda { display: flex; }
   .bosque-arboles:has(> [data-abierto]) { grid-column: 1 / -1; display: block; height: 100%; }
   .bosque-arboles > [data-abierto] { height: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; grid-template-rows: 3.75rem minmax(0, 1fr); }
