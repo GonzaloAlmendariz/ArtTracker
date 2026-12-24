@@ -1149,4 +1149,16 @@
   .app-shell .entrega-recibida .subir-archivos-peso { display: none; }
   .app-shell .entrega-recibida .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 var(--subir-boton); }
   .app-shell .parrafo, .observaciones-hoja .texto-observacion-enunciado.texto-observacion-enunciado { text-align: start; }
+  .app-shell .filas-mi-dia > li[data-boton] { grid-template-rows: auto auto; }
+  .app-shell .filas-mi-dia > li[data-boton] > .hoy-fila { grid-row: 1; padding-block-end: 0; }
+  .app-shell .filas-mi-dia > li[data-boton] .hoy-fila-plazo { max-width: none; }
+  .app-shell .ramas-detalle dl { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .ramas-detalle dl > div { gap: 0; }
+  .app-shell .cal-view-switch button { gap: 2px; padding-inline: var(--space-1); }
+  .app-shell .cal-toolbar .view-bar-filters button { padding-inline: var(--space-2); }
+  .app-shell .cal-tira-cab { gap: var(--space-1); }
+  .app-shell .cal-tira-mes strong { font-size: var(--text-note); white-space: nowrap; }
+  .app-shell .cal-tira-cab .btn-ghost { padding-inline: var(--space-2); }
+  .app-shell .gantt-toolbar.gantt-barra .gantt-escala button { padding-inline: 2px; }
+  .app-shell .gantt-toolbar.gantt-barra .gantt-hoy { min-width: 0; padding-inline: var(--space-1); }
 }

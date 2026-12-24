@@ -248,7 +248,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
               type="text"
               className="input"
               value={escrito}
-              placeholder='Por ejemplo: "viernes", "22" o "fin de mes"'
+              placeholder='"viernes", "22" o "fin de mes"'
               autoComplete="off"
               enterKeyHint="done"
               aria-describedby="sf-escribir-lectura"

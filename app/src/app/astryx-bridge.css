@@ -416,3 +416,8 @@ input:placeholder-shown { text-overflow: ellipsis; }
 .astryx-toast div:has(> div > .aviso-acciones) { flex-wrap: wrap; }
 .astryx-toast div:has(> div > .aviso-acciones) > :first-child { flex: 1 1 100%; }
 .astryx-toast div:has(> .aviso-acciones) { margin-left: auto; }
+
+/* Buscar en una lista sin encontrar nada: la librería lo dice en inglés
+   ("No results found") y no deja cambiarlo. */
+[role="listbox"] > div:only-child:not([role], [class*="astryx"]) { font-size: 0; }
+[role="listbox"] > div:only-child:not([role], [class*="astryx"])::after { content: "Nada con ese nombre"; color: var(--text-soft); font-size: var(--text-note); }
