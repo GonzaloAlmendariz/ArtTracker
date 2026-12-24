@@ -298,7 +298,7 @@
 .estatus-participantes > div {
   display: grid;
   /* Con menos ancho, el nombre se partía en sílabas junto a su casilla y su avatar (24 dic). */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(26 * var(--space-2))), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(22 * var(--space-2))), 1fr));
   gap: var(--space-1);
 }
 .estatus-participantes label {
