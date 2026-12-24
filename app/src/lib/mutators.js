@@ -2417,6 +2417,30 @@ export const omitirFechaDeEvento = (id, fecha) => (d) => {
   if (evento.origenComite?.tipo === 'cartera' || (evento.proyectoId && !proyectoOperativo(d, evento.proyectoId))) return d;
   return { ...d, eventos: patchList(d.eventos, id, { fechasOmitidas: [...(evento.fechasOmitidas ?? []), fecha].sort() }) };
 };
+// Pasa a otro día (u hora) una fecha de un evento que se repite. `alcance`:
+// "esta" la saca de la serie y la deja sola en su día nuevo; "siguientes" corta
+// la serie ahí y la sigue desde el día nuevo. Lo anterior no cambia.
+export const pasarFechaDeEvento = (id, de, { fecha, horaInicio, horaFin, alcance = 'esta' }) => (d) => {
+  const evento = d.eventos.find((e) => e.id === id);
+  const fechas = fechasDeEvento(evento);
+  if (!fechas.includes(de) || !fechaIsoValida(fecha)) return d;
+  const horas = horaInicio === undefined ? {} : { horaInicio, horaFin: horaFin ?? '' };
+  const dias = diffDays(de, fecha);
+  const corridos = alcance === 'siguientes' ? {
+    recurrenciaHasta: evento.recurrenciaHasta ? addDays(evento.recurrenciaHasta, dias) : '',
+    ...(evento.recurrenciaDias?.length ? { recurrenciaDias: evento.recurrenciaDias.map((dia) => (((dia + dias) % 7) + 7) % 7) } : {}),
+  } : null;
+  if (fechas.length === 1) return updEvento(id, { fecha, ...horas, ...(corridos ?? {}) })(d);
+  if (corridos && de === fechas[0]) return updEvento(id, { fecha: addDays(evento.fecha, dias), ...horas, ...corridos })(d);
+  const { id: _id, google: _google, origenReunion: _origen, fechasOmitidas = [], ...copia } = evento;
+  const conCopia = addEvento({
+    ...copia, fecha, ...horas,
+    ...(corridos ? { ...corridos, fechasOmitidas: fechasOmitidas.filter((f) => f > de).map((f) => addDays(f, dias)) }
+      : { recurrencia: 'ninguna', recurrenciaHasta: '', recurrenciaDias: [] }),
+  })(d);
+  if (conCopia === d) return d;
+  return corridos ? updEvento(id, { recurrenciaHasta: addDays(de, -1), fechasOmitidas: fechasOmitidas.filter((f) => f < de) })(conCopia) : omitirFechaDeEvento(id, de)(conCopia);
+};
 export const delEvento = (id) => (d) =>
   d.eventos.some((evento) => evento.id === id && (
     evento.origenComite?.tipo === 'cartera'
