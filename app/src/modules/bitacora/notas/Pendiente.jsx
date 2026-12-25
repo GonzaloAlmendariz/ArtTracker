@@ -77,7 +77,7 @@ const ESTADOS = [
 // no lleva fecha propia (una actividad se mueve en el plan).
 function pedidoDeFecha(item, fecha, nota) {
   switch (item.clase) {
-    case 'compromiso': return nota && mut.entradaBitacoraEditable(nota) ? { op: 'compromiso.fijar_fecha', args: { entradaId: nota.id, indice: Number(item.id.split(':').at(-1)), fecha } } : null;
+    case 'compromiso': return nota && mut.entradaBitacoraEditable(nota) ? { op: 'compromiso.cambiar_fecha', args: { entradaId: nota.id, indice: Number(item.id.split(':').at(-1)), fecha } } : null;
     case 'nota': return { op: 'acuerdo.seguimiento', args: { entradaId: item.ref, fecha } };
     case 'insumo': return { op: 'insumo.reprogramar', args: { proyectoId: item.proyectoId, insumoId: item.ref, esperadoPara: fecha } };
     default: return item.grupo === 'espera' ? { op: 'espera.reprogramar', args: { tipo: item.clase, id: item.ref, hasta: fecha } } : null;

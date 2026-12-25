@@ -16,7 +16,7 @@ import { RESPUESTA_SEMANA_LABEL, RESPUESTAS_SEMANA, MAX_NOTA_SEMANA, textoSalida
 import { horaDeEnvio } from '../../lib/reporte-equipo.js';
 import { horaDicha } from '../../lib/notas-plan/horas.js';
 import { leerBorrador } from '../../lib/borrador.js';
-import { IconAlerta, IconAyuda, IconEditar, IconHecha } from '../../lib/icons.js';
+import { IconAgregar, IconAlerta, IconAyuda, IconEditar, IconHecha } from '../../lib/icons.js';
 import ReporteDialog, { claveReporte } from './ReporteDialog.jsx';
 import './rutinas.css';
 
@@ -71,6 +71,8 @@ function RespuestaProyecto({ proyecto, enviar }) {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const pideNota = estado === 'trabada';
+  // Lo que la app ya sabe se elige; al elegirlo queda en el campo, que se corrige.
+  const motivos = estado && estado !== 'bien' ? (proyecto.motivos ?? []).filter((m) => m !== nota) : [];
 
   const guardar = async () => {
     if (!estado) { setError('Elige cómo va.'); return; }
@@ -113,6 +115,11 @@ function RespuestaProyecto({ proyecto, enviar }) {
             ))}
           </div>
           {propuesta && <p className="rutina-porque">Propuesta: {propuesta.porque}</p>}
+          {motivos.length > 0 && (
+            <ul className="rutina-motivos" aria-label="Motivos">
+              {motivos.map((m) => <li key={m}><button type="button" onClick={() => { setNota(m); setError(''); }}><IconAgregar aria-hidden="true" /><span>{m}</span></button></li>)}
+            </ul>
+          )}
           {/* La línea y «Enviar» en una sola fila, como al responder en el
               chat; Intro envía (17 dic). */}
           {(estado || guardada) && (

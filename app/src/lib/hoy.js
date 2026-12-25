@@ -253,7 +253,7 @@ export function agendaDelDia(data, hoy = hoyISO()) {
     .filter((e) => e.estado !== 'cancelado' && e.fechaInicio <= hoy && hoy <= e.fechaFin
       && !['macro', 'micro', 'etapa', 'entregable'].includes(e.sourceKind) && (e.sourceKind === 'evento' || e.fechaInicio === e.fechaFin))
     .sort((a, b) => Number(b.todoElDia) - Number(a.todoElDia) || String(a.horaInicio).localeCompare(String(b.horaInicio)))
-    .map((e) => ({ id: e.id, titulo: e.titulo, hora: e.todoElDia ? null : e.horaInicio, proyectoId: e.proyectoId, tipo: e.tipo }));
+    .map((e) => ({ id: e.id, titulo: e.titulo, hora: e.todoElDia ? null : e.horaInicio, proyectoId: e.proyectoId, tipo: e.tipo, eventoId: e.sourceKind === 'evento' ? e.sourceId : null }));
 }
 
 // Salida rápida en lote desde Hoy (dic 2026): lo que mató el uso real fue el

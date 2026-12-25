@@ -6,6 +6,8 @@ import { feriadosSet, rangoMicro, responsablesDeActividad } from '../domain.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
 import { actividadAbierta, esperaActiva } from '../esperas.js';
 import { esOficial } from '../cronograma-oficial.js';
+import { seguimientoDelCliente } from '../con-el-cliente.js';
+import { cicloDe } from '../revision.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { nombreCorto, responsablesActivos } from '../team-management.js';
 import { formas } from './verbos.js';
@@ -60,6 +62,16 @@ export function aliasDe(proyecto, todos) {
 // "Envío a Rosa", "Comentarios de la CONTRALORÍA": gente de fuera que el plan
 // ya nombra.
 const deFueraEnNombre = (nombre) => [...String(nombre ?? '').matchAll(/\s(?:a|al|de|del|para)\s+(?:la\s+|el\s+)?(\p{Lu}[\p{L}]{2,})(?![\p{L}])/gu)].map((m) => m[1]).filter((w) => !NO_ES_NOMBRE.has(nor(w)));
+
+// Los entregables como se nombran en una nota (R35, 25 dic). `revisa`: espera el
+// visto bueno de quien coordina; `conforme`, el del cliente.
+const entregablesDelPlan = (proyecto) => lista(proyecto.entregables).filter((e) => e.nombre && !e.noAplica && !e.conformidad?.en).map((e) => ({
+  id: `ent:${e.id}`, ref: e.id, n: e.nombre, v: e.fecha && !e.porDefinir ? deIso(e.fecha) : null,
+  t: e.microId ? claveActividadCronograma('micro', e.microId) : e.macroId ? claveActividadCronograma('macro', e.macroId) : null,
+  entregado: ['entregado', 'aprobado'].includes(e.estado),
+  revisa: ['listo', 'revision'].includes(cicloDe(e).fase),
+  conforme: seguimientoDelCliente(e)?.clave === 'cliente',
+}));
 
 export function planDeProyecto(data, proyectoId, { hoy }) {
   const proyecto = lista(data?.proyectos).find((p) => p.id === proyectoId);
@@ -138,6 +150,8 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
     alias: aliasDe(proyecto, lista(data.proyectos).filter(proyectoOperativo)),
     t: t.filter((x) => !x.hecho || x.b > hoy - DIAS_DE_LO_HECHO),
     e,
+    ent: entregablesDelPlan(proyecto),
+    citas: lista(data.eventos).filter((x) => x.fecha && x.proyectoId === proyectoId && x.estado !== 'cancelado').map((x) => ({ v: deIso(x.fecha), hora: x.horaInicio || null })),
     p: p.filter((x) => !x.fin || x.fin > hoy - 7),
   };
 }

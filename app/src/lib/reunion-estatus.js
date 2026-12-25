@@ -67,6 +67,11 @@ export function temasDeNotas(data, hoy = hoyISO()) {
   for (const entrada of data?.bitacora ?? []) {
     if (!entrada?.proyectoId || !entrada.texto || !entrada.fecha || entrada.fecha > hoy || entrada.fecha < desde) continue;
     if (entrada.fecha === hoy && entrada.reunionId) continue;
+    // "Vemos el presupuesto en la siguiente reunión", dicho y confirmado en una nota.
+    (Array.isArray(entrada.plan) ? entrada.plan : []).filter((c) => c.que === 'tema' && c.nombre).forEach((c, indice) => {
+      if ((data.bitacora ?? []).some((otra) => otra.proyectoId === entrada.proyectoId && despues(otra, entrada) && textoPlano(otra.texto ?? '').includes(c.nombre))) return;
+      porProyecto.set(entrada.proyectoId, [...(porProyecto.get(entrada.proyectoId) ?? []), { id: `tema:${entrada.id}:p${indice}`, texto: c.nombre, fecha: null, entradaId: entrada.id }]);
+    });
     String(entrada.texto).split('\n').forEach((linea, indice) => {
       const resto = linea.match(LINEA_TEMA)?.[1];
       if (!resto?.trim()) return;

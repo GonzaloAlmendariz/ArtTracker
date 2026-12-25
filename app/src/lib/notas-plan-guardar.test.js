@@ -8,6 +8,7 @@ import { aIso, deIso } from './notas-plan/dias.js';
 import { aPosicion, aTexto, leerDocumento, textoDeLineas } from './notas-plan/documento.js';
 import { corregirPalabra, crearTaller, leerNota, loLeido } from './notas-plan/nota.js';
 import { conFecha, conQuien } from './notas-plan/completar.js';
+import { loTocadoPrimero } from './notas-plan/filas.js';
 import { pedidosDeNota } from './notas-plan/guardar.js';
 
 const HOY = '2026-12-22';
@@ -183,4 +184,22 @@ test('sumar a alguien sin cambiar a quien ya estaba también se guarda', () => {
     .map((id) => despues.responsables.find((r) => r.id === id).nombre.split(' ')[0]);
   assert.deepEqual(quienes, ['Bruno', 'Carla']);
   assert.notDeepEqual(antes.responsableIds, macro(despues, 'SAT-2026', 'Redacción del informe de campo').responsableIds);
+});
+
+test('un encargo va en la macro que se elige a mano, y si no, en la que nombra (R26)', () => {
+  const macros = data.macros.filter((m) => m.proyectoId === proyecto('SAT-2026').id && m.estado !== 'hecha');
+  const texto = 'Bruno revisa la lista de zonas para el 8 de enero.';
+  const donde = (anclas) => { const { despues } = guardar('SAT-2026', texto, data, taller, anclas); return despues.micros.find((m) => !data.micros.some((x) => x.id === m.id)).macroId; };
+  const sola = donde();
+  const otra = macros.find((m) => m.id !== sola && !m.horaInicio);
+  const { lecturas } = leerNota(taller, texto, { base: proyecto('SAT-2026').id });
+  assert.equal(donde([{ k: 'en', i: lecturas.find((x) => x.op.o === 'pend').ini, m: `macro:${otra.id}` }]), otra.id);
+});
+
+test('lo que la nota cambia va primero en una pantalla baja, con sus pasos y sin mover los pendientes', () => {
+  const f = (id, tipo) => ({ id, tipo });
+  const filas = [f('a', 'macro'), f('b', 'macro'), f('b1', 'paso'), f('p', 'pendiente')];
+  const ids = (t) => loTocadoPrimero(filas, new Set(t)).map((x) => x.id).join();
+  assert.equal(ids(['b1']), 'b,b1,a,p');
+  assert.equal(ids(['p']), 'a,b,b1,p');
 });

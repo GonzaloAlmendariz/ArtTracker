@@ -193,13 +193,18 @@
 @media (hover: hover) { .np-cambios li > button:hover { background: var(--boton-tono); } }
 @media (pointer: coarse) { .np-cambios li > button { min-height: var(--toque-minimo); } }
 .np-cambios b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.np-cambios li:has(.np-lo-que-falta) { align-items: flex-start; }
+.np-cambios li:is(:has(.np-lo-que-falta), :has(.np-lugar)) { align-items: flex-start; }
 .np-cambios li:has(.np-lo-que-falta) > svg { margin-top: 1px; }
 .np-lo-que-falta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-width: 0; color: var(--text); font-weight: 400; }
 .np-lo-que-falta > span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 .np-lo-que-falta > .tnum { color: var(--text-soft); }
 .np-lo-que-falta svg, .np-cambios .np-lo-que-falta svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }
 .np-fila-texto .np-lo-que-falta { font-size: var(--text-caption); }
+.np-cambios .avatar { flex: none; width: var(--space-5); height: var(--space-5); }
+.np-lugar { display: flex; width: fit-content; align-items: center; gap: var(--space-1); max-width: 100%; margin: 0 calc(-1 * var(--space-1)); padding: 2px var(--space-1); border: 0; border-radius: var(--radius-control); background: none; color: var(--text-soft); font: inherit; text-align: left; cursor: pointer; }
+.np-cambios .np-lugar svg { width: var(--icon-compact); height: var(--icon-compact); color: inherit; }
+@media (hover: hover) { .np-lugar:hover { background: var(--boton-tono); } }
+@media (pointer: coarse) { .np-lugar { min-height: 44px; } }
 .np-cambios s { text-decoration-thickness: 1px; font-variant-numeric: tabular-nums; }
 
 .np-antes { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-3); margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-control); font-size: var(--text-note); }
@@ -311,15 +316,17 @@
 .np-izquierda:has(> .np-puntos) { grid-template-rows: max-content auto minmax(0, 1fr); }
 .np-puntos.np-notas { min-height: 0; max-height: 46cqh; padding-bottom: var(--space-2); }
 .np-puntos ul { margin: 0; padding: 0; list-style: none; }
-.np-puntos button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-4); text-align: left; font-size: var(--text-body); line-height: 1.4; transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std); }
-.np-puntos button:active { background: color-mix(in srgb, var(--np-color) 12%, var(--surface)); }
-@media (hover: hover) { .np-puntos button:hover { background: color-mix(in srgb, var(--np-color) 7%, var(--surface)); } }
-.np-puntos button > svg { width: var(--icon-standard); height: 1.4em; color: var(--np-color); }
-.np-puntos button > .avatar { width: var(--space-5); height: var(--space-5); }
-.np-puntos button:is([data-que="espera"], [data-que="riesgo"], [data-que="abierta"], [data-que="quizas"]) > svg { color: var(--warn); }
-.np-puntos button[data-listo] { color: var(--text-soft); }
-.np-puntos button[data-listo] > svg { color: var(--success); animation: np-aparece-crece var(--dur-panel) var(--ease-out); }
-.np-puntos button > span { min-width: 0; overflow-wrap: break-word; }
+.np-puntos li > button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-2); width: 100%; padding: var(--space-2) var(--space-4); text-align: left; font-size: var(--text-body); line-height: 1.4; transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std); }
+.np-puntos li > button:active { background: color-mix(in srgb, var(--np-color) 12%, var(--surface)); }
+@media (hover: hover) { .np-puntos li > button:hover { background: color-mix(in srgb, var(--np-color) 7%, var(--surface)); } }
+.np-puntos li > button > svg { width: var(--icon-standard); height: 1.4em; color: var(--np-color); }
+.np-puntos li > button > .avatar { width: var(--space-5); height: var(--space-5); }
+.np-puntos li > button:is([data-que="espera"], [data-que="riesgo"], [data-que="abierta"], [data-que="quizas"]) > svg { color: var(--warn); }
+.np-puntos li > button[data-listo] { color: var(--text-soft); }
+.np-puntos li > button[data-listo] > svg { color: var(--success); animation: np-aparece-crece var(--dur-panel) var(--ease-out); }
+.np-puntos li > button > span { min-width: 0; overflow-wrap: break-word; }
+.np-puntos .lin-respuestas { margin: calc(var(--space-2) * -1) 0 var(--space-1); padding-left: calc(var(--space-4) + var(--icon-standard) + var(--space-2)); }
+.np-puntos .lin-quienes .avatar { width: var(--space-5); height: var(--space-5); }
 .np-puntos small b { font-weight: 600; color: var(--warn-fg); }
 .np-puntos small { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
 
@@ -532,9 +539,17 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-leido { display: block; margin-top: var(--space-2); }
   .np-leido .np-cambios li { animation: np-sube var(--dur-panel) var(--ease-out); }
 }
+/* En el iPad horizontal la hoja y el cronograma van lado a lado, debajo de la
+   semana: al escribir se ve moverse la barra. */
+@container page-frame (min-width: 800px) and (max-width: 940px) {
+  .np-escribir:not(.es-reporte) { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); --np-nombre: 46%; }
+  .np-escribir:not(.es-reporte) .np-izquierda { display: grid; position: static; order: 1; max-height: none; grid-template-rows: none; }
+  .np-escribir:not(.es-reporte) .np-resumen { grid-column: 1 / -1; }
+  .np-escribir:not(.es-reporte) .np-plan { order: 1; }
+}
 /* En una laptop baja el plan de siempre entra completo. */
 @media (max-height: 760px) and (min-width: 768px) {
-  .np-puntos button { padding-block: var(--space-1); }
+  .np-puntos li > button { padding-block: var(--space-1); }
   .np-cifras { padding-block: var(--space-3) var(--space-1); }
   .np-grupo, .np-fila--decisiones { margin-top: var(--space-2); }
   .np-gantt { padding-bottom: var(--space-2); }
@@ -568,6 +583,14 @@ button.np-marca:active { transform: scale(var(--press-control)); }
   .np-fila .np-pista::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--np-x-hoy); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--brand-primary); }
 }
 @media (max-width: 767px) {
+  /* Guardar queda a la vista, sobre la barra de abajo. La página es la que se
+     desliza: si el cuerpo también pudiera, el botón se pegaría a él. */
+  .app-shell .np-cuerpo.page-frame-body.es-workbench { overflow: visible; }
+  .np-escribir { scroll-margin-top: calc(var(--space-9) + var(--space-7)); }
+  .app-main:has(.np-escribir) { scroll-padding-bottom: calc(var(--toque-minimo) + var(--space-6)); }
+  .np-pie { position: sticky; bottom: calc(var(--space-2) * -1); z-index: 1; margin-inline: calc(var(--space-2) * -1); padding: var(--space-2); background: var(--surface); }
+  /* Al escribir no se encima en el texto. */
+  .np-hoja:focus-within .np-pie { position: static; }
   .np-esa-semana button, .np-proyecto, .np-falta button, .np-rapidas button { min-height: var(--toque-minimo); }
   .np-opcion, .np-calendario-dias button { min-height: var(--toque-minimo); }
   .np-menu[popover] { padding-inline: var(--space-3); }

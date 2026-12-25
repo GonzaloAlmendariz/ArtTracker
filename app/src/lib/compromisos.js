@@ -6,8 +6,7 @@
 // escrito en la nota. La nota sigue siendo la única fuente de verdad.
 //
 // Lectura pura: no muta datos y no conoce el calendario ni la carga.
-import { bloquesBitacora, fragmentosInline, grupoDeAccion, leerCierre, referenciaComoTexto, textoPlano } from './bitacora-format.js';
-import { fmtLargo } from './domain.js';
+import { CIERRES_DE_LA_APP, bloquesBitacora, fragmentosInline, grupoDeAccion, leerCierre, textoPlano } from './bitacora-format.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { fechasDeTexto } from './transcripcion.js';
 import { momentoDeTexto } from './momento-dia.js';
@@ -97,23 +96,6 @@ export const fechaEscrita = (fragmentos, fechaNota) => fechaEscritaEnTexto(
   lista(fragmentos).map((f) => (f.tipo === 'referencia' ? ' ' : f.texto)).join(''), fechaNota,
 );
 
-// El texto de la nota con otra fecha en el compromiso `indice`: cambia la que
-// tenía, escrita o elegida, o la agrega al final de su línea.
-export function conFechaEnCompromiso(entrada, indice, iso) {
-  const ficha = referenciaComoTexto('fecha', iso, fmtLargo(iso));
-  let n = -1;
-  return String(entrada.texto).replace(/\r\n?/g, '\n').split('\n').map((linea) => {
-    const m = linea.match(/^([-*]\s+\[[ xX]\]\s*)(.*)$/);
-    if (!m || (n += 1) !== indice) return linea;
-    const elegida = m[2].match(/@\[[^\]\n]*\]\((?:fecha|plazo):[^)\n]*\)/);
-    // Las otras fichas no cuentan como texto, y su lugar no se corre.
-    const suelto = m[2].replace(/@\[[^\]\n]*\]\([^)\n]*\)/g, (t) => ' '.repeat(t.length));
-    const escrita = elegida ? null : fechaEscritaEnTexto(suelto, entrada.fecha);
-    const [ini, fin] = elegida ? [elegida.index, elegida.index + elegida[0].length] : escrita ? [escrita.inicio, escrita.fin] : [];
-    return m[1] + (ini == null ? `${m[2].trimEnd()} ${ficha}` : `${m[2].slice(0, ini)}${ficha}${m[2].slice(fin)}`);
-  }).join('\n');
-}
-
 // Los compromisos se numeran a lo largo de toda la entrada, en el mismo orden
 // que usa `alternarCompromiso`: así el índice sirve para marcarlos como
 // cumplidos desde cualquier vista.
@@ -160,9 +142,9 @@ export function compromisosDeEntrada(entrada) {
         completada: item.completada || Boolean(cierre?.cierra),
         cierre: cierre ? { valor: cierre.valor, fecha: cierre.fecha } : null,
         estado: estadoDeCompromiso({ completada: item.completada, cierre }),
-        // Se pasó a una reunión posterior: ya no está abierto aquí, pero
-        // tampoco se cumplió. La copia nueva es la que cuenta.
-        arrastrado: cierre?.valor === 'arrastrado',
+        // Se pasó a una reunión posterior (la copia nueva es la que cuenta) o se
+        // decidió que ya no va: no está abierto aquí, pero tampoco se cumplió.
+        arrastrado: CIERRES_DE_LA_APP.has(cierre?.valor),
         // Si alguien escribió dos fechas en la misma línea, la primera manda:
         // es la que se leyó al redactarla. Sin día, «esta semana» se ancla al
         // viernes; los demás plazos sin día no se inventan una fecha.

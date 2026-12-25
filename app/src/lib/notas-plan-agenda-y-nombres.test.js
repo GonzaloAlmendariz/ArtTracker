@@ -43,8 +43,8 @@ test('la próxima reunión se pregunta y va al Calendario, con su hora', () => {
   const { datos } = guardar(data, 'La próxima reunión es el martes 12 a las 10.', (y) => y.opciones[0]);
   const e = datos.eventos.at(-1);
   assert.deepEqual([e.titulo, e.fecha, e.horaInicio, e.horaFin, e.proyectoId], ['Reunión', '2027-01-12', '10:00', '11:00', SAT]);
-  assert.equal(duda('La próxima reunión es el martes 12 a las 10.', 'reunion', datos), undefined, 'ya está agendada');
-  assert.equal(duda('La última reunión fue el martes 5.', 'reunion'), undefined);
+  assert.equal(duda('La próxima reunión es el martes 12 a las 10.', 'cita', datos), undefined, 'ya está agendada');
+  assert.equal(duda('La última reunión fue el martes 5.', 'cita'), undefined);
 });
 
 test('"se envió el 4" es el 4 que pasó', () => {

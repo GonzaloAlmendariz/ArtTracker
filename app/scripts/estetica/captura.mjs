@@ -8,6 +8,7 @@
 import { readFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
+import { diaHabilDePrueba } from '../qa-rutas.mjs';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('playwright-core');
 
@@ -301,8 +302,8 @@ const ESCENARIOS = {
 
 const navegador = await chromium.launch({ channel: 'chrome' });
 const pagina = await navegador.newPage({ viewport: { width: Number(ancho), height: Number(alto) }, deviceScaleFactor: 1 });
-const ahora = new Date();
-if (ahora.getDay() === 0 || ahora.getDay() === 6) await pagina.clock.install({ time: new Date(ahora - (ahora.getDay() === 6 ? 1 : 2) * 864e5) });
+const habil = diaHabilDePrueba();
+if (habil) await pagina.clock.install({ time: habil });
 await pagina.goto(`${BASE}/?demo`);
 await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
 await pagina.goto(`${BASE}/?demo#/panorama/vista-general`);

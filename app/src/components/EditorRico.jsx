@@ -16,7 +16,7 @@ import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
 import { celdasALineas, esTablaPegada } from '../lib/pegar-tabla.js';
 import {
-  ACCIONES_POR_DEFECTO, CIERRES_EN_LINEA, accionesDeNota, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, SECCIONES_DE_NOTA, seccionDeEncabezado, TIPOS_DE_LINEA,
+  ACCIONES_POR_DEFECTO, CIERRES_DE_LA_APP, CIERRES_EN_LINEA, accionesDeNota, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, SECCIONES_DE_NOTA, seccionDeEncabezado, TIPOS_DE_LINEA,
 } from '../lib/bitacora-format.js';
 import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
@@ -453,12 +453,12 @@ function darTipoALinea({ editor, range, props }) {
 }
 
 // «$»: el cierre anotado en la línea, con la fecha de hoy, como se escribe a
-// mano «(Listo hoy 25 agosto)». «Arrastrado» lo pone la reunión, no se teclea.
+// mano «(Listo hoy 25 agosto)». «Arrastrado» y «Ya no va» los pone la reunión, no se teclean.
 function buscarCierres(consulta) {
   const aguja = NORMALIZAR(String(consulta ?? '').trim());
   const hoy = hoyISO();
   return CIERRES_EN_LINEA
-    .filter((cierre) => cierre.valor !== 'arrastrado' && (!aguja || NORMALIZAR(cierre.etiqueta).includes(aguja)))
+    .filter((cierre) => !CIERRES_DE_LA_APP.has(cierre.valor) && (!aguja || NORMALIZAR(cierre.etiqueta).includes(aguja)))
     .map((cierre) => ({
       clase: 'estado',
       valor: `${cierre.valor}@${hoy}`,

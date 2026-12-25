@@ -1,0 +1,16 @@
+/* Acta para el cliente (ActaDelCliente.jsx): tres listas y sus fechas. */
+.acta { display: grid; gap: var(--space-5); align-content: start; }
+.acta-proyecto { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.acta-proyectos { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.acta-proyectos button { max-width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.acta-proyectos button span:last-child { overflow-wrap: anywhere; text-align: start; }
+.acta-proyectos button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.acta h3 { margin: 0 0 var(--space-1); color: var(--text-soft); font-size: var(--text-note); font-weight: 600; }
+.acta ul { margin: 0; padding: 0; list-style: none; }
+.acta li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); min-height: var(--toque-minimo); }
+.acta li + li { border-top: 1px solid var(--border); }
+.acta-que { grid-column: 1; padding-block: var(--space-2); line-height: 1.4; overflow-wrap: anywhere; }
+.acta-dia { grid-column: 2; font-weight: 600; white-space: nowrap; }
+.acta-quitar { display: grid; grid-column: 3; }
+.acta .dialog-actions { align-items: stretch; }
+.acta-volver-a-poner { margin-right: auto; }

@@ -63,6 +63,7 @@ export function anclasDeLinea(nota, { desde, hasta, cambio, espera = false }) {
   return nota.lecturas.filter((x) => x.ini >= desde && x.ini < hasta && x.op.o !== 'sobre').flatMap((x) => {
     const op = loLeido(x);
     if (!cambio) return op.o === 'cierra' || (espera && op.o === 'espera') ? [] : [soloSeCuenta(x)];
+    if (cambio.o === 'ent') return op.o === 'ent' && x.op.o === 'duda' ? [anclaDe(x, x.opciones?.find((o) => o.id === cambio.id) ?? null)] : [];
     if (op.o !== cambio.o && !(cambio.o === 'fin' && op.o === 'mover')) return x.op.o === 'duda' ? [soloSeCuenta(x)] : [];
     if (x.op.o !== 'duda' && op.t === cambio.t) return [];
     const opcion = x.opciones?.find((o) => o.t === cambio.t && o.o === op.o) ?? { ...op, t: cambio.t };

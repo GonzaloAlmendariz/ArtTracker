@@ -67,7 +67,7 @@ test('lo atrasado va aparte y cada pendiente acepta una fecha', () => {
   assert.deepEqual(p.atrasado.map((x) => [x.era, x.fecha]), [['hacer', '2026-12-11'], ['espera', '2026-12-15']]);
   assert.equal(p.hacer[0].fecha, null);
   const lote = (pedidos) => { const r = aplicarLote(data, pedidos, ctx); assert.ok(r.ok, r.errores?.join()); return r.datos; };
-  const con = lote([{ op: 'compromiso.fijar_fecha', args: { entradaId: 'n4', indice: 0, fecha: '2026-12-28' } }, { op: 'compromiso.fijar_fecha', args: { entradaId: 'n4', indice: 1, fecha: '2026-12-29' } }]);
+  const con = lote([{ op: 'compromiso.cambiar_fecha', args: { entradaId: 'n4', indice: 0, fecha: '2026-12-28' } }, { op: 'compromiso.cambiar_fecha', args: { entradaId: 'n4', indice: 1, fecha: '2026-12-29' } }]);
   assert.deepEqual(compromisosDeEntrada(con.bitacora[3]).map((c) => c.fecha), ['2026-12-28', '2026-12-29']);
   assert.doesNotMatch(con.bitacora[3].texto, /viernes/);
   const { espera } = lote([{ op: 'espera.reprogramar', args: { tipo: 'macro', id: 'm1', hasta: '2026-12-28' } }]).macros[0];

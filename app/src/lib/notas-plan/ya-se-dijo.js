@@ -1,8 +1,10 @@
 // Un atraso contado en el reporte y repetido en la reunión no se suma dos veces.
 // Si hace poco una nota ya movió esa actividad los mismos días, se pregunta.
+import { raizDe, VACIAS } from './actividades.js';
 import { diaDelRegistro } from '../momento-dia.js';
 import { deIso } from './dias.js';
 import { nor } from './palabras.js';
+import { formas } from './verbos.js';
 
 const HACE_POCO = 10;
 const ISO = /^\d{4}-\d{2}-\d{2}/;
@@ -53,4 +55,24 @@ export function siYaEstaAnotado(x, { plan }) {
   if (o !== 'pend' || !q) return x;
   const suyo = (y) => !y.fin && nor(y.n) === nor(q) && (v == null || y.v === v) && [].concat(r ?? []).every((n) => y.rs?.includes(n));
   return [...plan.p, ...(plan.notas ?? [])].some(suyo) ? { ...x, op: { o: 'sobre', igual: true, anotado: q } } : x;
+}
+
+// Uno parecido, "Revisar las encuestas rechazadas" y "Revisar las encuestas
+// rechazadas de Lima": puede ser el mismo o ser otro, y se pregunta (R38, 25 dic).
+const palabrasDeEncargo = (q) => new Set((nor(q).match(/[a-zñ]{4,}/g) ?? []).filter((w) => !VACIAS.has(w) && !formas(w).some((f) => f.t === 'i')).map(raizDe));
+function sonParecidos(a, b) {
+  const [x, y] = [palabrasDeEncargo(a), palabrasDeEncargo(b)];
+  const iguales = [...x].filter((w) => y.has(w)).length;
+  return iguales > 1 && iguales / Math.max(x.size, y.size) >= 2 / 3;
+}
+export function preguntarSiEsElMismo(x, { plan, anclas }) {
+  const { o, q, r } = x.op;
+  if (o !== 'pend' || !q) return x;
+  const quienes = [].concat(r ?? []).filter(Boolean);
+  const suyo = [...(plan.notas ?? []), ...plan.p].find((y) => !y.fin && (!quienes.length || !y.rs?.length || quienes.some((n) => y.rs.includes(n))) && sonParecidos(q, y.n));
+  if (!suyo) return x;
+  const mismo = { o: 'sobre', igual: true, anotado: suyo.n, ya: 'anotado' };
+  const dicho = anclas.findLast((a) => a.i >= x.ini && a.i < x.fin && (a.ya === 'anotado' || a.ya === 'otro' || (a.k === 'solo' && a.o === 'sobre')));
+  if (dicho) return { ...x, elegida: true, op: dicho.k === 'solo' ? { o: 'sobre' } : dicho.ya === 'otro' ? x.op : mismo };
+  return { ...x, op: { o: 'duda', id: x.op.id, c: mismo }, opciones: [mismo, { ...x.op, ya: 'otro' }] };
 }

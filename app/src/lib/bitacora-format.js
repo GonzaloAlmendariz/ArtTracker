@@ -91,6 +91,19 @@ export function anotarEnCompromiso(texto, indice, pieza) {
   return cambiado ? salida.join('\n') : texto;
 }
 
+// El compromiso número `indice` con otra fecha: la nueva ocupa el lugar de la que
+// tenía, o de su plazo ("esta semana"), y si no tenía ninguna va al final.
+// `escrita`: la fecha dicha a mano en la línea ("30 set"), si no es una ficha.
+export function cambiarFechaDeCompromiso(texto, indice, pieza, escrita = null) {
+  const lineas = String(texto ?? '').replace(/\r\n?/g, '\n').split('\n');
+  let encontradas = -1;
+  const lugar = lineas.findIndex((linea) => /^[-*]\s+\[[ xX]\]/.test(linea) && (encontradas += 1) === indice);
+  if (lugar < 0) return texto;
+  const suya = escrita && lineas[lugar].includes(escrita) ? escrita : [/@\[[^\]\n]*\]\(fecha:[^)\n]*\)/, /@\[[^\]\n]*\]\(plazo:[^)\n]*\)/].find((patron) => patron.test(lineas[lugar]));
+  lineas[lugar] = suya ? lineas[lugar].replace(suya, () => pieza) : `${lineas[lugar].trimEnd()} ${pieza}`;
+  return lineas.join('\n');
+}
+
 const esInicioBloque = (linea) => /^(#{1,3}\s+|>\s?|[-*]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+|---\s*$)/.test(linea);
 
 // Referencias: una persona del equipo o una fecha, escritas como pieza y no
@@ -217,7 +230,12 @@ export const CIERRES_EN_LINEA = [
   // Se pasó a otra reunión: no se hizo, pero ya no vive aquí. Lo escribe la
   // app al arrastrar un pendiente, no se ofrece para teclear.
   { valor: 'arrastrado', etiqueta: 'Arrastrado', cierra: false },
+  // Se decidió no hacerlo: no se cumplió, pero deja de estar pendiente. Lo
+  // escribe la app al responder el acuerdo en la reunión.
+  { valor: 'descartado', etiqueta: 'Ya no va', cierra: false },
 ];
+// Los que pone la app: no se ofrecen al teclear y sacan la línea de lo pendiente.
+export const CIERRES_DE_LA_APP = new Set(['arrastrado', 'descartado']);
 
 // Tipos de línea que el acta entiende. Cada uno se escribe como su etiqueta en
 // negrita al inicio («**Estado:** …»), que es lo que leen la ficha y la
