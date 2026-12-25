@@ -74,7 +74,7 @@ import { diasDeAgenda, separarDia, sigueEnCurso } from '../../lib/calendario-dia
 import { DIAS_DE_LA_SEMANA, finPropuesto, primerDiaDeSerie, textoDeRepeticion } from '../../lib/repeticion.js';
 import { nombreCortoFeriado } from '../../lib/feriados-peru.js';
 import { finTrasInicio } from '../../lib/selector-hora.js';
-import { diasEntre, horaDeMinutos, planDeMovimiento, planDeSerie, sePuedeMover, sePuedeMoverDeHora } from '../../lib/calendario-mover.js';
+import { diasEntre, horaDeMinutos, planDeMovimiento, planDeSerie, quedaAlMover, sePuedeMover, sePuedeMoverDeHora } from '../../lib/calendario-mover.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
@@ -1296,7 +1296,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // Mover una macro o una micro se explica en una nota antes de guardarse,
   // igual que en el Cronograma y el Plan. Mientras tanto el calendario se ve
   // como va a quedar, con lo que se mueve con ella.
-  const cambio = useCambioPropuesto({ data: guardada, hoy: hoyISO(), toast: useToast() });
+  const cambio = useCambioPropuesto({ data: guardada, hoy: hoyISO(), toast: useToast(), donde: soloLectura ? null : 'calendario' });
   const data = cambio.dibujo;
   const reunion = useReunionAbierta();
   const efectoAlCumplir = useEfectoAlCumplir();
@@ -1890,13 +1890,14 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     nuevoEvento(fecha, columna, { horaInicio: horaDeMinutos(inicio), horaFin: horaDeMinutos(Math.min(1425, inicio + 60)) });
   };
   // Mientras se arrastra: si a alguien ya se le juntan varias entregas ese día.
-  const avisoAlMover = (evento, dias) => {
-    if (!dias) return null;
+  const avisoAlMover = (evento, queda) => {
     const feriados = feriadosSet(data);
-    const carga = avisoDeCarga(eventosGuardados, { responsableIds: evento.responsableIds, fecha: addDays(evento.fechaFin, dias), salvo: evento.id },
+    const carga = avisoDeCarga(eventosGuardados, { responsableIds: evento.responsableIds, fecha: queda.fin, salvo: evento.id },
       { hoy: hoyISO(), esHabil: (iso) => !esFinDeSemana(iso) && !feriados.has(iso) });
     return carga && textoDeCarga(carga, data.responsables)[0];
   };
+  // La fecha que se ve al arrastrar es la que queda al soltar.
+  const quedaEn = (evento, dias) => quedaAlMover(data, evento, dias, cambio.comoQueda);
   // Mover arrastrando o con «Mover» en el detalle. Una fecha pactada con el
   // cliente pide antes su motivo; una serie se confirma en su formulario.
   const [movimiento, setMovimiento] = useState(null);
@@ -2388,7 +2389,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             clave={(vista === 'mes' ? layoutMes : layoutSemana).segmentos.map((x) => `${x.evento.id}:${x.semana}:${x.columnaInicio}:${x.carril}`).join('|')} />
           {enTelefono && tira()}
           <ElevarActividad raiz=".cal-canvas" />
-          {!soloLectura && <ArrastreCalendario raiz=".cal-canvas" eventoDe={(id) => eventos.find((e) => e.id === id)} onSoltar={moverEvento} avisoDe={avisoAlMover}
+          {!soloLectura && <ArrastreCalendario raiz=".cal-canvas" eventoDe={(id) => eventos.find((e) => e.id === id)} onSoltar={moverEvento} quedaEn={quedaEn} avisoDe={avisoAlMover}
             onCrear={(fecha, franja) => nuevoEvento(fecha, nuevoEventoRef.current, franja)} />}
           {vista === 'mes' && <div className="cal-month">
             <div className="cal-weekdays">{DIAS_LARGOS.map((d) => <span key={d}>{d}</span>)}</div>
@@ -2668,7 +2669,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       {movimiento && <MotivoCambioDialog nombre={movimiento.nombre} textoCancelar="No mover" onClose={() => setMovimiento(null)}
         onGuardar={(motivo) => { setMovimiento(null); aplicarMovimiento(movimiento, motivo); }} />}
       {cambio.hay && (
-        <ExplicarCambio data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
+        <ExplicarCambio borrador={cambio.borrador} data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
           anclaDe={(clave) => { const r = piezaDe(clave)?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, columna: r.left, dias: 0 } : null; }}
           alProponer={cambio.proponer} alVer={cambio.setVisto} alCerrar={cambio.cerrar} />
       )}

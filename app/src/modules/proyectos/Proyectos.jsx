@@ -1764,7 +1764,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
   // Cambiar una fecha se explica en una nota antes de guardarse: mientras
   // tanto el plan se ve como va a quedar, con lo que se mueve con ella.
   const toast = useToast();
-  const cambio = useCambioPropuesto({ data: guardada, hoy: hoyISO(), toast });
+  const cambio = useCambioPropuesto({ data: guardada, hoy: hoyISO(), toast, donde: `plan:${proyectoGuardado.id}` });
   const data = cambio.dibujo;
   const proyecto = data === guardada ? proyectoGuardado : data.proyectos.find((p) => p.id === proyectoGuardado.id) ?? proyectoGuardado;
   const reunion = useReunionAbierta();
@@ -3059,7 +3059,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
         </ConfirmActionDialog>
       )}
       {cambio.hay && (
-        <ExplicarCambio data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
+        <ExplicarCambio borrador={cambio.borrador} data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
           anclaDe={(clave) => { const r = filaDe(clave)?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, columna: r.left, dias: 0 } : null; }}
           alTapar={(clave, borde) => dejarALaVista(filaDe(clave), borde)}
           alProponer={cambio.proponer} alVer={cambio.setVisto}

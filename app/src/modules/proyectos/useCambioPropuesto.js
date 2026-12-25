@@ -1,7 +1,8 @@
 // Lo que se movió en el cronograma y todavía no se explica (dueño, 23 dic). El
 // cronograma lo dibuja donde se soltó; nada se guarda hasta que la nota lo diga
 // (ExplicarCambio.jsx).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import { efectoDe, frasesDe } from '../../lib/notas-plan/ayudas-del-cambio.js';
 import { conLoMovido, loMovido, pedidoDe, tramoDe } from '../../lib/notas-plan/cambio-del-cronograma.js';
@@ -9,6 +10,7 @@ import { deIso } from '../../lib/notas-plan/dias.js';
 import { crearTaller } from '../../lib/notas-plan/nota.js';
 
 const VACIAS = new Map();
+const NINGUNA = [];
 const COLECCION = { macro: 'macros', micro: 'micros' };
 
 // Lo único que el plan no acepta es una macro que empiece después de algo suyo
@@ -33,9 +35,18 @@ function dondeEstaban(data, datos) {
   return salida;
 }
 
-export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
+// `donde`: la pantalla y el proyecto. Lo que se movió y lo que se iba escribiendo
+// se guardan ahí mientras no se decida, y siguen al volver (dueño, 25 dic).
+export function useCambioPropuesto({ data, hoy: hoyIso, toast, donde = null }) {
   const hoy = deIso(hoyIso);
-  const [movidas, setMovidas] = useState([]);
+  const clave = donde && `arttracker:borrador-cambio:${donde}`;
+  // Lo de un proyecto no se arrastra a otro al cambiar de uno a otro.
+  const [puestas, setPuestas] = useState({ clave, lista: NINGUNA });
+  const movidas = puestas.clave === clave ? puestas.lista : NINGUNA;
+  const setMovidas = (lista) => setPuestas({ clave, lista });
+  const [recuperado, setRecuperado] = useState(null);
+  const textoRef = useRef('');
+  const decididoRef = useRef(false);
   const [visto, setVisto] = useState(null); // el plan que se dibuja mientras se escribe
   const [seVa, setSeVa] = useState(false);
   const hay = movidas.length > 0;
@@ -46,6 +57,31 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
     }
     return tallerRef.current.taller;
   };
+
+  const guardar = () => {
+    if (!clave || decididoRef.current || !movidas.length) return;
+    guardarBorrador(clave, { movidas: movidas.map(({ kind, id, pedido }) => ({ kind, id, ahora: pedido })), texto: textoRef.current });
+  };
+  const alEscribir = (texto) => { textoRef.current = texto; guardar(); };
+  // Se guardó o se dejó como estaba: ya no hay nada que recuperar.
+  const olvidar = () => { decididoRef.current = true; textoRef.current = ''; setRecuperado(null); if (clave) borrarBorrador(clave); };
+  useLayoutEffect(() => {
+    decididoRef.current = false;
+    textoRef.current = '';
+    setVisto(null);
+    setSeVa(false);
+    setRecuperado(null);
+    const previo = clave && leerBorrador(clave);
+    if (!previo) return;
+    // Lo que ya no se puede mover así (se hizo, se borró o ya quedó en esa fecha) no vuelve.
+    const siguen = (previo.movidas ?? []).map((que) => loMovido(data, que, taller()))
+      .filter((m) => m && frasesDe(m, { data, taller: taller(), hoy, cuantas: 1 }).length);
+    if (!siguen.length) { borrarBorrador(clave); return; }
+    textoRef.current = previo.texto ?? '';
+    setRecuperado(previo);
+    setMovidas(siguen);
+  }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(guardar, [movidas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // `ahora` trae las fechas, los días o las personas con que quedó.
   // Se suma a lo que ya se había movido de lo mismo.
@@ -85,6 +121,7 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
       return;
     }
     setSeVa(false);
+    decididoRef.current = false;
     setMovidas(movidas.some((x) => x.clave === clave) ? movidas.map((x) => (x.clave === clave ? m : x)) : [...movidas, m]);
   };
   const cerrar = () => { setMovidas([]); setVisto(null); setSeVa(false); };
@@ -102,5 +139,5 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast }) {
   // Dónde estaba cada barra que ahora está en otro sitio.
   const estaban = useMemo(() => dondeEstaban(data, dibujo), [dibujo, data]);
 
-  return { hoy, movidas, hay, seVa, proponer, comoQueda, ensayar, cerrar, dibujo, estaban, setVisto, taller: hay ? taller() : null };
+  return { borrador: { recuperado, alEscribir, olvidar }, hoy, movidas, hay, seVa, proponer, comoQueda, ensayar, cerrar, dibujo, estaban, setVisto, taller: hay ? taller() : null };
 }

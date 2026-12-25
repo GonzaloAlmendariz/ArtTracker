@@ -105,6 +105,13 @@ export function planDeMovimiento(data, evento, { dias = 0, franja = null } = {})
   };
 }
 
+// Del día en que empieza al día en que termina si se suelta ahí. Una actividad del
+// plan pasa de largo los días que no se trabajan (`comoQueda`, de useCambioPropuesto).
+export function quedaAlMover(data, evento, dias, comoQueda) {
+  const actividad = dias ? planDeMovimiento(data, evento, { dias })?.actividad : null;
+  return actividad ? comoQueda(actividad) : { inicio: addDays(evento.fechaInicio, dias), fin: addDays(evento.fechaFin, dias) };
+}
+
 // El cambio de una serie, una vez elegido el alcance.
 export function planDeSerie({ id, nombre, de, fecha, horaInicio, horaFin }, alcance) {
   const cuando = `${de === fecha ? '' : `pasa al ${fmtCorto(fecha)}`}${horaInicio ? `${de === fecha ? 'pasa a las' : ','} ${horaInicio}` : ''}`;

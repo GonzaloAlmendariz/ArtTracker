@@ -65,10 +65,11 @@
 .gantt.con-cadena .gantt-dependencies > path:not(.en-cadena, .gantt-dependencia-toque) { opacity: .2; }
 .gantt.con-cadena .gantt-dependencies > path.en-cadena { stroke: var(--primary); stroke-width: 1.5; opacity: 1; }
 
-/* Mientras se arrastra, la barra se detiene en los días que se trabajan y lo
+/* Mientras se arrastra, la barra va con el puntero, sin demora, y lo
    que depende de ella la acompaña, punteado, hasta donde quedaría. */
 .gantt.es-moviendo .gantt-pieza { transition: left var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-std); }
-.gantt.es-moviendo .gantt-pieza.is-en-drag { transition-duration: var(--dur-fast); }
+.gantt .gantt-pieza.is-en-drag:not(.is-etapa) { transition: none; }
+.gantt.es-moviendo .gantt-pieza.is-etapa.is-en-drag { transition-duration: var(--dur-fast); }
 .gantt-pieza.es-posible .gantt-barra { outline: 1.5px dashed var(--p-color, var(--primary)); outline-offset: 1px; opacity: .72; }
 .gantt-fecha-nueva { margin-inline-end: var(--space-2); color: var(--text); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {

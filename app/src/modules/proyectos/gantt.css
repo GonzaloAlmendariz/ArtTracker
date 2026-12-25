@@ -728,7 +728,33 @@
   display: flex; align-items: center;
 }
 .gantt-pieza { z-index: 1; }
-.gantt-pieza.is-en-drag { z-index: 6; }
+/* La que se arrastra va con el puntero, por debajo de la columna de nombres. Lo
+   corrido lo escribe Gantt.jsx sin volver a dibujar; al soltarla deja de contar
+   y se desliza hasta su sitio. */
+.gantt-pieza.is-en-drag { z-index: 4; }
+.gantt-pieza.is-en-drag:not(.is-etapa) {
+  left: calc(var(--col) * var(--day-w) + 2px + var(--corre-izq, 0px));
+  width: calc(var(--span) * var(--day-w) - var(--space-1) + var(--corre-der, 0px) - var(--corre-izq, 0px));
+}
+/* Su responsable tapaba la sombra: vuelve al soltarla. */
+.gantt-barra-texto-fuera { transition: opacity var(--dur-fast) var(--ease-std); }
+.gantt-pieza.is-en-drag > .gantt-barra-texto-fuera { opacity: 0; }
+/* Dónde quedará al soltarla: salta de día en día y pasa de largo los que no se trabajan. */
+.gantt-sombra {
+  position: absolute;
+  left: calc(var(--col) * var(--day-w) + 1px);
+  width: calc(var(--span) * var(--day-w) - 2px);
+  z-index: 1; /* sobre la columna del feriado, que la partía en dos */
+  /* Apenas más alta que la barra: en el teléfono la fila crece con el nombre. */
+  top: 0; bottom: 0; margin-block: auto;
+  height: min(100%, calc(var(--gantt-bar-micro) + var(--space-2)));
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--p-color, var(--primary)) 20%, transparent);
+  pointer-events: none;
+  transition: left var(--dur-fast) var(--ease-out), width var(--dur-fast) var(--ease-out);
+}
+.gantt-sombra.is-macro:not(.es-evento) { height: min(100%, calc(var(--gantt-bar-micro) + var(--space-4))); }
+@media (prefers-reduced-motion: reduce) { .gantt-sombra { transition: none; } }
 
 /* El cruce, en su propia línea: junto a las fechas no cabía en el teléfono. */
 .gantt-drag-hint > b { position: absolute; right: 0; bottom: calc(100% + 2px); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-weight: 600; box-shadow: var(--shadow-popover); }
@@ -840,8 +866,10 @@
 }
 .gantt-barra.is-micro:hover { box-shadow: var(--shadow-low); }
 .gantt-barra.is-micro.estado-hecha { opacity: .5; }
-.gantt-pieza.is-en-drag .gantt-barra {
+.gantt-body .gantt-pieza.is-en-drag .gantt-barra {
   box-shadow: var(--shadow-popover);
+  background: color-mix(in srgb, var(--p-color) 52%, var(--surface));
+  border-color: color-mix(in srgb, var(--p-color) 78%, var(--border));
   cursor: grabbing;
 }
 
@@ -1239,7 +1267,7 @@
   pointer-events: none;
 }
 .gantt-body:has(> .gantt-dependencies) .gantt-pieza { z-index: 3; }
-.gantt-body:has(> .gantt-dependencies) .gantt-pieza.is-en-drag { z-index: 6; }
+.gantt-body:has(> .gantt-dependencies) .gantt-pieza.is-en-drag { z-index: 4; }
 /* El nombre que sale al costado de una barra queda legible si una flecha
    pasa por debajo. */
 .gantt-body:has(> .gantt-dependencies) .gantt-barra-texto-fuera {

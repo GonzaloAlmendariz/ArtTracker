@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useToast } from '@astryxdesign/core/Toast';
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
 import EditorRico from '../../components/EditorRico.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Avatar } from '../../components/ui.jsx';
@@ -82,15 +83,16 @@ function Parte({ parte, porId, alCorregir, alMover }) {
 // mientras se escribe. `alProponer`: mover otra vez lo mismo, a lo que dice la
 // nota. `alCerrar()`: se guardó o se dejó como estaba. `porTecla`: se está
 // moviendo con las flechas.
+// `borrador`: lo que se escribió antes de cambiar de pantalla (useCambioPropuesto).
 // `seVa`: la barra volvió a su sitio y ya no hay nada que explicar.
 export default function ExplicarCambio(entradas) {
   const [saliendo, setSaliendo] = useState(false);
   // Al irse se queda con lo que mostraba: los datos ya cambiaron.
   const quieta = useRef(entradas);
   if (!saliendo) quieta.current = entradas;
-  const { data, mutate, taller, movidas, hoy, reunion = null, seVa = false, llama = 0, anclaDe, porTecla = null, alTapar, alProponer, alVer, alCerrar } = quieta.current;
+  const { data, mutate, taller, movidas, hoy, reunion = null, seVa = false, llama = 0, anclaDe, porTecla = null, alTapar, alProponer, alVer, alCerrar, borrador } = quieta.current;
   const toast = useToast();
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(borrador.recuperado?.texto ?? '');
   const [error, setError] = useState(null);
   const [avisa, setAvisa] = useState(0);
   const [verTodas, setVerTodas] = useState(false);
@@ -207,7 +209,7 @@ export default function ExplicarCambio(entradas) {
   // ── Guardar o dejar como estaba ─────────────────────────────────────────
   const cerrado = useRef(0);
   const cerrar = () => { window.clearTimeout(cerrado.current); alCerrar(); };
-  const irse = () => { setSaliendo(true); window.clearTimeout(cerrado.current); cerrado.current = window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
+  const irse = () => { borrador.olvidar(); setSaliendo(true); window.clearTimeout(cerrado.current); cerrado.current = window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
   const salir = () => { alVer(data); irse(); };
   // ⌘Z antes de guardar devuelve la barra a su sitio, como "No mover". Con algo
   // escrito vuelve al texto, para no perderlo.
@@ -358,6 +360,7 @@ export default function ExplicarCambio(entradas) {
       style={{ left: lugarPanel?.left, top: lugarPanel?.top, bottom: lugarPanel?.top == null ? lugarPanel?.bottom ?? 0 : undefined, '--p-color': colorPintado(proyecto?.color ?? 'var(--primary)') }}>
       <EstampasDeCapsulas destino={raiz} personas={data.responsables ?? []} proyectos={[proyecto]} />
       <div className="exp-cuerpo">
+        {borrador.recuperado?.texto && <AvisoBorrador borrador={borrador.recuperado} />}
         {filas.map((f) => (
           <div key={f.clave} className="exp-movida">
             <h2>{f.nombre}</h2>
@@ -387,7 +390,7 @@ export default function ExplicarCambio(entradas) {
           <div ref={hoja} className="np-lienzo" onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editor?.commands.focus('end'); } }}>
             <EditorRico
               value={texto}
-              onChange={(valor) => { setTexto(valor); setError(null); }}
+              onChange={(valor) => { setTexto(valor); setError(null); if (!saliendo) borrador.alEscribir(valor); }}
               limite={LIMITE}
               sinBarra
               alListo={setEditor}
