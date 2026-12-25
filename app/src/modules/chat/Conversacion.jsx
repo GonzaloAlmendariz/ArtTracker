@@ -19,7 +19,7 @@ import { encoger, prepararViaje } from './viaje.js';
 import { useChat, useConversacion } from './chat-contexto.jsx';
 import { respuestasPorPregunta } from '../../lib/chat-estado.js';
 import { useRecienAgregados } from '../../lib/use-recien-agregados.js';
-import { deslizar, desplazamiento, hueco } from '../../lib/deslizar-mensajes.js';
+import { deslizar, desplazamiento, hueco, faltaParaElFinal } from '../../lib/deslizar-mensajes.js';
 import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observacion.js';
 import TextoMensaje from './TextoMensaje.jsx';
 import Avatar, { AvatarCanal, Iniciales } from './Avatar.jsx';
@@ -469,7 +469,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   revisar.current = revisarVistos;
   useEffect(() => () => clearTimeout(quieto.current), []);
   function medirLugar(ol) {
-    const falta = ol.scrollHeight - ol.scrollTop - ol.clientHeight;
+    const falta = faltaParaElFinal(ol, finRef.current);
     pegadoAbajo.current = falta < 48;
     setArriba(falta > 160);
     if (falta < 48) setLlegaron(0);
