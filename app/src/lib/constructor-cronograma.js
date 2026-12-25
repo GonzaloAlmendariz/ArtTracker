@@ -382,10 +382,12 @@ export function entregablesDeMacro(macro) {
 // Aplica la plantilla al proyecto: fases, macros con su predecesora y los
 // entregables de la plantilla. Devuelve un mutador.
 // `plantilla`: en lugar de `plantillaId`, una plantilla ya armada.
+// `reparto`: { indice de la macro: personaId }, para que cada una nazca con quien
+// la hará; las que no están quedan sin asignar. Sin él, `responsableIds` en todas.
 // `sinEntregables`: claves (entregablesDeMacro) de los que no van.
 // Las macros de una plantilla de ciclo traen además su carpeta de Drive, su
 // enlace y `esperaA`: el paso cuyo entregable debe estar aprobado antes.
-export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, inicio, hasta = null, responsableIds = [], sinEntregables = [] }) => (d) => {
+export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, inicio, hasta = null, responsableIds = [], reparto = null, sinEntregables = [] }) => (d) => {
   const plan = planDePlantilla(plantilla ?? plantillaId, inicio, { hasta, feriados: feriadosSet(d) });
   if (!plan) return d;
   const quitar = new Set(sinEntregables);
@@ -399,9 +401,10 @@ export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, in
     if (siguiente === antes) return d;
     const etapaId = siguiente.proyectos.find((p) => p.id === proyectoId).etapas.at(-1).id;
     for (const macro of fase.macros) {
+      const quienes = reparto ? [reparto[macro.indice]].filter(Boolean) : responsableIds;
       const predecesora = macro.despuesDe ? idPorIndice.get(macro.despuesDe) : null;
       siguiente = addMacro({
-        proyectoId, etapaId, nombre: macro.nombre, inicio: macro.inicio, fin: macro.fin, responsableIds,
+        proyectoId, etapaId, nombre: macro.nombre, inicio: macro.inicio, fin: macro.fin, responsableIds: quienes,
         evento: macro.evento === true,
         predecesoraClave: predecesora ? claveActividadCronograma('macro', predecesora) : null,
       })(siguiente);
@@ -413,7 +416,7 @@ export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, in
       if (macro.esperaA) esperas.push({ macroId: creada.id, pasoId: macro.esperaA });
       entregablesDeMacro(macro).forEach(({ clave, nombre }, i) => {
         if (quitar.has(clave)) return;
-        siguiente = addEntregable(proyectoId, { nombre, fecha: macro.fin, macroId: creada.id, responsableIds })(siguiente);
+        siguiente = addEntregable(proyectoId, { nombre, fecha: macro.fin, macroId: creada.id, responsableIds: quienes })(siguiente);
         const entregable = siguiente.proyectos.find((p) => p.id === proyectoId).entregables.at(-1);
         if (macro.carpeta != null) siguiente = fijarCarpetaEntregable({ proyectoId, entregableId: entregable.id, carpeta: macro.carpeta })(siguiente);
         // La espera va al primer entregable del paso; si se quitó, no se

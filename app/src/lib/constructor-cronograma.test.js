@@ -156,6 +156,9 @@ test('aplicarPlantilla crea fases, macros con predecesora y entregables', () => 
   assert.equal(d.macros[1].predecesoraClave, `macro:${d.macros[0].id}`);
   assert.equal(d.proyectos[0].entregables.length, 3);
   assert.ok(d.macros.every((m) => d.proyectos[0].etapas.some((e) => e.id === m.etapaId && m.inicio >= e.inicio && m.fin <= e.fin)));
+  const repartida = aplicarPlantilla({ plantillaId: 'encuesta', proyectoId: 'p1', inicio: '2026-10-05', reparto: { '0.2': 'r1' } })(vacio);
+  assert.deepEqual(repartida.macros.filter((m) => m.responsableIds.length).map((m) => m.nombre), ['Revisión del instrumento con el cliente']);
+  assert.deepEqual(repartida.proyectos[0].entregables.map((e) => e.responsableIds ?? []), [['r1'], [], []], 'el entregable es de quien hace su macro');
   const soloFases = aplicarPlantilla({ plantillaId: 'fases', proyectoId: 'p1', inicio: '2026-10-05' })(vacio);
   assert.equal(soloFases.proyectos[0].etapas.length, 4);
   assert.equal(soloFases.macros.length, 0);

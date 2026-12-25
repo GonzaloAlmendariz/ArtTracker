@@ -22,6 +22,24 @@ import Reacomodo from './Reacomodo.jsx';
 import { Avatar, IconButton } from './ui.jsx';
 import './funciones.css';
 
+// Guarda quién tiene cada función y pasa los pendientes elegidos, con Deshacer.
+export function guardarFunciones({ toast, mutate, data, proyecto, antes, despues, pasan = [], cuantos = 0, mensaje = `Funciones de ${proyecto.nombre} guardadas` }) {
+  const proyectoId = proyecto.id;
+  const quien = (id) => data.responsables.find((p) => p.id === id)?.nombre;
+  const funciones = cambiarFunciones({ proyectoId, antes, despues, fecha: hoyISO() });
+  // Si el proyecto cambió después de guardar, deshacer revierte solo las
+  // funciones y lo que se pasó, y conserva lo demás.
+  const sinFunciones = cambiarFunciones({ proyectoId, antes: despues, despues: antes, fecha: hoyISO() });
+  aplicarConDeshacer({
+    toast,
+    mutate,
+    cambio: (d) => pasarPendientes({ proyectoId, relevos: pasan })(funciones(d)),
+    siCambioDespues: (d) => sinFunciones(devolverPendientes({ proyectoId, relevos: pasan, previo: data })(d)),
+    mensaje: cuantos ? `Funciones guardadas. ${cuantos === 1 ? '1 pendiente pasó' : `${cuantos} pendientes pasaron`} a ${[...new Set(pasan.map((r) => quien(r.a)))].join(' y ')}` : mensaje,
+    uniqueID: 'funciones-proyecto',
+  });
+}
+
 export default function EditorFunciones({ data, proyecto, mutate, funcion = null, onCerrar }) {
   const toast = useToast();
   const listaRef = useRef(null);
@@ -58,19 +76,7 @@ export default function EditorFunciones({ data, proyecto, mutate, funcion = null
     if (recurso) agregar({ responsabilidad, sujetoTipo: 'recurso', responsableId: null, recurso });
   };
   const aplicar = (pasan = [], cuantos = 0, despues = borrador) => {
-    const proyectoId = proyecto.id;
-    const funciones = cambiarFunciones({ proyectoId, antes, despues, fecha: hoyISO() });
-    // Si el proyecto cambió después de guardar, deshacer revierte solo las
-    // funciones y lo que se pasó, y conserva lo demás.
-    const sinFunciones = cambiarFunciones({ proyectoId, antes: despues, despues: antes, fecha: hoyISO() });
-    aplicarConDeshacer({
-      toast,
-      mutate,
-      cambio: (d) => pasarPendientes({ proyectoId, relevos: pasan })(funciones(d)),
-      siCambioDespues: (d) => sinFunciones(devolverPendientes({ proyectoId, relevos: pasan, previo: data })(d)),
-      mensaje: cuantos ? `Funciones guardadas. ${cuantos === 1 ? '1 pendiente pasó' : `${cuantos} pendientes pasaron`} a ${[...new Set(pasan.map((r) => personas.get(r.a)?.nombre))].join(' y ')}` : `Funciones de ${proyecto.nombre} guardadas`,
-      uniqueID: 'funciones-proyecto',
-    });
+    guardarFunciones({ toast, mutate, data, proyecto, antes, despues, pasan, cuantos });
     onCerrar();
   };
   const guardar = () => {
@@ -240,7 +246,7 @@ const tieneFuncion = (asignaciones, relevo, id) => asignaciones.some((x) => x.re
 // pasa; con cualquiera de las dos respuestas, las funciones quedan guardadas.
 // Si nadie entró en su lugar, primero se elige a quién pasarlos. La X regresa al
 // editor sin perder lo elegido.
-function PasarPendientes({ data, proyecto, personas, relevos: dados, candidatos, onVolver, onAplicar }) {
+export function PasarPendientes({ data, proyecto, personas, relevos: dados, candidatos, onVolver, onAplicar }) {
   const [elegidas, setElegidas] = useState({});
   const claveDe = (r) => `${r.de}:${r.funciones.join()}`;
   const relevos = dados.map((r) => ({ ...r, abierto: !r.a, a: r.a ?? elegidas[claveDe(r)] ?? null }));
