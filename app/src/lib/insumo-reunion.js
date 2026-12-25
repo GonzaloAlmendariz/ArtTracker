@@ -5,6 +5,8 @@
 import { textoPlano } from './bitacora-format.js';
 import { compromisosDeEntrada } from './compromisos.js';
 import { addDays, entregableCerrado, ETAPA_ESTUDIO_LABEL, internoTerminado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
+import { acuerdosAbiertos } from './acuerdos-abiertos.js';
+import { quienesPorNombre } from './encargos-de-nota.js';
 import { actividadAbierta, loQueEsperoDeOtros, textoEspera } from './esperas.js';
 import { calendarioDe } from './notas-plan/desde-datos.js';
 import { aIso, conDia, crearCalendario, deIso, enDias } from './notas-plan/dias.js';
@@ -16,6 +18,7 @@ import { equipoDeLaReunion, temasDeNotas } from './reunion-estatus.js';
 import { proximaReunionDe } from './dia-de-reunion.js';
 import { sesionesDeEstatus } from './reuniones.js';
 import { cicloDe } from './revision.js';
+import { agruparMovimientosSeguidos } from './historial-actividad.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 import { diaDelRegistro } from './momento-dia.js';
 
@@ -75,10 +78,11 @@ const suyasDe = (sesion, proyectoId) => lista(sesion?.notas).filter((n) => n.pro
 const encargosDe = (nota) => compromisosDeEntrada(nota).filter((c) => !c.arrastrado)
   .map((c) => ({ que: 'encargo', texto: c.titulo, quienes: c.responsableIds, fecha: c.fecha, hecho: c.completada }));
 const sinRepetir = (acuerdos) => acuerdos.filter((a, i) => !a.texto || acuerdos.findIndex((b) => (b.texto ?? b.nombre) === a.texto) === i);
-const acuerdosDe = (sesion, proyectoId) => sinRepetir(suyasDe(sesion, proyectoId).flatMap((n) => [
+const acuerdosDe = (data, sesion, proyectoId) => sinRepetir(suyasDe(sesion, proyectoId).flatMap((n) => [
   ...decisionesDeNota(n).map((texto) => ({ que: 'decision', texto })),
   ...encargosDe(n),
-  ...lista(n.plan).filter((c) => c.que === 'pendiente' && c.nombre && !c.id).map((c) => ({ que: 'encargo', texto: c.nombre, quienes: [], fecha: c.a ?? null, hecho: n.seguimientoEstado === 'resuelto' })),
+  ...lista(n.plan).filter((c) => c.que === 'pendiente' && c.nombre && !c.id && c.respuesta !== 'descartado')
+    .map((c) => ({ que: 'encargo', texto: c.nombre, quienes: quienesPorNombre(data, c.de), fecha: c.a ?? null, hecho: c.respuesta === 'terminado' || n.seguimientoEstado === 'resuelto' })),
 ]));
 
 // ── Los acuerdos ─────────────────────────────────────────────────────────────
@@ -96,11 +100,21 @@ function conLoUltimo(cambios) {
   return salida.filter((c) => !(['fecha', 'inicio'].includes(c.que) && c.de === c.a && !c.hora));
 }
 
+// Un encargo que pasó al plan se cuenta como está ahora: quién lo tiene, para
+// cuándo y si ya se hizo (R2, 25 dic).
+function encargoDeHoy(data, c) {
+  const micro = c.id ? lista(data?.micros).find((m) => m.id === c.id) : null;
+  return {
+    ...c, quienes: micro ? responsablesDeActividad(micro) : quienesPorNombre(data, c.de),
+    ...(micro ? { nombre: micro.nombre, a: rangoMicro(micro).fin } : {}), ...(micro?.estado === 'hecha' || c.respuesta === 'terminado' ? { hecho: true } : {}),
+  };
+}
+
 // Lo anotado en una reunión: lo decidido, los encargos y lo que cambió en el
 // plan. De una nota que no dice nada de eso queda su texto.
-export function acuerdosDeSesion(sesion, proyectoId) {
+export function acuerdosDeSesion(data, sesion, proyectoId) {
   const suyas = suyasDe(sesion, proyectoId).flatMap((n) => {
-    const delPlan = lista(n.plan).filter((c) => c.que !== 'nombrada' && c.que !== 'decision' && !c.arrastre);
+    const delPlan = lista(n.plan).filter((c) => c.que !== 'nombrada' && c.que !== 'decision' && !c.arrastre).map((c) => (c.que === 'pendiente' ? encargoDeHoy(data, c) : c));
     const dichos = [...decisionesDeNota(n).map((texto) => ({ que: 'decision', texto })), ...delPlan, ...encargosDe(n)];
     return dichos.length ? sinRepetir(dichos) : [{ que: 'nota', texto: textoPlano(n.texto, { unaLinea: true }) }];
   });
@@ -109,19 +123,26 @@ export function acuerdosDeSesion(sesion, proyectoId) {
 
 // Cuántos acuerdos dejó una reunión y cuántos encargos siguen abiertos.
 export function cifrasDeSesion(data, sesion) {
-  const acuerdos = lista(sesion?.proyectoIds).flatMap((id) => acuerdosDeSesion(sesion, id)).filter((c) => c.que !== 'nota');
-  const hecha = (c) => lista(data[c.kind === 'macro' ? 'macros' : 'micros']).some((x) => x.id === c.id && x.estado === 'hecha');
+  const acuerdos = lista(sesion?.proyectoIds).flatMap((id) => acuerdosDeSesion(data, sesion, id)).filter((c) => c.que !== 'nota');
   const existe = (c) => lista(data[c.kind === 'macro' ? 'macros' : 'micros']).some((x) => x.id === c.id);
-  const abierto = (c) => (c.que === 'encargo' ? !c.hecho : c.que === 'pendiente' && c.id ? existe(c) && !hecha(c) : false);
+  const abierto = (c) => (c.que === 'encargo' ? !c.hecho : c.que === 'pendiente' ? !c.hecho && !c.respuesta && (!c.id || existe(c)) : false);
   return { acuerdos: acuerdos.length, abiertos: acuerdos.filter(abierto).length };
 }
 
 // ── Lo que hay que conversar ─────────────────────────────────────────────────
 // Los temas anotados y lo que sigue sin resolverse. Lo atrasado no va aquí: ya
 // se ve en la fecha de su entrega.
-function porConversar(data, proyecto, { temas, abiertas, esperas, cambios, respuestas, fecha }) {
+function porConversar(data, proyecto, { temas, acuerdos, abiertas, esperas, cambios, repetidas, respuestas, salud, fecha }) {
   const puntos = temas.map((t) => ({ id: t.id, que: 'tema', texto: t.texto, entradaId: t.entradaId, linea: t.linea }));
+  puntos.push(...acuerdos);
   for (const a of abiertas) puntos.push({ id: `abierta:${a.id}`, que: 'abierta', texto: a.nombre, detalle: textoEspera(a.espera), fecha: a.fin ?? null });
+  // Lo que ya cambió de fecha varias veces (R13): con lo que sigue abierto, en su
+  // misma línea.
+  for (const r of repetidas) {
+    const suya = puntos.find((p) => p.id === `abierta:${r.id}`);
+    if (suya) suya.detalle = [r.detalle, suya.detalle].filter(Boolean).join('. ');
+    else puntos.push({ id: `cambios:${r.kind}:${r.id}`, que: 'cambios', texto: r.nombre, detalle: r.detalle });
+  }
   for (const e of esperas) {
     if (e.hasta && e.hasta > fecha) continue;
     puntos.push({ id: e.id, que: 'espera', texto: e.que ?? e.destraba, detalle: e.de ? `Lo envía ${e.de}` : null, fecha: e.hasta, tarde: e.vencida });
@@ -141,9 +162,36 @@ function porConversar(data, proyecto, { temas, abiertas, esperas, cambios, respu
   for (const r of respuestas) {
     if (r.estado === 'bien') continue;
     const estado = RESPUESTA_SEMANA_LABEL[r.estado];
-    puntos.push({ id: `respuesta:${r.id}`, que: 'respuesta', texto: r.nota || estado, quien: r.personaId, ...(r.nota ? { estado } : {}), detalle: textoSemanasSeguidas(semanasConAviso(data, r)) });
+    // El plan dice que va bien y quien lo hace, que no (S2): van los dos juntos.
+    const segunPlan = salud?.tono === 'bien' ? salud.texto : null;
+    puntos.push({ id: `respuesta:${r.id}`, que: 'respuesta', texto: r.nota || estado, quien: r.personaId, ...(r.nota ? { estado } : {}), ...(segunPlan ? { segunPlan } : {}), detalle: textoSemanasSeguidas(semanasConAviso(data, r)) });
   }
   return puntos;
+}
+
+// Desde el tercer cambio de fecha se conversa: "Cambió de fecha 3 veces, 12 días
+// en total" (R13). Cuentan los de un día hábil o más; los ajustes seguidos del
+// mismo día son uno. Solo lo que se movió desde la reunión anterior: lo que ya se
+// conversó no vuelve solo.
+const VARIAS_VECES = 3;
+function fechasRepetidas(data, proyecto, { desde, dif }) {
+  const contar = (kind, x, pasos) => {
+    const deVerdad = pasos.filter((c) => c?.de && c.a && Math.abs(dif(deIso(c.de), deIso(c.a))) >= 1);
+    if (deVerdad.length < VARIAS_VECES || !(diaDelRegistro(deVerdad.at(-1).cuando) > desde)) return [];
+    const total = dif(deIso(deVerdad[0].de), deIso(deVerdad.at(-1).a));
+    return [{ kind, id: x.id, nombre: x.nombre, detalle: `Cambió de fecha ${deVerdad.length} veces${total ? `, ${enDias(total)} ${total > 0 ? '' : 'antes '}en total` : ''}` }];
+  };
+  const delHistorial = (kind, x, campo) => contar(kind, x, agruparMovimientosSeguidos(x.historial).flatMap((h) => h.cambios.filter((c) => c.campo === campo).map((c) => ({ ...c, cuando: h.cuando }))));
+  const suyas = (coleccion) => lista(data[coleccion]).filter((x) => x.proyectoId === proyecto.id && x.estado !== 'hecha');
+  const macros = suyas('macros').flatMap((m) => delHistorial('macro', m, 'fin'));
+  const conMacro = new Set(macros.map((m) => m.id));
+  return [
+    ...macros,
+    // Un paso que se corrió con su macro ya está dicho en ella.
+    ...suyas('micros').filter((m) => !conMacro.has(m.macroId)).flatMap((m) => delHistorial('micro', m, 'fecha')),
+    ...lista(proyecto.entregables).filter((e) => !entregableCerrado(e) && !e.macroId && !e.microId)
+      .flatMap((e) => contar('entregable', e, lista(e.cambiosFecha).map((c) => ({ ...c, cuando: c.fecha })))),
+  ];
 }
 
 // Lo que pasó en el plan sin que lo dijera una nota: entregas cerradas, las que
@@ -283,6 +331,7 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
   const { enMarcha } = reunionEnCurso(data, { hoy });
   const temas = temasDeNotas(data, fecha);
   const esperas = loQueEsperoDeOtros(data, hoy);
+  const acuerdos = acuerdosAbiertos(data, { hoy, fecha, sin: deHoy });
   const pregunta = respuestasParaReunion(data, { fecha, hora: hora ?? '23:59' }, { dia: hoy, hora: momentoLima().hora });
   // Sin ninguna respuesta, quién falta se dice una vez y no en cada proyecto.
   const delEquipo = pregunta?.salio ? [...pregunta.porProyecto.values()] : [];
@@ -311,9 +360,12 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
     const suyas = actividades.filter((a) => a.x.proyectoId === id && !a.delEntregable && !enEntregas.has(a.x.id));
     const vencidas = pendientesDe(entregas, suyas, hoy);
     const final = proyecto.deadline ? deIso(proyecto.deadline) : null;
+    const suSalud = salud ? { ...(SALUD_SEMANAL[salud.nivel] ?? SALUD_SEMANAL.vigilado), principal: salud.principal } : null;
+    const susAcuerdos = acuerdos.get(id) ?? [];
+    const porResponder = new Set(susAcuerdos.flatMap((a) => [a.texto, a.nombre]));
     return {
       id, proyecto,
-      salud: salud ? { ...(SALUD_SEMANAL[salud.nivel] ?? SALUD_SEMANAL.vigilado), principal: salud.principal } : null,
+      salud: suSalud,
       equipo: suyo ? { respuestas: suyo.respuestas.map(({ personaId, estado }) => ({ personaId, estado })), faltan: suyo.faltanIds } : null,
       conNota: Boolean(deHoy?.proyectoIds.includes(id)),
       termina: plan.fin, corrida: plan.corrida, final,
@@ -326,14 +378,15 @@ export function insumoDeReunion(data, { hoy, fecha: suya = null }) {
         ...del('hecha', 'llego'),
         ...del('etapa'),
         ...del('fecha', 'inicio').filter((c) => !c.deEntrega),
-        ...acuerdosDe(ultima, id),
+        // Lo que sigue abierto se responde en "Por conversar".
+        ...acuerdosDe(data, ultima, id).filter((c) => c.que !== 'encargo' || c.hecho || !porResponder.has(c.texto)),
         ...del('decision'),
       ]),
       viene: entregas.filter((e) => e.fecha >= hoy),
       actividades: suyas.filter((a) => a.fecha >= hoy).map(({ id: clave, nombre, fecha: dia, quienes }) => ({ id: clave, nombre, fecha: dia, quienes })),
-      acuerdos: acuerdosDeSesion(deHoy, id),
+      acuerdos: acuerdosDeSesion(data, deHoy, id),
       puntos: porConversar(data, proyecto, {
-        temas: temas.get(id) ?? [], abiertas, esperas: esperas.filter((e) => e.proyectoId === id), cambios: plan.cambios, fecha,
+        temas: temas.get(id) ?? [], acuerdos: susAcuerdos, salud: suSalud, repetidas: fechasRepetidas(data, proyecto, { desde: base.fecha, dif }), abiertas, esperas: esperas.filter((e) => e.proyectoId === id), cambios: plan.cambios, fecha,
         respuestas: pregunta?.salio ? pregunta.porProyecto.get(id)?.respuestas ?? [] : [],
       }),
     };
@@ -371,7 +424,12 @@ const dia = (iso) => conDia(deIso(iso));
 const conCorrida = (k) => (k ? ` (${enDias(k)} ${k > 0 ? 'después' : 'antes'})` : '');
 
 // Cómo se dice cada cambio en una línea.
-export function cambioEnTexto(c) {
+const encargoEnTexto = (c, persona) => {
+  const quienes = lista(c.quienes).map((id) => persona(id)?.nombre).filter(Boolean).join(' y ');
+  const cuando = c.fecha ?? (c.que === 'pendiente' ? c.a : null);
+  return `${quienes ? `${quienes}: ` : ''}${c.texto ?? c.nombre}${c.hecho ? ' (terminado)' : cuando ? `, para el ${dia(cuando)}` : ''}`;
+};
+export function cambioEnTexto(c, { persona = () => null } = {}) {
   switch (c.que) {
     case 'fecha': return `${c.nombre}: del ${dia(c.de)} al ${dia(c.a)}${c.motivo ? `. ${c.motivo}` : ''}`;
     case 'juntas': return `${c.nombre}: ${enDias(c.corrida)} ${c.corrida > 0 ? 'después' : 'antes'}`;
@@ -382,15 +440,24 @@ export function cambioEnTexto(c) {
     case 'vencida': return `${c.nombre}: ${c.fase ? c.fase.toLocaleLowerCase('es') : 'pendiente'}, era para el ${dia(c.fecha)}`;
     case 'decision': return `Acuerdo: ${c.texto}`;
     case 'etapa': return `Etapa: ${c.texto}`;
-    case 'encargo': return `${c.texto}${c.hecho ? ': terminado' : c.fecha ? `, para el ${dia(c.fecha)}` : ''}`;
+    case 'encargo': case 'pendiente': return encargoEnTexto(c, persona);
+    case 'responsable': return `${c.nombre}: a cargo de ${c.a}`;
+    case 'en_espera': return `${c.nombre}: en espera${c.a ? ` de ${c.a}` : ''}${c.de ? `, de ${c.de}` : ''}`;
+    case 'riesgo': return `${c.nombre}: problema`;
+    case 'sin_riesgo': return `${c.nombre}: resuelto`;
+    case 'empezo': return `${c.nombre}: en marcha`;
+    case 'abierta': return `${c.nombre}${c.a ? `: sigue hasta ${c.a}` : ''}`;
+    case 'quizas': return `${c.nombre}${c.a ? `: puede pasar al ${dia(c.a)}` : ''}`;
+    case 'sin_cambios': return `${c.nombre ?? 'Todo'}: sin cambios`;
+    case 'espera': return `En espera de ${c.nombre}${c.de ? `, de ${c.de}` : ''}${c.a ? `, para el ${dia(c.a)}` : ''}`;
     default: return c.nombre ?? c.texto ?? '';
   }
 }
 
 export function puntoEnTexto(p, { persona = () => null } = {}) {
-  const quien = p.quien ? persona(p.quien)?.nombre : null;
-  const cuando = p.fecha ? `${{ abierta: 'previsto para el', espera: p.tarde ? 'debía llegar el' : 'llega el', quizas: 'puede pasar al' }[p.que] ?? 'para el'} ${dia(p.fecha)}` : '';
-  const dicho = [p.estado?.toLocaleLowerCase('es'), p.que === 'respuesta' ? p.detalle?.toLocaleLowerCase('es') : p.detalle, cuando].filter(Boolean).join(', ');
+  const quien = [p.quien, ...lista(p.quienes)].map((id) => id && persona(id)?.nombre).filter(Boolean).join(' y ');
+  const cuando = p.fecha ? `${{ acuerdo: p.tarde ? 'era para el' : 'para el', abierta: 'previsto para el', espera: p.tarde ? 'debía llegar el' : 'llega el', quizas: 'puede pasar al' }[p.que] ?? 'para el'} ${dia(p.fecha)}` : '';
+  const dicho = [p.segunPlan && `${p.segunPlan.toLocaleLowerCase('es')}, según el plan`, p.estado?.toLocaleLowerCase('es'), p.que === 'respuesta' ? p.detalle?.toLocaleLowerCase('es') : p.detalle, cuando].filter(Boolean).join(', ');
   return `${quien ? `${quien}: ` : ''}${p.texto}${dicho ? ` (${dicho})` : ''}`;
 }
 
@@ -401,10 +468,10 @@ export function insumoEnTexto(insumo, { persona } = {}) {
     lineas.push('', p.proyecto.nombre.toLocaleUpperCase('es'));
     if (p.salud) lineas.push(`Estado: ${p.salud.texto}`);
     if (p.termina != null) lineas.push(`Termina el ${conDia(p.termina)}${conCorrida(p.corrida)}${p.sePasa ? `, ${enDias(p.sePasa)} después de la fecha final` : ''}`);
-    grupo(tituloDePaso(insumo), juntarRepetidos(p.paso).map(cambioEnTexto));
+    grupo(tituloDePaso(insumo), juntarRepetidos(p.paso).map((c) => cambioEnTexto(c, { persona })));
     grupo('Lo que viene', p.viene.map((e) => `${dia(e.fecha)}: ${e.nombre}${conCorrida(e.corrida)}${e.fase ? `, ${e.fase.toLocaleLowerCase('es')}` : ''}${e.dependeDe ? `, depende de ${e.dependeDe}` : ''}`));
     grupo('Por conversar', p.puntos.map((x) => puntoEnTexto(x, { persona })));
-    grupo('Acuerdos', p.acuerdos.map(cambioEnTexto));
+    grupo('Acuerdos', p.acuerdos.map((c) => cambioEnTexto(c, { persona })));
   }
   if (insumo.equipo.length) {
     lineas.push('', `EQUIPO, HASTA EL ${dia(insumo.hasta).toLocaleUpperCase('es')}`);

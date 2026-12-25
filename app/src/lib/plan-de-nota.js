@@ -3,7 +3,7 @@
 // para encontrar, desde una actividad, las notas que la movieron. El plan
 // manda: esto cuenta lo que pasó ese día y no se edita.
 //
-//   { que, kind, id, nombre, de, a, hora, frase }
+//   { que, kind, id, nombre, de, a, hora, frase, respuesta }
 //
 // que: fecha (cambió su fin), inicio, hecha, empezo, responsable, riesgo,
 // sin_riesgo, quizas (se dijo con duda y no cambió nada), nombrada, espera,
@@ -17,6 +17,7 @@ export const QUE_CAMBIA = Object.freeze([
   'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision', 'abierta', 'en_espera', 'sin_cambios',
 ]);
 export const MAX_CAMBIOS_DE_NOTA = 60;
+export const RESPUESTAS_DE_PENDIENTE = Object.freeze(['terminado', 'descartado']);
 const CLASES = new Set(['macro', 'micro', 'insumo']);
 const texto = (v, tope) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, tope) : '');
 
@@ -40,12 +41,18 @@ export function planDeNotaSeguro(plan) {
         ...(frase ? { frase } : {}),
         // Lo debe alguien del equipo y no alguien de fuera.
         ...(x.delEquipo === true ? { delEquipo: true } : {}),
+        // Un pendiente sin día que ya se respondió: se hizo o ya no va.
+        ...(x.que === 'pendiente' && RESPUESTAS_DE_PENDIENTE.includes(x.respuesta) ? { respuesta: x.respuesta } : {}),
         // Se movió porque otra se movió antes.
         ...(x.arrastre === true ? { arrastre: true } : {}),
       };
     });
   return limpio.length ? { plan: limpio } : {};
 }
+
+// Los pendientes que una nota dejó sin día y nadie ha respondido.
+export const pendientesSinDia = (nota) => (Array.isArray(nota?.plan) ? nota.plan : [])
+  .filter((c) => c.que === 'pendiente' && c.nombre && !c.a && !c.id && !c.respuesta);
 
 // Las notas que cambiaron una actividad, de la más nueva a la más antigua, con
 // la frase que lo hizo.

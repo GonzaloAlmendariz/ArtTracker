@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { demoDataset } from './demo-dataset.js';
 import { fechasDeEvento } from './domain.js';
 import { omitirFechaDeEvento, pasarFechaDeEvento, updEvento } from './mutators.js';
 import { reunionQueToca } from './insumo-reunion.js';
-import { cambiarReunion, reunionEnSuDia, reunionSinNotas } from './reunion-semanal.js';
+import { cambiarReunion, reunionDeHoy, reunionEnSuDia, reunionSinNotas } from './reunion-semanal.js';
 import { camposEventoEstatus } from './reunion-estatus.js';
 
 const base = { proyectos: [], macros: [], micros: [], responsables: [], bitacora: [], eventos: [], ajustes: {} };
@@ -70,4 +71,16 @@ test('mover la única fecha que queda de una serie no trae de vuelta las que se 
   const quedaLaUltima = { ...serie, fechasOmitidas: ['2026-12-07', '2026-12-14'] };
   const d = pasarFechaDeEvento('e1', '2026-12-21', { fecha: '2026-12-16' })({ ...base, eventos: [quedaLaUltima] });
   assert.deepEqual(d.eventos.map((e) => fechasDeEvento(e)), [['2026-12-16']]);
+});
+
+test('la reunión sale en Hoy solo su día, con lo que hay por conversar, hasta que tiene notas o se salta', () => {
+  const d = demoDataset({ hoy: LUNES });
+  const sinLasDeHoy = { ...d, bitacora: d.bitacora.filter((n) => n.fecha < LUNES) };
+  const r = reunionDeHoy(sinLasDeHoy, LUNES);
+  assert.equal(r.original, LUNES);
+  assert.ok(r.porConversar > 0);
+  assert.equal(reunionDeHoy(sinLasDeHoy, '2026-12-29'), null);
+  assert.equal(reunionDeHoy(cambiarReunion({ original: LUNES, fecha: null })(sinLasDeHoy), LUNES), null);
+  assert.equal(reunionDeHoy({ ...sinLasDeHoy, feriados: [{ fecha: LUNES }] }, LUNES), null);
+  assert.equal(reunionDeHoy(conReunion(sinLasDeHoy, LUNES), LUNES), null);
 });

@@ -29,8 +29,8 @@ import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconProyecto
 import { aIso, conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { alCorrerBarra } from '../../../lib/notas-plan/edicion.js';
 import { cambiosAlCorregir, lecturasAlCorregir } from '../../../lib/notas-plan/corregir.js';
-import { cifrasDelPlan, decisionesDelProyecto, filasDelPlan, ventanaDelPlan } from '../../../lib/notas-plan/filas.js';
-import { pedidosDeNota } from '../../../lib/notas-plan/guardar.js';
+import { cifrasDelPlan, decisionesDelProyecto, filasDelPlan, loTocadoPrimero, ventanaDelPlan } from '../../../lib/notas-plan/filas.js';
+import { macroDePendiente, pedidosDeNota } from '../../../lib/notas-plan/guardar.js';
 import { opcionesDeLoQueSigue } from '../../../lib/notas-plan/lo-que-sigue.js';
 import { fraseDeLinea, lineaEscrita } from '../../../lib/notas-plan/frase-de-linea.js';
 import { fijasDe } from '../../../lib/notas-plan/documento.js';
@@ -38,6 +38,7 @@ import { planEntonces } from '../../../lib/notas-plan/reunion.js';
 import { anclaDe, cambiosDe, crearTaller, fraseDeTerminada, leerNota, lecturasDe } from '../../../lib/notas-plan/nota.js';
 import { aplicarLote } from '../../../lib/operaciones/index.js';
 import { useStoreOpcional } from '../../../lib/store.jsx';
+import { useResponderAcuerdo } from '../../../components/RespuestasDeAcuerdo.jsx';
 import { soloTemas } from '../../../lib/puntos-de-reunion.js';
 import { responsablesActivos } from '../../../lib/team-management.js';
 import { actividadesDeProyecto } from '../../../lib/reuniones.js';
@@ -76,6 +77,7 @@ const CTX = { canal: 'interfaz' };
 const ICONO_RAPIDA = { pend: IconHecha, espera: IconSecEsperas, hecho: IconHecha, fin: IconSecCalendario };
 const ATAJO_GUARDAR = /Mac|iP/.test(globalThis.navigator?.platform ?? '') ? '⌘ ↵' : 'Ctrl ↵';
 const conTeclado = () => Boolean(window.matchMedia?.('(pointer: fine)').matches);
+const pantallaBaja = () => Boolean(window.matchMedia?.('(max-width: 1279px)').matches);
 const quieto = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // En la reunión, la nota guardada se recoge hacia la pestaña de su proyecto,
@@ -169,6 +171,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Los puntos escritos por alguien encabezan lo que se decide de ellos; los que
   // nombran una actividad o algo que se espera se leen como cualquier frase.
   const temas = useMemo(() => (reunion?.puntosDe ? taller.proyectos.flatMap((p) => reunion.puntosDe(p.id)).filter((p) => ['tema', 'respuesta'].includes(p.que)).map((p) => p.texto) : []), [taller, reunion]);
+  const responderAcuerdo = useResponderAcuerdo({ data, mutate });
   const { puente, editor, setEditor, extensiones, leido, enfocar, marcada, setMarcada, contestar, menu, abrirMenu, alCerrarMenu, verOtras, elegirEnMenu } = useNotaViva({
     taller, base, temas, aparte: Boolean(reporte), aclarar: true, anclasIniciales: recuperado?.anclas ?? [], sigue, guardar: () => guardar(), alCorrer: setMoviendo,
   });
@@ -597,6 +600,19 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   });
   useEffect(() => () => { enPantalla.current.vivo = false; if (escritura) escritura.current = null; }, [escritura]);
   useLayoutEffect(() => () => { hojasAbiertas.delete(CLAVE_BORRADOR); }, [CLAVE_BORRADOR]);
+  // En una columna, cada proyecto de la reunión empieza desde arriba (R6, 25 dic).
+  const yaVisto = useRef(pid);
+  const enReunion = Boolean(reunion);
+  useLayoutEffect(() => {
+    if (!enReunion || yaVisto.current === pid) return;
+    yaVisto.current = pid;
+    // Después de que el editor se vacía, que también acomoda la vista.
+    const espera = window.setTimeout(() => {
+      const escribir = raiz.current;
+      if (escribir && escribir.getBoundingClientRect().top < parseFloat(getComputedStyle(escribir).scrollMarginTop)) escribir.scrollIntoView({ block: 'start' });
+    }, 60);
+    return () => window.clearTimeout(espera);
+  }, [enReunion, pid]);
   const seguirRef = useRef(seguir);
   useLayoutEffect(() => { seguirRef.current = seguir; });
 
@@ -711,10 +727,20 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Lo que se espera ya está en "Por conversar": en el plan sale al hablar de eso.
   const ultima = (id) => String(id).split(':').at(-1);
   const yaDicho = new Set(puntos.filter((p) => p.que === 'espera' && !tratado(p)).map((p) => ultima(p.id)));
-  const filasVistas = filas.filter((f) => f.tipo !== 'espera' || f.nueva || f.id === elegida || !yaDicho.has(ultima(f.id)));
+  const sinRepetidas = filas.filter((f) => f.tipo !== 'espera' || f.nueva || f.id === elegida || !yaDicho.has(ultima(f.id)));
+  // Mientras se escribe en el iPad o el teléfono, lo que cambia queda a la vista.
+  const filasVistas = pantallaBaja() && editor?.isFocused && !moviendo ? loTocadoPrimero(sinRepetidas, tocadas) : sinRepetidas;
   const cifrasVistas = cifras && { ...cifras, enEspera: cifras.enEspera - (filas.length - filasVistas.length) };
   const tratar = (p) => { if (!tratado(p)) escribir(`${p.texto}${/[.!?:]$/.test(p.texto) ? ' ' : ': '}`); editor?.view.focus(); };
-  const leidas = activas.filter(juntoAlFoco).flatMap((x) => rotulosDeLectura(x.op, plan, obra.base).map((r) => ({ ...r, clave: `${x.clave}${r.aparte ?? ''}` })));
+  // En qué macro queda un encargo con día; se puede elegir otra.
+  const lugarDe = (x) => {
+    const macro = x.op.o === 'pend' && x.op.v ? macroDePendiente(plan, activas, x) : null;
+    return macro && {
+      nombre: macro.n,
+      alTocar: (boton) => abrirMenu({ pid, caja: boton.getBoundingClientRect(), clase: 'actividad', capsula: null, deLugar: x, elegida: macro.id, actividades: plan.t.filter((t) => t.kind === 'macro' && !t.hecho && !t.conHora) }),
+    };
+  };
+  const leidas = activas.filter(juntoAlFoco).flatMap((x) => rotulosDeLectura(x.op, plan, obra.base).map((r) => ({ ...r, clave: `${x.clave}${r.aparte ?? ''}`, lugar: lugarDe(x) })));
   const encargos = activas.filter((x) => x.op.o === 'pend' && x.op.v && juntoAlFoco(x))
     .flatMap((x) => [].concat(x.op.r ?? []).map((n) => ({ personaId: nombreAId.get(n), fecha: aIso(x.op.v) }))).filter((e) => e.personaId);
   const otroSinTexto = !reporte && hayTexto && nota && pid !== leido.donde && !nota.partes.some((p) => p.pid === pid);
@@ -825,7 +851,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                 </button>
               </footer>
             </section>
-            {puntos.length > 0 && <PuntosDeReunion key={`p${pid}`} puntos={puntos} porId={porId} tratado={tratado} alTocar={tratar} />}
+            {puntos.length > 0 && <PuntosDeReunion key={`p${pid}`} puntos={puntos} porId={porId} tratado={tratado} alTocar={tratar} alResponder={responderAcuerdo} />}
             {filaElegida
               ? <DetrasDeLaFecha key={filaElegida.id} data={data} fila={filaElegida} hoy={hoy} porId={porId} alCerrar={() => setElegida(null)} />
               : reporte && !pid ? <ReporteGuardado notas={reporte.guardadas} proyectos={data.proyectos} texto={reporte.enTexto} alCorregir={reporte.alCorregir} />

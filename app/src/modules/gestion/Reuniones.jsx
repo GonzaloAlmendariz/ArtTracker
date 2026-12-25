@@ -6,6 +6,7 @@
 // La reunión no es una entrada de bitácora: lo que queda en cada proyecto son
 // sus notas, y aquí se lee la sesión completa.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
@@ -25,13 +26,14 @@ import {
 } from '../../lib/icons.js';
 import AvisoDiaDeReunion from '../../components/AvisoDiaDeReunion.jsx';
 import { eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
-import { acuerdosDeSesion, cifrasDeSesion, insumoDeReunion } from '../../lib/insumo-reunion.js';
+import { acuerdosDeSesion, cambioEnTexto, cifrasDeSesion, insumoDeReunion } from '../../lib/insumo-reunion.js';
 import { cambiarReunion, reunionSinNotas } from '../../lib/reunion-semanal.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { GrupoDeLineas, LineaDeCambio, seDice } from '../../components/LineasDeProyecto.jsx';
 import Plegable from '../../components/Plegable.jsx';
 import Insumo from './Insumo.jsx';
+import ResumenDeReunion from './ResumenDeReunion.jsx';
 import ReunionConPlan from './ReunionConPlan.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import { rutaRevisarReunion } from '../../lib/modos-bitacora.js';
@@ -141,7 +143,7 @@ function Sesion({ sesion, data, abierta, alAbrir, hoy, proyecto, persona, alCopi
         <div className="reu-sesion-cuerpo">
           {sesion.proyectoIds.map((pid) => {
             const p = proyecto(pid);
-            const acuerdos = acuerdosDeSesion(sesion, pid).filter((c) => c.que !== 'nota' && seDice(c));
+            const acuerdos = acuerdosDeSesion(data, sesion, pid).filter((c) => c.que !== 'nota' && seDice(c));
             return (
               <section key={pid} className="reu-nota" style={conColor(p)} aria-label={`Notas de ${p?.nombre ?? 'proyecto'}`}>
                 <h3>{p && <IconoProyecto proyecto={p} size="compacto" />}<span>{p?.nombre ?? 'Proyecto no disponible'}</span></h3>
@@ -183,6 +185,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   // Una reunión abierta en el panel aparte se vuelve a mostrar, no se abre otra.
   const { flotante, desplegar, enVentana, abrirEnVentana } = useAnotadorFlotante();
   const [abierta, setAbierta] = useState(null);
+  const [terminada] = useSearchParams()[0].getAll('terminada');
   // Editar una nota ya registrada (dueño, 29 sep: «por si se me olvidó algo»).
   const [editandoNota, setEditandoNota] = useState(null);
   const lapizRef = useRef(null);
@@ -238,7 +241,9 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   };
   const copiarActa = async (sesion) => {
     try {
-      await navigator.clipboard.writeText(actaComoTexto(sesion, data));
+      await navigator.clipboard.writeText(actaComoTexto(sesion, data, {
+        acuerdosDe: (pid) => acuerdosDeSesion(data, sesion, pid).filter((c) => c.que !== 'nota').map((c) => cambioEnTexto(c, { persona })),
+      }));
       toast({ body: 'Acta copiada al portapapeles', uniqueID: 'acta-copiada' });
     } catch {
       toast({ body: 'No se pudo copiar el acta. Selecciona el texto y cópialo a mano.', uniqueID: 'acta-copiada' });
@@ -257,7 +262,8 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
     if (evento && evento.estado !== 'completada' && data.bitacora.some((n) => n.reunionId === id)) {
       mutate(mut.updEvento(evento.id, { estado: 'completada', reunionParticular: { ...evento.reunionParticular, reunionId: id } }));
     }
-    navegar('/gestion-area/reuniones');
+    // Con el resumen de lo que se lleva cada persona; sigue ahí al recargar.
+    navegar(`/gestion-area/reuniones?terminada=${encodeURIComponent(id)}`);
     // Ya guardado todo, el equipo recibe lo que cambió, en un solo aviso.
     Promise.resolve(guardarAhora?.()).then(() => novedades?.reunionTerminada?.(id)).catch(() => {});
   }, [navegar, guardarAhora, novedades, data, mutate]);
@@ -309,6 +315,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
       />
 
       <div className="page-frame-body es-workbench reu-cuerpo">
+        {terminada && <ResumenDeReunion data={data} mutate={mutate} sesion={sesiones.find((s) => s.id === terminada)} alCerrar={() => cambiarParametro?.('terminada', null)} />}
         <AvisoDiaDeReunion reunion={deHoy ? null : insumo.toca} />
         {(cerca.length > 0 || sinNotas) && (
           <section className="panel reu-panel reu-avisos" aria-label="Reuniones de hoy y mañana">

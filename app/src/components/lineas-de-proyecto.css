@@ -85,9 +85,20 @@
 .lin-accion svg { width: var(--icon-compact); height: var(--icon-compact); }
 .lin-accion:active { background: var(--boton-tono); }
 @media (hover: hover) { .lin-accion:hover { background: var(--boton-tono); } }
+/* Lo que se responde de un acuerdo abierto, debajo de él y en una fila. */
+.lin-respuestas { display: flex; flex-wrap: wrap; gap: var(--space-1); min-width: 0; margin-top: var(--space-1); }
+.lin > .lin-respuestas { grid-column: 2 / -1; }
+.lin-respuestas .lin-accion { position: relative; margin: 0; padding-inline: var(--space-2); border: 0; background: var(--boton-tono); color: var(--text); font-size: var(--text-caption); font-weight: var(--control-weight); }
+.lin-respuestas :is(.sf-disparador-ico, .sf-disparador-chev) { display: none; }
+.lin-respuestas .sf-disparador .sf-disparador-texto b { color: inherit; font-weight: inherit; white-space: nowrap; }
+.lin-respuestas .lin-accion:active { background: color-mix(in srgb, var(--brand-primary) 22%, transparent); }
+@media (hover: hover) { .lin-respuestas .lin-accion:hover { background: color-mix(in srgb, var(--brand-primary) 18%, transparent); } }
 /* Con el dedo el botón crece hacia afuera: la línea mide lo mismo que las otras. */
 @media (pointer: coarse) {
   .lin-accion { min-height: var(--toque-minimo); }
+  .lin-respuestas { gap: var(--space-2); margin-block: var(--space-2); }
+  .app-shell .app-main .lin-respuestas .lin-accion { min-height: var(--h-control-standard); padding-inline: var(--space-3); }
+  .lin-respuestas .lin-accion::after { content: ""; position: absolute; inset: calc((var(--h-control-standard) - var(--toque-minimo)) / 2) -2px; }
   .lin-junta > button { min-height: var(--toque-minimo); align-content: center; }
   .lin > button { margin-block: calc((var(--space-5) - var(--toque-minimo)) / 2); }
 }

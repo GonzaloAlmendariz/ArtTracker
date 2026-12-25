@@ -291,6 +291,11 @@ function leer(taller, texto, { base, tecleando = null, anclas: dichas = VACIO, t
   for (const x of lecturas) {
     if (x.v && capsulas.every((y) => separadoDe(x.v, y))) capsulas.push({ i: x.v.i, l: x.v.l, k: 'ver', v: loLeido(x).igual ? 'igual' : loLeido(x).o, pid: x.pid, ...(x.op.o === 'duda' ? { duda: true } : {}) });
   }
+  // En qué macro va un encargo, si se eligió a mano.
+  for (const x of lecturas) {
+    const lugar = x.op.o === 'pend' && anclas.findLast((a) => a.k === 'en' && a.i >= x.ini && a.i < x.fin);
+    if (lugar) x.op = { ...x.op, en: lugar.m };
+  }
   // "El 28" puede ser de este mes o del que viene: la cápsula dice el que se leyó.
   for (const x of lecturas) {
     if (!Number.isFinite(x.f?.v)) continue;

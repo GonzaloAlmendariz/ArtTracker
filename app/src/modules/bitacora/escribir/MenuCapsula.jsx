@@ -88,7 +88,7 @@ export default function MenuCapsula({ menu, alElegir, alCerrar, hoy, esHabil, po
         );
       })}
       {clase === 'actividad' && menu.actividades.map((t) => (
-        <Opcion key={t.id} activa={capsula?.v === t.id} alElegir={() => elegir('actividad', t)}><i className="np-punto" aria-hidden="true" /><span>{t.n}</span>{menu.deLaPregunta && <span className="np-opcion-dia tnum">{corta(t.b)}</span>}</Opcion>
+        <Opcion key={t.id} activa={(menu.elegida ?? capsula?.v) === t.id} alElegir={() => elegir('actividad', t)}><i className="np-punto" aria-hidden="true" /><span>{t.n}</span>{menu.deLaPregunta && <span className="np-opcion-dia tnum">{corta(t.b)}</span>}</Opcion>
       ))}
       {clase === 'fecha' && (
         <>

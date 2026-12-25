@@ -5,7 +5,7 @@
 // (entradas de bitácora tipo `reunion` que comparten `reunionId`); esta capa las
 // vuelve a leer como sesiones para que la subtab tenga su propia unidad de
 // trabajo. Lectura pura: no muta datos.
-import { expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
+import { CIERRES_DE_LA_APP, expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
 import { contar, diffDays, entregableCerrado, fmtLargo, rangoMicro, ROL_LABEL } from './domain.js';
 import { compromisosDeCartera, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
@@ -68,7 +68,8 @@ export const sesionesDeEstatus = (data) => sesionesDeReunion(data).filter((sesio
 // Se proyecta a texto legible —viñetas con `•`, compromisos con `☐`/`☑`— en vez
 // de volcar el formato ligero: quien recibe el correo no tiene por qué leer
 // `**` ni `- [ ]`, igual que no los ve en pantalla.
-export function actaComoTexto(sesion, data) {
+// `acuerdosDe(proyectoId)`: lo acordado, con quién y para cuándo, antes de la nota.
+export function actaComoTexto(sesion, data, { acuerdosDe = () => [] } = {}) {
   if (!sesion) return '';
   const proyectoDe = (id) => (data?.proyectos ?? []).find((item) => item.id === id);
   const autor = (data?.responsables ?? []).find((item) => item.id === sesion.autorId);
@@ -77,10 +78,14 @@ export function actaComoTexto(sesion, data) {
     autor ? `Registró: ${autor.nombre}${ROL_LABEL[autor.rol] ? ` (${ROL_LABEL[autor.rol]})` : ''}` : null,
     contar(sesion.proyectoIds.length, 'proyecto', 'proyectos'),
   ].filter(Boolean).join('\n');
+  const dichos = new Set();
   const cuerpo = sesion.notas.map((nota) => {
     const proyecto = proyectoDe(nota.proyectoId);
     const titulo = proyecto ? `${proyecto.nombre}${proyecto.codigo ? ` (${proyecto.codigo})` : ''}` : 'Proyecto no disponible';
-    return `${titulo}\n${'—'.repeat(titulo.length)}\n${textoPlano(nota.texto)}`;
+    // Con dos notas del mismo proyecto, sus acuerdos van una vez.
+    const acuerdos = dichos.has(nota.proyectoId) ? [] : acuerdosDe(nota.proyectoId);
+    dichos.add(nota.proyectoId);
+    return `${titulo}\n${'—'.repeat(titulo.length)}\n${acuerdos.length ? `Acuerdos\n${acuerdos.map((a) => `• ${a}`).join('\n')}\n\nNota\n` : ''}${textoPlano(nota.texto)}`;
   }).join('\n\n');
   return `${encabezado}\n\n${cuerpo}\n`;
 }
@@ -580,7 +585,7 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = h
     // reunión: ya no es algo por hacer.
     if (/^\s*[-*]\s+\[[xX]\]/.test(linea)) return [];
     const cierre = leerCierre(primera('estado')?.valor);
-    if (cierre?.cierra || cierre?.valor === 'arrastrado') return [];
+    if (cierre?.cierra || CIERRES_DE_LA_APP.has(cierre?.valor)) return [];
     const mover = propuestaDeMoverFecha(fragmentos, primera, macros, micros, indice);
     if (mover) return [mover];
     const hecha = propuestaDeHecha(fragmentos, primera, macros, micros, indice);

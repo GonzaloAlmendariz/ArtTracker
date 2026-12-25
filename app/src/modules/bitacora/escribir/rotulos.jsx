@@ -2,7 +2,7 @@
 // que se está escribiendo, las notas guardadas y lo que hay detrás de una fecha.
 import { Avatar } from '../../../components/ui.jsx';
 import {
-  IconAlguienDelEquipo, IconAyuda, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
+  IconAlguienDelEquipo, IconAyuda, IconDesplegar, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
 } from '../../../lib/icons.js';
 import { conDia, corta, deIso, enDias } from '../../../lib/notas-plan/dias.js';
 import { TIPO_LECCION_LABEL } from '../../../lib/lecciones.js';
@@ -163,9 +163,11 @@ export function ListaDeCambios({ rotulos, porNombre = null }) {
   if (!rotulos.length) return null;
   return (
     <ul className="np-cambios">
-      {rotulos.map(({ Icono, que, dato, falta, clave, quien }, i) => {
+      {rotulos.map(({ Icono, que, dato, falta, clave, quien, lugar }, i) => {
         const caras = porNombre ? (quien ?? []).map(porNombre).filter(Boolean) : [];
-        return <li key={clave ?? i}><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}{falta && <LoQueFalta {...falta} />}</span>{caras.map((r) => <Avatar key={r.id} resp={r} />)}</li>;
+        return <li key={clave ?? i}><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}{falta && <LoQueFalta {...falta} />}
+          {lugar && <button type="button" className="np-lugar" title="Elegir otra macro" onMouseDown={(e) => e.preventDefault()} onClick={(e) => lugar.alTocar(e.currentTarget)}>En {lugar.nombre}<IconDesplegar aria-hidden="true" /></button>}
+        </span>{caras.map((r) => <Avatar key={r.id} resp={r} />)}</li>;
       })}
     </ul>
   );
@@ -176,11 +178,11 @@ export const conSigno = (k) => `${k > 0 ? '+' : '−'}${enDias(k)}`;
 // Un punto por conversar (lib/insumo-reunion.js): su icono y lo que lo acompaña,
 // qué falta, de quién y para cuándo.
 export const ICONO_DE_PUNTO = {
-  tema: IconSecReuniones, abierta: IconEstadoPendiente, espera: IconSecEsperas, riesgo: IconRiesgo, quizas: IconAyuda, respuesta: IconNovedadComentario,
+  tema: IconSecReuniones, acuerdo: IconSeleccionar, cambios: IconSecCalendario, abierta: IconEstadoPendiente, espera: IconSecEsperas, riesgo: IconRiesgo, quizas: IconAyuda, respuesta: IconNovedadComentario,
 };
 export function detalleDePunto(p) {
   const dia = (iso) => conDia(deIso(iso));
-  const cuando = p.fecha ? { abierta: `Previsto: ${dia(p.fecha)}`, espera: `${p.tarde ? 'Debía llegar' : 'Llega'} el ${dia(p.fecha)}`, quizas: `Puede pasar al ${dia(p.fecha)}` }[p.que] ?? dia(p.fecha) : null;
+  const cuando = p.fecha ? { acuerdo: `${p.tarde ? 'Era para' : 'Para'} el ${dia(p.fecha)}`, abierta: `Previsto: ${dia(p.fecha)}`, espera: `${p.tarde ? 'Debía llegar' : 'Llega'} el ${dia(p.fecha)}`, quizas: `Puede pasar al ${dia(p.fecha)}` }[p.que] ?? dia(p.fecha) : null;
   return [p.detalle, cuando].filter(Boolean);
 }
 
