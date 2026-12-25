@@ -40,6 +40,12 @@ export function cambiosDeFecha(data, personaId, hoy, { ultimos = 7 } = {}) {
 
 export const hechoDesdeElLunes = (data, personaId, hoy) => terminadoDesde(data, personaId, lunesDe(hoy), hoy);
 
+// Lo que ya se llama así en una lista, sin mirar tildes ni mayúsculas.
+export function conNombreDe(lista, nombre, menos = null) {
+  const buscado = nombreComparable(nombre ?? '');
+  return buscado ? lista.find((x) => x.id !== menos && nombreComparable(x.nombre) === buscado) ?? null : null;
+}
+
 // Quien ya está con ese nombre, activo o retirado. null si nadie.
 export function conEseNombre(data, nombre, menos = null) {
   const buscado = nombreComparable(nombre ?? '');
