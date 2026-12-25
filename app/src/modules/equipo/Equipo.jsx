@@ -167,6 +167,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
     && correoEnUso(data, correoPersona, formPersona?.id ?? null);
   // Dos personas con el mismo nombre se confunden en las notas y en el chat.
   const mismoNombre = formPersona ? conEseNombre(data, formPersona.nombre, formPersona.id) : null;
+  const personaEliminada = Boolean(formPersona?.id) && !data.responsables.some((persona) => persona.id === formPersona.id);
   const faltantesPersona = formPersona ? [
     !formPersona.nombre.trim() && 'nombre y apellido',
     correoPersonaInvalido && 'un correo válido',
@@ -331,10 +332,10 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               onChange={(v) => setFormPersona({ ...formPersona, correo: v })}
             />
             <div className="dialog-actions">
-              <AvisoFaltante id="faltante-persona" accion={formPersona.id ? 'guardar' : 'agregarla'} faltantes={faltantesPersona} />
+              <AvisoFaltante id="faltante-persona" accion={formPersona.id ? 'guardar' : 'agregarla'} faltantes={faltantesPersona} yaNoEsta={personaEliminada && 'a esta persona'} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormPersona(null)} />
               <Button label={formPersona.id ? 'Guardar cambios' : 'Agregar al equipo'} variant="primary"
-                isDisabled={faltantesPersona.some(Boolean)}
+                isDisabled={personaEliminada || faltantesPersona.some(Boolean)}
                 {...motivoFaltante('faltante-persona', faltantesPersona)}
                 onClick={() => {
                   mutate(formPersona.id

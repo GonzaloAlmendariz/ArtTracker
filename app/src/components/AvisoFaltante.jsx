@@ -10,7 +10,10 @@ export function motivoFaltante(id, faltantes) {
   return lista.length ? { 'aria-describedby': id, title: `Falta: ${lista.join(', ')}` } : {};
 }
 
-export default function AvisoFaltante({ id, accion, faltantes }) {
+// `yaNoEsta`: lo que otra persona eliminó con la ventana abierta ("esta macro").
+// Sin decirlo, "Guardar cambios" cerraba como si hubiera guardado.
+export default function AvisoFaltante({ id, accion, faltantes, yaNoEsta = null }) {
+  if (yaNoEsta) return <small id={id} className="dialog-faltante" role="alert">Otra persona eliminó {yaNoEsta}. No se puede guardar.</small>;
   const lista = faltantesDe(faltantes);
   if (lista.length === 0) return <span style={{ flex: 1 }} />;
   return <small id={id} className="dialog-faltante" role="status">Para {accion} falta: {lista.join(', ')}.</small>;

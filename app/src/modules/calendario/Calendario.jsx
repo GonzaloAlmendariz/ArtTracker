@@ -531,7 +531,8 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
   const pideMotivo = Boolean(entregableVinculado && form.fecha && porGuardar.fecha !== entregableVinculado.fecha)
     && pideMotivoFechaEntregable(data, proyectoVinculado, entregableVinculado);
   const faltaMotivo = pideMotivo && !motivoValido(form.motivoCambio);
-  const valido = form.titulo.trim() && form.fecha && recurrenciaValida && horarioValido && !faltaMotivo;
+  const eliminado = Boolean(form.id) && !previo;
+  const valido = !eliminado && form.titulo.trim() && form.fecha && recurrenciaValida && horarioValido && !faltaMotivo;
   const faltantes = [
     !form.titulo.trim() && 'título', !form.fecha && 'fecha', faltaMotivo && 'el motivo del cambio de fecha',
     !recurrenciaValida && (form.recurrencia === 'dias' && !form.recurrenciaDias?.length ? 'los días de la semana' : 'fin de la repetición (desde la fecha del evento)'),
@@ -709,7 +710,7 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
           <button type="button" className="btn-ghost" onClick={() => enviar({ sinGoogle: true })}>Guardar sin invitación</button></div>
       </div>}
       <div className="cal-form-actions">
-        <AvisoFaltante id="faltante-evento" accion={form.id ? 'guardar' : 'crear el evento'} faltantes={faltantes} />
+        <AvisoFaltante id="faltante-evento" accion={form.id ? 'guardar' : 'crear el evento'} faltantes={faltantes} yaNoEsta={eliminado && 'este evento'} />
         <button type="button" className="btn-ghost" onClick={onCancelar}>Cancelar</button>
         <button type="submit" className="btn-cta" disabled={!valido || enviando} {...motivoFaltante('faltante-evento', faltantes)}>{enviando ? 'Enviando a Google…' : form.id ? 'Guardar cambios' : 'Crear evento'}</button>
       </div>

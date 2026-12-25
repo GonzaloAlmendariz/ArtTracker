@@ -567,9 +567,11 @@ export default function Proyectos({
   // Cambiar la fecha de algo oficial pide el motivo (U5, dueño 1 oct); si en
   // el mismo diálogo se marca como interno, ya no.
   const conOficialDelForm = (original, form) => (original && typeof form?.oficial === 'boolean' ? { ...original, oficial: form.oficial } : original);
+  const macroEliminada = Boolean(formMacro?.id) && !macroOriginal;
   const mueveMacro = Boolean(formMacro && fechasMovidas(formMacro));
   const pideMotivoMacro = mueveMacro && !seExplica(formMacro, macroOriginal) && pideMotivoCambio(proyectoFormMacro, conOficialDelForm(macroOriginal, formMacro), 'macro');
   const microOriginal = formMicro?.id ? data.micros.find((mi) => mi.id === formMicro.id) : null;
+  const microEliminada = Boolean(formMicro?.id) && !microOriginal;
   const mueveMicro = Boolean(formMicro && fechasMovidas(formMicro));
   const pideMotivoMicro = mueveMicro && !seExplica(formMicro, microOriginal) && pideMotivoCambio(proyectoFormMicro, conOficialDelForm(microOriginal, formMicro), 'micro');
   // Qué falta para guardar cada diálogo (U30): se dice junto al botón.
@@ -597,6 +599,8 @@ export default function Proyectos({
     ? (formMacro.oficial ?? esOficial(macroOriginal, { proyecto: proyectoFormMacro, kind: 'macro' })) : null;
   const oficialMicroForm = microOriginal && tieneCronogramaOficial(data, microOriginal.proyectoId)
     ? (formMicro.oficial ?? esOficial(microOriginal, { proyecto: proyectoFormMicro, kind: 'micro' })) : null;
+  const faseEliminada = Boolean(formEtapaCronograma?.id)
+    && !data.proyectos.find((p) => p.id === formEtapaCronograma.proyectoId)?.etapas.some((e) => e.id === formEtapaCronograma.id);
   const faltantesFase = formEtapaCronograma ? [
     !formEtapaCronograma.nombre.trim() && 'nombre', !formEtapaCronograma.inicio && 'inicio', !formEtapaCronograma.fin && 'fin',
     formEtapaCronograma.inicio && formEtapaCronograma.fin && formEtapaCronograma.inicio > formEtapaCronograma.fin && 'que la fecha de fin sea posterior al inicio',
@@ -920,17 +924,17 @@ export default function Proyectos({
               <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final. No mueve las fechas.</p>
             </div>}
             <div className="dialog-actions">
-              {formMacro.id && (
+              {macroOriginal && (
                 <Button label="Eliminar" variant="destructive"
                   onClick={() => pedirEliminar({ kind: 'macro', id: formMacro.id, nombre: formMacro.nombre })} />
               )}
               {formMacro.id && destinoMacroAMicro(data, formMacro.id).padre && (
                 <Button label="Convertir en micro" variant="ghost" onClick={() => convertirActividad('macro', formMacro.id)} />
               )}
-              <AvisoFaltante id="faltante-macro" accion={formMacro.id ? 'guardar' : (esFrente(proyectoFormMacro) ? 'crear la iniciativa' : 'crear la macro')} faltantes={faltantesMacro} />
+              <AvisoFaltante id="faltante-macro" accion={formMacro.id ? 'guardar' : (esFrente(proyectoFormMacro) ? 'crear la iniciativa' : 'crear la macro')} faltantes={faltantesMacro} yaNoEsta={macroEliminada && 'esta macro'} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMacro(null)} />
               <Button label={mueveMacro && seExplica(formMacro, macroOriginal) ? 'Continuar' : formMacro.id ? 'Guardar cambios' : (esFrente(proyectoFormMacro) ? 'Crear iniciativa' : 'Crear macro')} variant="primary" {...motivoFaltante('faltante-macro', faltantesMacro)}
-                isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin || !horarioMacroValido || esperaIncompleta(formMacro.espera)}
+                isDisabled={macroEliminada || !formMacro.nombre || !formMacro.inicio || !formMacro.fin || !horarioMacroValido || esperaIncompleta(formMacro.espera)}
                 onClick={guardarMacro} />
             </div>
           </div>
@@ -1070,17 +1074,17 @@ export default function Proyectos({
               <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final. No mueve las fechas.</p>
             </div>}
             <div className="dialog-actions">
-              {formMicro.id && (
+              {microOriginal && (
                 <Button label="Eliminar" variant="destructive"
                   onClick={() => pedirEliminar({ kind: 'micro', id: formMicro.id, nombre: formMicro.nombre })} />
               )}
               {formMicro.id && puedeSerMacro(data, formMicro.id) && (
                 <Button label="Convertir en macro" variant="ghost" onClick={() => convertirActividad('micro', formMicro.id)} />
               )}
-              <AvisoFaltante id="faltante-micro" accion={formMicro.id ? 'guardar' : repetirSerie ? 'crear las entregas' : 'crear la micro'} faltantes={faltantesMicro} />
+              <AvisoFaltante id="faltante-micro" accion={formMicro.id ? 'guardar' : repetirSerie ? 'crear las entregas' : 'crear la micro'} faltantes={faltantesMicro} yaNoEsta={microEliminada && 'esta micro'} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMicro(null)} />
               <Button label={mueveMicro && seExplica(formMicro, microOriginal) ? 'Continuar' : formMicro.id ? 'Guardar cambios' : repetirSerie ? `Crear ${fechasSerieForm.length === 1 ? '1 entrega' : `${fechasSerieForm.length} entregas`}` : 'Crear micro'} variant="primary" {...motivoFaltante('faltante-micro', faltantesMicro)}
-                isDisabled={!formMicro.nombre || !formMicro.fecha || (repetirSerie && fechasSerieForm.length === 0) || esperaIncompleta(formMicro.espera)}
+                isDisabled={microEliminada || !formMicro.nombre || !formMicro.fecha || (repetirSerie && fechasSerieForm.length === 0) || esperaIncompleta(formMicro.espera)}
                 onClick={guardarMicro} />
             </div>
           </div>
@@ -1131,14 +1135,14 @@ export default function Proyectos({
               )
               : <p className="panel-hint">Las macros y micros deben quedar dentro de las fechas de la fase.</p>}
             <div className="dialog-actions">
-              {formEtapaCronograma.id && (
+              {formEtapaCronograma.id && !faseEliminada && (
                 <IconButton danger label="Eliminar fase" tooltip="Eliminar fase" Icon={IconEliminar}
                   onClick={() => pedirEliminar({ kind: 'fase', id: formEtapaCronograma.id, proyectoId: formEtapaCronograma.proyectoId, nombre: formEtapaCronograma.nombre })} />
               )}
-              <AvisoFaltante id="faltante-fase" accion={formEtapaCronograma.id ? 'guardar' : 'crear la fase'} faltantes={faltantesFase} />
+              <AvisoFaltante id="faltante-fase" accion={formEtapaCronograma.id ? 'guardar' : 'crear la fase'} faltantes={faltantesFase} yaNoEsta={faseEliminada && 'esta fase'} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormEtapaCronograma(null)} />
               <Button label={formEtapaCronograma.id ? 'Guardar cambios' : 'Crear fase'} variant="primary" {...motivoFaltante('faltante-fase', faltantesFase)}
-                isDisabled={!formEtapaCronograma.nombre.trim() || !formEtapaCronograma.inicio || !formEtapaCronograma.fin || formEtapaCronograma.inicio > formEtapaCronograma.fin}
+                isDisabled={faseEliminada || !formEtapaCronograma.nombre.trim() || !formEtapaCronograma.inicio || !formEtapaCronograma.fin || formEtapaCronograma.inicio > formEtapaCronograma.fin}
                 onClick={() => {
                   const campos = cambiosDelFormulario({
                     antes: formEtapaCronograma.antes,
