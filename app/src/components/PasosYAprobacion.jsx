@@ -16,6 +16,7 @@ import { esVistaDelEquipo } from '../lib/como-equipo.js';
 import { usePersonaDelEquipo } from '../lib/use-persona-sesion.js';
 import { responsablesDeActividad } from '../lib/domain.js';
 import PasosDelEquipo from './PasosDelEquipo.jsx';
+import { useGuardarAlSalir } from './useGuardarAlSalir.js';
 import EditorPasos from './EditorPasos.jsx';
 import SelectorFecha from './SelectorFecha.jsx';
 import { leerInstrucciones } from '../lib/instrucciones.js';
@@ -104,6 +105,9 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
   const [texto, setTexto] = useState('');
   const [nombreTipo, setNombreTipo] = useState('');
   const personaId = usePersonaDelEquipo(data);
+  // El paso que quedó escrito sin agregar también se guarda al irse de la pantalla.
+  useGuardarAlSalir(editando && actividad && texto.trim() && (actividad.pasos?.length ?? 0) < MAX_PASOS
+    ? () => mutate(mut.agregarPasos({ kind, id: actividad.id, textos: [texto] })) : null);
   if (!actividad) return null;
   // En la vista del equipo, cada quien marca los pasos de sus actividades.
   if (esVistaDelEquipo(data) && responsablesDeActividad(actividad).includes(personaId)) return <PasosDelEquipo actividad={actividad} kind={kind} personaId={personaId} />;
@@ -169,7 +173,7 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
       )}
       {editando && !lectura && (
         <div className="pasos-actividad-editor">
-          <EditorPasos pasos={pasos} nuevo={texto} onNuevo={setTexto} onAgregar={agregar}
+          <EditorPasos enfocarNuevo={!pasos.length} pasos={pasos} nuevo={texto} onNuevo={setTexto} onAgregar={agregar}
             onEditar={(pasoId, nuevoTexto) => mutate(mut.editarPaso({ ...base, pasoId, texto: nuevoTexto }))}
             onQuitar={(pasoId) => aplicarConDeshacer({
               toast, mutate, cambio: mut.quitarPaso({ ...base, pasoId }), colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'paso-quitado',

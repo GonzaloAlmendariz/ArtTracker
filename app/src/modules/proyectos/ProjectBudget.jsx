@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CATEGORIAS_PARTIDA, MONEDAS_PRESUPUESTO, normalizarPresupuestoProyecto, resumirPresupuestoProyecto } from '../../lib/project-budget.js';
 import { macrosDe, microsDe, uid } from '../../lib/domain.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
@@ -10,6 +10,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { IconAgregar, IconEliminar } from '../../lib/icons.js';
 import { responsablesActivos } from '../../lib/team-management.js';
+import { useGuardarAlSalir } from '../../components/useGuardarAlSalir.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const CATEGORIA_LABEL = { campo: 'Campo', procesamiento: 'Procesamiento', personal: 'Personal', otro: 'Otro' };
@@ -19,11 +20,8 @@ const dinero = (valor, moneda) => new Intl.NumberFormat('es-PE', { style: 'curre
 // escribir de nuevo, y lo guardado no corrige a medio escribir.
 function Campo({ value, onGuardar, ...props }) {
   const [escrito, setEscrito] = useState(null);
-  const pendiente = useRef(null);
-  pendiente.current = escrito != null && escrito !== String(value ?? '') ? () => onGuardar(escrito) : null;
-  const guardar = () => { pendiente.current?.(); pendiente.current = null; setEscrito(null); };
-  // Volver atrás desmonta el campo sin que llegue a perder el foco.
-  useEffect(() => () => pendiente.current?.(), []);
+  const guardarPendiente = useGuardarAlSalir(escrito != null && escrito !== String(value ?? '') ? () => onGuardar(escrito) : null);
+  const guardar = () => { guardarPendiente(); setEscrito(null); };
   return (
     <input {...props} value={escrito ?? value ?? ''} onChange={(e) => setEscrito(e.target.value)} onBlur={guardar}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />

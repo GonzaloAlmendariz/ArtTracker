@@ -185,7 +185,7 @@ export default function GanttInspector({
       {!esEtapa && actividadOriginal && <InstruccionesActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
       {!esEtapa && actividadOriginal && (tuTarea
         ? <PasosDelEquipo actividad={actividadOriginal} kind={detalle.kind} personaId={personaId} />
-        : <PasosActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />)}
+        : <PasosActividad key={`pasos:${actividadOriginal?.id}`} actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />)}
       {tuTarea && <div className="gantt-inspector-acciones tarea-equipo">
         <AccionesDeTarea key={`${tuTarea.kind}:${tuTarea.id}`} tarea={tuTarea} personaId={personaId} navegar={irA} antesDeIr={onCerrar} />
       </div>}

@@ -7,6 +7,7 @@ import { IconButton } from './ui.jsx';
 import { IconEditar } from '../lib/icons.js';
 import { empiezaPorFalta } from '../lib/devolucion.js';
 import { MAX_RESPUESTA } from '../lib/revision.js';
+import { useGuardarAlSalir } from './useGuardarAlSalir.js';
 import './nota-de-observacion.css';
 
 // "Falta el cuadro" no se lee "Falta: Falta el cuadro".
@@ -25,6 +26,9 @@ export default function NotaDeObservacion({ rotulo, valor = '', numero, ejemplo,
     campo.current?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [escribiendo]);
+  const limpio = texto.replace(/\s+/g, ' ').trim();
+  useGuardarAlSalir(escribiendo && onGuardar && limpio !== valor
+    ? () => { if (!cerrado.current) { cerrado.current = true; void onGuardar(limpio); } } : null);
   if (!escribiendo) {
     if (!valor) return null;
     return (
@@ -37,7 +41,6 @@ export default function NotaDeObservacion({ rotulo, valor = '', numero, ejemplo,
   const guardar = async () => {
     if (cerrado.current) return;
     cerrado.current = true;
-    const limpio = texto.replace(/\s+/g, ' ').trim();
     if (limpio !== valor && await onGuardar(limpio) === false) { cerrado.current = false; return; }
     onEscribir(false);
   };
