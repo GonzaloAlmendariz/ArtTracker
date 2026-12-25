@@ -15,6 +15,10 @@ import { dejarLinea, proyectoEnViaje, traerLinea } from '../../lib/viaje-de-line
 import { entregasJuntas } from '../../lib/entregas-juntas.js';
 import CoordinacionCartera from './CoordinacionCartera.jsx';
 import DetalleProyecto from './DetalleProyecto.jsx';
+import PreguntaDeCierre from '../../components/PreguntaDeCierre.jsx';
+import { entregaPorConfirmar } from '../../lib/pregunta-de-cierre.js';
+import { RESPUESTA_SEMANA_LABEL } from '../../lib/pregunta-semanal.js';
+import { useDescartadas } from '../../lib/use-descartadas.js';
 import './cartera-lectura.css';
 import { frentesInternos, resumenDeFrente, textoResumenFrente } from '../../lib/frentes.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
@@ -31,7 +35,6 @@ const textoSemanas = (semanas) => `${semanas.length} ${semanas.length === 1 ? 's
 // Todo el grupo comparte ese estado: ya lo dice su título.
 const GRUPOS_DE_UN_ESTADO = new Set(['sin-plan', 'bien', 'pausa']);
 
-const enMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
 const textoJuntas = (j) => (j.desde === j.hasta ? fmtCorto(j.desde)
   : j.desde.slice(0, 7) === j.hasta.slice(0, 7) ? `${Number(j.desde.slice(8))} y ${fmtCorto(j.hasta)}` : `${fmtCorto(j.desde)} y ${fmtCorto(j.hasta)}`);
 
@@ -39,16 +42,16 @@ const textoJuntas = (j) => (j.desde === j.hasta ? fmtCorto(j.desde)
 function detalleDeFila(p, linea, filtro, atrasado) {
   const delFiltro = filtro?.detalle?.(p);
   if (delFiltro) return delFiltro;
-  const principal = p.piezasFrase?.find((pieza) => pieza.startsWith('Lo principal: '));
-  const causa = principal && enMayuscula(principal.slice('Lo principal: '.length));
-  // Las cifras de avance de la misma fila ya lo dicen.
-  if (causa && !(atrasado && causa === 'Va por detrás del plan')) return causa;
+  // Lo propio del proyecto, con nombre y fecha, antes que el motivo general.
+  const general = !p.salud.factor || ['ejecucion', 'linea-base'].includes(p.salud.factor);
+  if (p.causa && general) return p.causa;
+  if (p.salud.principal && !(atrasado && p.salud.factor === 'ejecucion')) return [p.salud.principal, p.causa].filter(Boolean).join('\n');
   if (p.enPausa) return null;
   const enCurso = linea?.tramos.filter((t) => t.estado === 'en-curso').sort((a, b) => a.fin.localeCompare(b.fin))[0];
   return enCurso ? `En curso: ${enCurso.nombre}, hasta el ${fmtCorto(enCurso.fin)}` : null;
 }
 
-export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirProyecto, navegar }) {
+export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirProyecto, navegar, mutate }) {
   const resumen = useMemo(() => resumenOperativo(data, { hoy }), [data, hoy]);
   const [medidasAbiertas, setMedidasAbiertas] = useState(false);
   const fechas = useMemo(() => entregasDeLaSemana(data, hoy, 30).filter((f) => f.fecha >= hoy), [data, hoy]);
@@ -62,6 +65,9 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
   })), [data, resumen, hoy]);
   const ventana = useMemo(() => ventanaDeLineas([...lineas.values()], hoy), [lineas, hoy]);
   const [abierto, setAbierto] = useState(null);
+  const [descartadas, descartar] = useDescartadas('cierres');
+  const preguntas = useMemo(() => new Map(resumen.proyectos.filter((p) => mutate && !p.enPausa)
+    .map((p) => [p.proyectoId, entregaPorConfirmar(data, data.proyectos.find((x) => x.id === p.proyectoId), hoy, descartadas)])), [data, resumen, hoy, descartadas, mutate]);
   const juntas = useMemo(() => entregasJuntas(data, hoy, feriadosSet(data)), [data, hoy]);
   // Un solo filtro a la vez, reconocido por su clave: si el dato que lo sostiene
   // desaparece, la lista vuelve completa.
@@ -142,7 +148,7 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
         <ul>
           {grupo.proyectos.map((p) => {
             const linea = lineas.get(p.proyectoId);
-            const conEstado = !(agrupar === 'atencion' && GRUPOS_DE_UN_ESTADO.has(grupo.id));
+            const conEstado = !(agrupar === 'atencion' && GRUPOS_DE_UN_ESTADO.has(grupo.id)) && !(p.trabado && p.salud.nivel === 'estable');
             const { real, esperado } = p.salud.avance;
             const atrasado = !['pausa', 'estable'].includes(p.salud.nivel) && esperado !== null && esperado - real >= 5;
             const principal = detalleDeFila(p, linea, filtro, atrasado);
@@ -176,6 +182,18 @@ export default function CarteraLectura({ data, hoy, agrupar = 'atencion', abrirP
                     <IconDesplegar aria-hidden="true" />
                   </button>
                 </div>
+                {!filtro && p.avisos.length > 0 && (
+                  <ul className="cartera-avisos" aria-label="Respuestas del equipo">
+                    {p.avisos.map((a) => (
+                      <li key={a.personaId}><Avatar resp={a.persona} title={a.persona.nombre} />
+                        <MarcaEstado tono={a.estado === 'trabada' ? 'por-vencer' : 'pendiente'}>{RESPUESTA_SEMANA_LABEL[a.estado]}</MarcaEstado>{a.nota && <span>{a.nota}</span>}</li>
+                    ))}
+                  </ul>
+                )}
+                {!filtro && preguntas.get(p.proyectoId) && (
+                  <PreguntaDeCierre pregunta={preguntas.get(p.proyectoId)} hoy={hoy} mutate={mutate} conFecha
+                    alDescartar={(clave) => descartar([clave])} />
+                )}
                 {estaAbierto && <DetalleProyecto id={`cartera-detalle-${p.proyectoId}`} proyecto={p} referenciaTexto={referenciaTexto} hoy={hoy} />}
               </li>
             );

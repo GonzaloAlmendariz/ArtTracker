@@ -217,7 +217,7 @@ export default function Puerto({
         ) : null}
       />
       <div className="page-frame-body es-workbench">
-        {seccion === 'vista-general' && <CarteraLectura agrupar={enfoqueGeneral === 'etapas' ? 'etapa' : 'atencion'} data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />}
+        {seccion === 'vista-general' && <CarteraLectura mutate={soloLectura ? null : mutate} agrupar={enfoqueGeneral === 'etapas' ? 'etapa' : 'atencion'} data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {porDias && <MisFechas data={data} personaId={personaEquipo} navegar={navegar} />}
         {esLineaTiempo && !porDias && (
           <Gantt

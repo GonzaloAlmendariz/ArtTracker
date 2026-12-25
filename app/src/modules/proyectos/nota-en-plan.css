@@ -1,0 +1,34 @@
+/* La nota bajo el plan del Resumen (NotaEnPlan.jsx). Se abre y se cierra
+   creciendo, y las barras quedan a la vista. */
+.nota-plan-abrir {
+  display: flex; align-items: center; gap: var(--space-2); width: calc(100% - 2 * var(--space-4)); min-height: var(--h-cta);
+  margin: 0 var(--space-4) var(--space-4); padding: 0 var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); color: var(--text-soft);
+  font: inherit; font-size: var(--text-note); text-align: left; cursor: text;
+}
+.nota-plan-abrir svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); }
+.nota-plan-abrir:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
+@media (hover: hover) { .nota-plan-abrir:hover { background: color-mix(in srgb, var(--text) 3%, var(--surface)); } }
+@media (pointer: coarse) { .nota-plan-abrir { min-height: var(--toque-minimo); } }
+.nota-plan { display: grid; grid-template-rows: 1fr; margin: 0 var(--space-4) var(--space-4); transition: grid-template-rows 200ms var(--ease-asienta), opacity 160ms var(--ease-std); }
+.nota-plan > * { min-width: 0; min-height: 0; overflow: hidden; }
+.nota-plan[data-sale] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+@starting-style { .nota-plan { grid-template-rows: 0fr; opacity: 0; } }
+.nota-plan-hoja {
+  --np-color: var(--p-color);
+  display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface);
+  transition: border-color var(--dur-base) var(--ease-std);
+}
+@supports (color: oklch(from red 0.7 c h)) { :root[data-theme="dark"] .nota-plan-hoja { --np-color: oklch(from var(--p-color) 0.73 c h); } }
+.nota-plan-hoja:focus-within { border-color: color-mix(in srgb, var(--np-color) 52%, var(--border)); }
+.nota-plan-hoja :is(.np-lienzo, .np-lienzo .editor-rico .editor-rico-superficie) { min-height: var(--space-6); }
+.nota-plan-hoja :is(.np-lienzo .editor-rico-superficie, .np-lo-que-sigue) { font-size: var(--text-body); line-height: var(--space-6); }
+.nota-plan-hoja .np-lienzo:has(.np-lo-que-sigue) .is-editor-empty::before { content: none; }
+.nota-plan-hoja :is(.np-preguntas, .np-aviso) { margin-top: 0; }
+.nota-plan-pie { --bar-control-h: var(--h-control-standard); display: flex; justify-content: flex-end; gap: var(--space-2); }
+@media (max-width: 767px) {
+  .nota-plan-pie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nota-plan-pie > button { justify-content: center; min-height: var(--toque-minimo); }
+}
+@media (prefers-reduced-motion: reduce) { .nota-plan { transition: none; } }
