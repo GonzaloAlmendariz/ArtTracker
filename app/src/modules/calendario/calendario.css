@@ -209,9 +209,10 @@
 }
 
 /* Vista mensual */
-.cal-month { min-width: var(--cal-month-min); min-height: 100%; display: grid; grid-template-rows: var(--h-subnav-item) minmax(0, 1fr); }
+.cal-month { --cal-siete-dias: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, .7fr)); min-width: var(--cal-month-min); min-height: 100%; display: grid; grid-template-rows: var(--h-subnav-item) minmax(0, 1fr); }
+.cal-month[data-finde] { --cal-siete-dias: repeat(7, minmax(0, 1fr)); }
 .cal-weekdays {
-  display: grid; grid-template-columns: repeat(7, 1fr);
+  display: grid; grid-template-columns: var(--cal-siete-dias);
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
 }
@@ -222,7 +223,7 @@
   font-size: var(--text-micro); font-weight: 600; letter-spacing: .055em; text-transform: uppercase;
 }
 .cal-month-cuerpo { position: relative; isolation: isolate; min-height: var(--cal-month-grid-min); display: grid; }
-.cal-month-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr))); }
+.cal-month-grid { display: grid; grid-template-columns: var(--cal-siete-dias); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr))); }
 .cal-month-week { display: contents; }
 .cal-day {
   position: relative;
@@ -264,7 +265,7 @@
 }
 .cal-month-event-layer {
   position: absolute; inset: 0; z-index: 2;
-  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr)));
+  display: grid; grid-template-columns: var(--cal-siete-dias); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr)));
   pointer-events: none;
 }
 .cal-month-segment {
@@ -1202,7 +1203,7 @@
    el detalle y en Semana y Día. */
 .cal-month-cuerpo { container: cal-mes / inline-size; }
 @container cal-mes (max-width: 1050px) {
-  .cal-month-segment[data-days="1"]:not([data-alto="2"], [data-continues-before], [data-continues-after]) .cal-event-hora { display: none; }
+  .cal-month-segment[data-days="1"]:not([data-alto], [data-continues-before], [data-continues-after]) .cal-event-hora { display: none; }
 }
 
 
@@ -1314,10 +1315,10 @@
   background: color-mix(in srgb, var(--surface-2) 45%, var(--surface-paper));
 }
 
-/* Mes: donde hay alto, un evento de un día lleva su título en dos renglones. */
-.cal-month-segment[data-alto="2"] .cal-event.is-compact { height: calc(var(--h-chip) + var(--h-badge)); align-items: center; }
-.cal-month-segment[data-alto="2"] .cal-event > span:not(.sr-only) {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+/* Mes: donde hay alto, un evento de un día lleva su título en dos o tres renglones. */
+.cal-month-segment[data-alto] .cal-event.is-compact { height: calc((var(--renglones) - 1) * var(--h-chip) + var(--h-badge)); align-items: center; }
+.cal-month-segment[data-alto] .cal-event > span:not(.sr-only) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--renglones);
   white-space: normal; overflow-wrap: anywhere; hyphens: auto; line-height: 1.25;
 }
 /* Semana: en una píldora de un día el ancho es para el título. */

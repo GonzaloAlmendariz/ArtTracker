@@ -81,10 +81,11 @@ function tramoVisible(segmento, maxSemana, libre) {
  * accionable ocupe primero la superficie visible, sin alterar sus fechas ni
  * convertir rangos en ocurrencias diarias. `altoDe(segmento)`: cuántos carriles
  * ocupa (un evento de un día puede llevar dos renglones); los de varios días, uno.
- * `barrasPrimero` (o una función por semana): si todo cabe no hay que priorizar,
- * y lo de varios días va arriba para que conserve su altura al cruzar de semana.
+ * `barrasAbajo`: lo de cada día arriba y lo de varios días debajo, en un mismo
+ * bloque donde cada barra conserva su lugar al cruzar de semana (dueño, 25 dic
+ * 2026). Si la semana no alcanza, las barras suben a los huecos que dejan los días.
  */
-export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { maxCarriles = 3, altoDe = () => 1, barrasPrimero = false } = {}) {
+export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { maxCarriles = 3, altoDe = () => 1, barrasAbajo = false } = {}) {
   if (!layout?.segmentos?.length || !Array.isArray(dias) || dias.length === 0) {
     return { segmentos: [], ocultos: [], carriles: 0 };
   }
@@ -121,12 +122,12 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
       return true;
     };
     const sigue = (segmento) => (segmento.continuaAntes && vistoAntes.has(segmento.evento.id) ? 1 : 0);
-    const barras = typeof barrasPrimero === 'function' ? barrasPrimero(semana) : barrasPrimero;
+    const esBarra = (segmento) => barrasAbajo && segmento.evento.fechaInicio !== segmento.evento.fechaFin;
     const candidatos = porSemana.get(semana).sort((a, b) =>
       // El que se está escribiendo se ve siempre.
       Number(esBorrador(b.evento)) - Number(esBorrador(a.evento))
+      || Number(esBarra(a)) - Number(esBarra(b))
       || sigue(b) - sigue(a)
-      || (barras ? Number(b.dias > 1) - Number(a.dias > 1) : 0)
       || prioridadEventoCalendario(a.evento, conflictoIds) - prioridadEventoCalendario(b.evento, conflictoIds)
       || Number(b.continuaAntes) - Number(a.continuaAntes)
       || a.columnaInicio - b.columnaInicio
@@ -136,11 +137,28 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
     );
 
     const maxSemana = maxDe(semana);
+    // Dónde empieza el bloque de barras: debajo de lo de cada día, si caben todas.
+    let base = 0;
+    let baseLista = !barrasAbajo;
+    const baseDeBarras = () => {
+      const debajo = ocupado.length;
+      const prueba = [];
+      for (const barra of candidatos.filter(esBarra)) {
+        const { columnaInicio, columnaFin } = barra;
+        let fila = prueba.findIndex((fin) => fin < columnaInicio);
+        if (fila < 0) fila = prueba.length;
+        prueba[fila] = columnaFin;
+      }
+      return debajo + prueba.length <= maxSemana ? debajo : 0;
+    };
     for (const segmento of candidatos) {
       const alto = altoDe(segmento);
-      const preferido = carrilAnterior.get(segmento.evento.id);
+      if (!baseLista && esBarra(segmento)) { base = baseDeBarras(); baseLista = true; }
+      const piso = esBarra(segmento) ? base : 0;
+      const anterior = carrilAnterior.get(segmento.evento.id);
+      const preferido = Number.isInteger(anterior) ? anterior + piso : null;
       let carril = Number.isInteger(preferido) && libre(preferido, segmento.columnaInicio, segmento.columnaFin, alto) ? preferido : -1;
-      for (let intento = 0; carril < 0; intento += 1) {
+      for (let intento = piso; carril < 0; intento += 1) {
         if (libre(intento, segmento.columnaInicio, segmento.columnaFin, alto)) carril = intento;
       }
       for (let fila = carril; fila < carril + alto; fila += 1) {
@@ -148,7 +166,7 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
         for (let columna = segmento.columnaInicio; columna <= segmento.columnaFin; columna += 1) ocupado[fila][columna] = true;
       }
 
-      if (segmento.continuaDespues) carrilAnterior.set(segmento.evento.id, carril);
+      if (segmento.continuaDespues) carrilAnterior.set(segmento.evento.id, carril - piso);
       else carrilAnterior.delete(segmento.evento.id);
 
       const cabe = carril + alto <= maxSemana;

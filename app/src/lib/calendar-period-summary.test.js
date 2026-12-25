@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { construirLayoutMes } from './calendar-month-layout.js';
 import {
   ordenarEventosCalendario,
   priorizarLayoutCalendario,
@@ -175,4 +176,20 @@ test('en un día con varias reuniones, las que se ven van por hora', () => {
   const layout = priorizarLayoutCalendario(base, dias, [{ id: 'x', fecha: dias[2], occurrenceIds: ['a'] }], { maxCarriles: 3 });
   const enOrden = [...layout.segmentos].sort((x, y) => x.carril - y.carril).map((x) => x.evento.horaInicio);
   assert.deepEqual(enOrden, ['10:30', '15:00', '16:00']);
+});
+
+test('en el mes, lo de cada día va arriba y las barras debajo, cada una en su lugar al cruzar de semana', () => {
+  const dias = Array.from({ length: 14 }, (_, i) => `2026-07-${String(i + 6).padStart(2, '0')}`);
+  const base = construirLayoutMes([
+    evento('campo', 'macro', '2026-07-07', '2026-07-16'),
+    evento('guia', 'macro', '2026-07-08', '2026-07-15'),
+    evento('uno', 'evento', '2026-07-09'),
+    evento('dos', 'evento', '2026-07-09'),
+    evento('tres', 'evento', '2026-07-14'),
+  ], dias, { maxCarriles: 99 });
+  const carriles = (maxCarriles) => Object.fromEntries(priorizarLayoutCalendario(base, dias, [], { maxCarriles, barrasAbajo: true })
+    .segmentos.map((s) => [`${s.evento.id}:${s.semana}`, s.carril]));
+  assert.deepEqual(carriles(99), { 'dos:0': 0, 'uno:0': 1, 'campo:0': 2, 'guia:0': 3, 'tres:1': 0, 'campo:1': 1, 'guia:1': 2 });
+  // Sin alto para todo, lo de cada día sigue a la vista.
+  assert.equal(carriles(2)['uno:0'], 1);
 });

@@ -27,7 +27,7 @@ import { direccionOculta, esDireccionGoogleCalendar, leerIcs } from '../../lib/i
 import { leerComiteCalendario } from '../../lib/calendar-committee.js';
 import { calcularConflictosCalendario, calcularConflictosParaEvento } from '../../lib/calendar-conflicts.js';
 import { coincideConBusqueda, indiceDeEventos, resultadosPorFecha } from '../../lib/calendario-busqueda.js';
-import { altosDeSemanasMes, construirLayoutMes } from '../../lib/calendar-month-layout.js';
+import { altosDeSemanasMes, construirLayoutMes, renglonesDe } from '../../lib/calendar-month-layout.js';
 import {
   ordenarEventosCalendario, priorizarLayoutCalendario, resumirPeriodoCalendario,
 } from '../../lib/calendar-period-summary.js';
@@ -362,6 +362,22 @@ function QuienEnAgenda({ evento, enPanel = false }) {
     </span>
   );
 }
+
+// Lo que dice una píldora del mes, y cuánto ocupa, para saber cuántos renglones pide.
+const textoDePildora = (evento) => `${evento.horaInicio ? `${evento.horaInicio} ` : ''}${evento.tituloCorto ?? evento.titulo}${evento.macroNombre && evento.titulo.length <= 18 ? `, ${evento.macroNombre}` : ''}`;
+const anchoDeTexto = (() => {
+  const vistos = new Map();
+  let lienzo = null;
+  return (texto) => {
+    if (!vistos.has(texto)) {
+      lienzo ??= document.createElement('canvas').getContext('2d');
+      const raiz = getComputedStyle(document.documentElement);
+      lienzo.font = `600 ${raiz.getPropertyValue('--text-kpi-label').trim() || '12px'} ${getComputedStyle(document.body).fontFamily}`;
+      vistos.set(texto, lienzo.measureText(texto).width);
+    }
+    return vistos.get(texto);
+  };
+})();
 
 function EventoPill({ evento, activo, compacto = false, conflicto = false, recien = false, onSelect }) {
   const estado = estadoVisual(evento);
@@ -1555,6 +1571,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           // alto de una píldora (no el --cal-month-row-min de filas iguales,
           // que a 720 px dejaba todas las semanas casi del mismo alto).
           altoMinimo: px('--h-control') + px('--h-badge'),
+          anchoTotal: grid.clientWidth,
         };
         return previas && Object.keys(nuevas).every((k) => previas[k] === nuevas[k]) ? previas : nuevas;
       });
@@ -1568,15 +1585,22 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     () => construirLayoutMes(visibles, rangoMes, { maxCarriles: 99 }),
     [visibles, rangoMes]
   );
-  // Un evento de un día ocupa dos renglones en los días donde hay alto (en uno
-  // solo se leía «Borrador…»): primero donde no cuesta nada, luego en la semana
-  // en curso y las que vienen. El resto se reparte según lo que tiene cada una.
+  // Sábado y domingo van más angostos, salvo que ahí caiga algo de un solo día.
+  const conFinde = useMemo(() => layoutMesBase.segmentos.some((s) => s.columnaInicio > 5 && s.evento.fechaInicio === s.evento.fechaFin), [layoutMesBase]);
+  // Lo de un día lleva su nombre entero donde hay alto: hasta tres renglones,
+  // primero donde no cuesta nada, luego en la semana en curso y las que vienen.
   const { layoutMes, altosMes } = useMemo(() => {
     const semanas = Array.from({ length: Math.ceil(rangoMes.length / 7) }, (_, i) => i);
-    const dobles = new Set();
-    const armar = (maxCarriles, barrasPrimero = true) => priorizarLayoutCalendario(layoutMesBase, rangoMes, conflictos, {
-      maxCarriles, barrasPrimero,
-      altoDe: (s) => (s.dias === 1 && !s.continuaAntes && !s.continuaDespues && dobles.has(s.inicio) ? 2 : 1),
+    const deUnDia = (s) => s.evento.fechaInicio === s.evento.fechaFin;
+    const nivel = new Map(); // fecha -> renglones que se permiten ese día
+    const partes = conFinde ? 7 : 6.4;
+    const pide = new Map(layoutMesBase.segmentos.filter(deUnDia).map((s) => {
+      const ancho = (medidasMes?.anchoTotal ?? 0) / partes * (s.columnaInicio > 5 && !conFinde ? 0.7 : 1);
+      return [s.evento.id, renglonesDe(textoDePildora(s.evento), ancho - 26 - (s.evento.quienes?.length ? 20 : 0), anchoDeTexto)];
+    }));
+    const armar = (maxCarriles) => priorizarLayoutCalendario(layoutMesBase, rangoMes, conflictos, {
+      maxCarriles, barrasAbajo: true,
+      altoDe: (s) => (deUnDia(s) ? Math.min(nivel.get(s.inicio) ?? 1, pide.get(s.evento.id) ?? 1) : 1),
     });
     const pedir = () => {
       const demanda = semanas.map(() => 0);
@@ -1585,39 +1609,42 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     };
     let demanda = pedir();
     if (!medidasMes || !(medidasMes.altoTotal > 0)) {
-      return { altosMes: { pesos: demanda.map(() => 1), carriles: demanda.map(() => 3) }, layoutMes: armar(3, false) };
+      return { altosMes: { pesos: demanda.map(() => 1), carriles: demanda.map(() => 3) }, layoutMes: armar(3) };
     }
     const { altoTotal, altoCabecera, altoCarril, altoMinimo } = medidasMes;
     const ocupa = (lista) => lista.reduce((suma, n) => suma + Math.max(altoMinimo, altoCabecera + n * altoCarril), 0);
     const actual = rangoMes.indexOf(lunesDe(hoyISO())) / 7;
-    const conUno = [...new Set(layoutMesBase.segmentos.filter((s) => s.dias === 1 && !s.continuaAntes && !s.continuaDespues).map((s) => s.inicio))];
     const semanaDe = (fecha) => Math.floor(rangoMes.indexOf(fecha) / 7);
-    conUno.sort((x, y) => (semanaDe(x) < actual) - (semanaDe(y) < actual) || x.localeCompare(y));
+    const crecen = [...new Set(layoutMesBase.segmentos.filter((s) => deUnDia(s) && pide.get(s.evento.id) > 1).map((s) => s.inicio))]
+      .sort((x, y) => (semanaDe(x) < actual) - (semanaDe(y) < actual) || x.localeCompare(y));
     for (const gratis of [true, false]) {
-      for (const fecha of conUno) {
-        if (dobles.has(fecha)) continue;
-        dobles.add(fecha);
-        const nueva = pedir();
-        if (gratis ? nueva.every((n, i) => n <= demanda[i]) : ocupa(nueva) <= altoTotal) demanda = nueva;
-        else dobles.delete(fecha);
+      for (const renglones of [2, 3]) {
+        for (const fecha of crecen) {
+          const antes = nivel.get(fecha) ?? 1;
+          if (antes !== renglones - 1) continue;
+          nivel.set(fecha, renglones);
+          const nueva = pedir();
+          if (gratis ? nueva.every((n, i) => n <= demanda[i]) : ocupa(nueva) <= altoTotal) demanda = nueva;
+          else nivel.set(fecha, antes);
+        }
       }
     }
     const altos = altosDeSemanasMes({ demanda, ...medidasMes });
     const cabe = semanas.map((i) => altos.carriles[i] >= demanda[i]);
-    const final = () => armar((semana) => altos.carriles[semana] ?? 3, (semana) => cabe[semana]);
+    const final = () => armar((semana) => altos.carriles[semana] ?? 3);
     // En una semana que no cabe, el segundo renglón va solo donde no esconde
     // nada: le quitaba el lugar a las barras largas, que salían en pedazos.
     const escondidos = (layout) => layout.ocultos.reduce((suma, o) => suma + o.cantidad, 0);
-    const enDuda = [...dobles].filter((fecha) => !cabe[semanaDe(fecha)]);
-    enDuda.forEach((fecha) => dobles.delete(fecha));
+    const enDuda = [...nivel].filter(([fecha, n]) => n > 1 && !cabe[semanaDe(fecha)]);
+    enDuda.forEach(([fecha]) => nivel.delete(fecha));
     let layout = final();
-    for (const fecha of enDuda) {
-      dobles.add(fecha);
+    for (const [fecha, n] of enDuda) {
+      nivel.set(fecha, n);
       const nuevo = final();
-      if (escondidos(nuevo) <= escondidos(layout)) layout = nuevo; else dobles.delete(fecha);
+      if (escondidos(nuevo) <= escondidos(layout)) layout = nuevo; else nivel.delete(fecha);
     }
     return { altosMes: altos, layoutMes: layout };
-  }, [layoutMesBase, rangoMes, conflictos, medidasMes]);
+  }, [layoutMesBase, rangoMes, conflictos, medidasMes, conFinde]);
   const filasMes = altosMes.pesos.map((peso) => `minmax(0, ${peso}fr)`).join(' ');
   // Semana/Día separan dos lecturas temporales: el carril de todo-el-día
   // (hitos y rangos del plan, sin hora en el dominio) y el eje de horas
@@ -2390,7 +2417,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           <ElevarActividad raiz=".cal-canvas" />
           {!soloLectura && <ArrastreCalendario raiz=".cal-canvas" eventoDe={(id) => eventos.find((e) => e.id === id)} onSoltar={moverEvento} avisoDe={avisoAlMover}
             onCrear={(fecha, franja) => nuevoEvento(fecha, nuevoEventoRef.current, franja)} />}
-          {vista === 'mes' && <div className="cal-month">
+          {vista === 'mes' && <div className="cal-month" data-finde={conFinde || undefined}>
             <div className="cal-weekdays">{DIAS_LARGOS.map((d) => <span key={d}>{d}</span>)}</div>
             {/* La cuadrícula lleva sus semanas como filas (role row, sin caja
                 propia) para que los lectores de pantalla la recorran como
@@ -2442,6 +2469,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       gridColumn: `${segmento.columnaInicio} / span ${segmento.dias}`,
                       gridRow: segmento.semana + 1,
                       '--month-lane': segmento.carril,
+                      '--renglones': segmento.alto > 1 ? segmento.alto : undefined,
                     }}
                   >
                     <EventoPill evento={segmento.evento} compacto recien={segmento.evento.id === recienId} conflicto={conflictosPorEvento.has(segmento.evento.id)} activo={segmento.evento.id === seleccionId} onSelect={seleccionar} />

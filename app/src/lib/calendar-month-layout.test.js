@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { carrilesQueCaben, construirLayoutMes } from './calendar-month-layout.js';
+import { carrilesQueCaben, construirLayoutMes, renglonesDe } from './calendar-month-layout.js';
 import { addDays } from './domain.js';
 
 const dias = Array.from({ length: 14 }, (_, indice) => addDays('2026-07-13', indice));
@@ -93,4 +93,13 @@ test('altosDeSemanasMes no deja una semana con eventos más baja que su cabecera
   const { pesos } = altosDeSemanasMes({ demanda: [1, 3, 3, 3, 3, 3], altoTotal: 460, altoCabecera: 28, altoCarril: 24, altoMas: 20, altoMinimo: Number.NaN });
   assert.ok(pesos[0] >= 52);
   assert.ok(Math.abs(pesos.reduce((a, b) => a + b, 0) - 460) < 1);
+});
+
+test('cuenta los renglones que pide un nombre, sin pasar del máximo', () => {
+  const medir = (texto) => texto.length;
+  assert.equal(renglonesDe('Piloto', 10, medir), 1);
+  assert.equal(renglonesDe('Control de calidad', 10, medir), 2);
+  assert.equal(renglonesDe('Retroalimentación', 10, medir), 2);
+  assert.equal(renglonesDe('Control de calidad de la primera semana de campo', 10, medir), 3);
+  assert.equal(renglonesDe('Piloto', 0, medir), 1);
 });

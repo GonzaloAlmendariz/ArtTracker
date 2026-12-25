@@ -124,3 +124,20 @@ export function altosDeSemanasMes({ demanda, altoTotal, altoCabecera, altoCarril
     : carrilesQueCaben({ altoFila, altoCabecera, altoCarril, altoMas, maximo: demanda[i] })));
   return { pesos: altos.map((valor) => Math.round(valor * 100) / 100), carriles };
 }
+
+// Cuántos renglones pide un nombre en ese ancho. `medir(texto)` da su ancho; una
+// palabra más ancha que el renglón se parte.
+export function renglonesDe(texto, ancho, medir, maximo = 3) {
+  if (!(ancho > 0)) return 1;
+  let renglones = 1;
+  let usado = 0;
+  for (const palabra of String(texto ?? '').split(/\s+/).filter(Boolean)) {
+    const largo = medir(palabra);
+    const con = usado ? usado + medir(' ') + largo : largo;
+    if (con <= ancho) { usado = con; continue; }
+    if (usado) renglones += 1;
+    renglones += Math.max(0, Math.ceil(largo / ancho) - 1);
+    usado = largo % ancho || Math.min(largo, ancho);
+  }
+  return Math.min(maximo, renglones);
+}
