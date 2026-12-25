@@ -2,3 +2,5 @@
    tarjeta tranquila en el lugar de la sección, sin franjas ni brillos. */
 .seccion-con-error { min-height: 100%; padding: var(--space-3); }
 .seccion-con-error-tarjeta { display: grid; place-items: center; }
+/* En la raíz no hay menú alrededor: al centro de la ventana. */
+.seccion-con-error[data-toda-la-app] { display: grid; place-items: center; min-height: 100dvh; box-sizing: border-box; }

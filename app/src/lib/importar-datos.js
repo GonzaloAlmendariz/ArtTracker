@@ -19,10 +19,17 @@ export function esExportacion(valor) {
     && ['proyectos', ...LISTAS].every((k) => (valor[k] ?? []).every((x) => esObjeto(x) && x.id != null));
 }
 
+// Una actividad sin ninguna fecha impide abrir la app a todo el equipo: el Plan
+// siempre pone una, así que un archivo que trae alguna está dañado.
+const conFecha = (d) => (d.micros ?? []).every((m) => typeof m.fecha === 'string')
+  && (d.macros ?? []).every((m) => Boolean(m.inicio || m.fin));
+
 // Lo que trae el archivo, al día, o un error si no es de ArtTracker.
 export function datosDeExportacion(valor) {
   if (!esExportacion(valor)) throw new Error('No es una exportación de ArtTracker.');
-  return migrarDatos(valor);
+  const datos = migrarDatos(valor);
+  if (!conFecha(datos)) throw new Error('El archivo trae actividades sin fecha.');
+  return datos;
 }
 
 // Cuánto hay ahora y cuánto trae el archivo.
