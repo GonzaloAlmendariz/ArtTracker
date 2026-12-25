@@ -3,7 +3,7 @@
 // la preparación de una página con datos de demostración en tema claro.
 import process from 'node:process';
 import { NAVIGATION_MODULES } from '../src/app/navigation.js';
-import { diaDeTrabajo, esDiaHabil } from '../src/lib/domain.js';
+import { esFinDeSemana, feriadosSet } from '../src/lib/domain.js';
 
 // Modos de vista que viven en la URL: cada uno es otra composición.
 export const MODOS = {
@@ -335,11 +335,13 @@ export async function abrirNavegador() {
 
 // Un sábado, un domingo o un feriado, el reporte del equipo no pide nada (nadie
 // trabaja en la demo) y los escenarios que lo recorren no encuentran qué marcar.
-// La página de prueba vive entonces en el último día de trabajo, a la misma hora:
-// la demo se arma alrededor de «hoy» y queda igual de rica.
+// La página de prueba vive entonces en el día hábil anterior, a la misma hora: la
+// demo se arma alrededor de «hoy» y queda igual de rica. El día es el de Lima.
 export function diaHabilDePrueba(ahora = new Date()) {
+  const feriados = feriadosSet({});
+  const enLima = (fecha) => new Date(fecha.getTime() - 5 * 3600000).toISOString().slice(0, 10);
   let dia = ahora;
-  while (!esDiaHabil(diaDeTrabajo(dia))) dia = new Date(dia.getTime() - 86400000);
+  while (esFinDeSemana(enLima(dia)) || feriados.has(enLima(dia))) dia = new Date(dia.getTime() - 86400000);
   return dia === ahora ? null : dia;
 }
 
@@ -367,7 +369,7 @@ export async function prepararPagina(pagina, base) {
   const habil = diaHabilDePrueba();
   if (habil) {
     await pagina.clock.install({ time: habil });
-    console.log(`Hoy no se trabaja: la prueba corre como si fuera ${habil.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'short' })}.`);
+    console.log(`Día no laborable: la prueba corre como si fuera ${habil.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'short' })}.`);
   }
   await pagina.goto(`${base}/?demo`);
   await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
