@@ -5,7 +5,7 @@
 // entero con cada movimiento. Al dedo se usa «Mover» en el detalle.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { addDays, fmtCorto } from '../../lib/domain.js';
+import { fmtCorto } from '../../lib/domain.js';
 import { PASO_MINUTOS, aPaso, diasEntre, franjaEstirada, franjaMovida, horaDeMinutos, sePuedeMoverDeHora } from '../../lib/calendario-mover.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { CambioDeDias } from '../../components/Piezas.jsx';
@@ -59,10 +59,12 @@ const cajaEnColumna = (columna, franja) => {
   };
 };
 
-export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear, avisoDe = null }) {
+// `quedaEn(evento, dias)`: del día al día en que queda al soltarla, { inicio, fin }:
+// una actividad del plan pasa de largo los días que no se trabajan.
+export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear, quedaEn, avisoDe = null }) {
   const [visto, setVisto] = useState(null);
   const manejar = useRef(null);
-  manejar.current = { eventoDe, onSoltar, onCrear, avisoDe };
+  manejar.current = { eventoDe, onSoltar, onCrear, quedaEn };
 
   useEffect(() => {
     const lienzo = document.querySelector(raiz);
@@ -97,13 +99,18 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear, 
       const zona = zonaEn(x, y);
       if (!zona || !lienzo.contains(zona)) return null;
       const dias = diasEntre(fecha, zona.dataset.fecha);
+      if (gesto.queda?.dias !== dias) gesto.queda = { dias, ...manejar.current.quedaEn(evento, dias) };
+      const { queda } = gesto;
       if (columna && tieneHoras(zona)) {
         // Una macro con hora cambia de día y conserva su hora.
-        if (!sePuedeMoverDeHora(evento)) return { dias, franja: null, fecha: zona.dataset.fecha, caja: cajaEnColumna(zona, evento) };
+        if (!sePuedeMoverDeHora(evento)) {
+          const suya = [...lienzo.querySelectorAll('[data-eje-minutos]')].find((el) => el.dataset.fecha === queda.inicio);
+          return { dias, queda, franja: null, fecha: queda.inicio, caja: cajaEnColumna(suya ?? zona, evento) };
+        }
         const franja = franjaMovida(evento, minutosDe(evento.horaInicio) + minutoEnColumna(zona, y) - minuto);
-        return { dias, franja, fecha: zona.dataset.fecha, caja: cajaEnColumna(zona, franja) };
+        return { dias, queda, franja, fecha: zona.dataset.fecha, caja: cajaEnColumna(zona, franja) };
       }
-      return { dias, franja: null, fecha: zona.dataset.fecha, caja: null };
+      return { dias, queda, franja: null, fecha: zona.dataset.fecha, caja: null };
     };
 
     const terminar = () => {
@@ -129,7 +136,7 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear, 
       }
       const destino = leer(e.clientX, e.clientY);
       gesto.destino = destino;
-      if (destino && !destino.caja && gesto.evento) marcar(addDays(gesto.evento.fechaInicio, destino.dias), addDays(gesto.evento.fechaFin, destino.dias));
+      if (destino && !destino.caja && gesto.evento) marcar(destino.queda.inicio, destino.queda.fin);
       else marcar();
       setVisto({ x: e.clientX, y: e.clientY, evento: gesto.evento, destino });
     };
@@ -185,10 +192,10 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear, 
   const estilo = evento ? { '--p-color': colorPintado(evento.color) } : undefined;
   const cuando = destino && (destino.franja
     ? `${destino.franja.horaInicio}${destino.franja.horaFin ? ` a ${destino.franja.horaFin}` : ''}`
-    : evento.fechaInicio === evento.fechaFin
-      ? fmtCorto(destino.fecha)
-      : `${fmtCorto(addDays(evento.fechaInicio, destino.dias))} al ${fmtCorto(addDays(evento.fechaFin, destino.dias))}`);
-  const aviso = evento && destino ? avisoDe?.(evento, destino.dias) : null;
+    : destino.queda.inicio === destino.queda.fin
+      ? fmtCorto(destino.queda.inicio)
+      : `${fmtCorto(destino.queda.inicio)} al ${fmtCorto(destino.queda.fin)}`);
+  const aviso = evento && destino?.dias ? avisoDe?.(evento, destino.queda) : null;
   return createPortal(destino?.caja ? (
     <div className="cal-fantasma es-bloque" aria-hidden="true"
       style={{ ...estilo, left: destino.caja.left, top: destino.caja.top, width: destino.caja.width, height: destino.caja.height }}>
@@ -200,7 +207,7 @@ export default function ArrastreCalendario({ raiz, eventoDe, onSoltar, onCrear, 
     <div className="cal-fantasma" aria-hidden="true"
       style={{ ...estilo, transform: `translate(${Math.min(x + 12, window.innerWidth - 290)}px, ${Math.min(y + 10, window.innerHeight - 70)}px)` }}>
       <span>{evento?.titulo}</span>
-      {destino && <b className="tnum">{cuando}<CambioDeDias dias={destino.dias} /></b>}
+      {destino && <b className="tnum">{cuando}<CambioDeDias dias={diasEntre(evento.fechaInicio, destino.queda.inicio)} /></b>}
       {aviso && <em className="cal-fantasma-aviso">{aviso}</em>}
     </div>
   ), document.body);

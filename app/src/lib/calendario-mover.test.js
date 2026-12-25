@@ -2,8 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demoDataset } from './demo-dataset.js';
 import { addDays, derivarEventosCalendario, diffDays, fechasDeEvento } from './domain.js';
-import { franjaEstirada, franjaMovida, planDeMovimiento, planDeSerie, sePuedeMover } from './calendario-mover.js';
+import { franjaEstirada, franjaMovida, planDeMovimiento, planDeSerie, quedaAlMover, sePuedeMover } from './calendario-mover.js';
 import { addEvento, updEvento } from './mutators.js';
+import { loMovido, tramoDe } from './notas-plan/cambio-del-cronograma.js';
+import { deIso } from './notas-plan/dias.js';
+import { crearTaller } from './notas-plan/nota.js';
+
+// Jueves y viernes.
+const addMicroDePrueba = (data) => ({ ...data, micros: [...data.micros, { ...data.micros[0], id: 'mi-prueba', nombre: 'Ajuste de prueba', fecha: '2026-12-10', dias: 2, estado: 'pendiente' }] });
 
 const conEvento = (extra = {}) => addEvento({ titulo: 'Seguimiento', tipo: 'reunion', fecha: '2026-12-22', horaInicio: '12:00', horaFin: '13:00', responsableIds: [], ...extra })(demoDataset());
 const buscar = (data, prueba) => derivarEventosCalendario(data).find(prueba);
@@ -56,4 +62,17 @@ test('macros y micros se corren enteras y lo ya hecho no se mueve', () => {
   assert.equal(sePuedeMover({ ...macro, estado: 'hecha' }), false);
   assert.equal(sePuedeMover({ ...macro, sourceKind: 'deadline' }), false);
   assert.equal(updEvento('no-existe', {})(data), data);
+});
+
+test('lo que se ve al arrastrar es lo que queda al soltar: una micro pasa de largo el fin de semana', () => {
+  const data = addMicroDePrueba(demoDataset());
+  const evento = buscar(data, (x) => x.titulo === 'Ajuste de prueba');
+  const taller = crearTaller(data, { hoy: deIso('2026-12-01') });
+  const comoQueda = ({ kind, id, ahora }) => tramoDe(kind, loMovido(data, { kind, id, ahora }, taller).ahora);
+  assert.deepEqual([evento.fechaInicio, evento.fechaFin], ['2026-12-10', '2026-12-11']);
+  assert.deepEqual(quedaAlMover(data, evento, 2, comoQueda), { inicio: '2026-12-14', fin: '2026-12-15' });
+  assert.deepEqual(quedaAlMover(data, evento, 0, comoQueda), { inicio: '2026-12-10', fin: '2026-12-11' });
+  // Una reunión sí puede ser en sábado.
+  const reunion = buscar(conEvento(), (x) => x.titulo === 'Seguimiento');
+  assert.deepEqual(quedaAlMover(conEvento(), reunion, 4, comoQueda), { inicio: '2026-12-26', fin: '2026-12-26' });
 });

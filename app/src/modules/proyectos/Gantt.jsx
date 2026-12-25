@@ -55,6 +55,7 @@ import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
 import { abrirCronograma, AVISO_SIN_VENTANA, esVentanaCronograma, useReunionAbierta } from '../../lib/entre-ventanas.js';
 import ExplicarCambio from './ExplicarCambio.jsx';
 import { useCambioPropuesto } from './useCambioPropuesto.js';
+import { correrBarra, diasDeArrastre, velocidadDeBorde } from '../../lib/arrastre-cronograma.js';
 import { tramoDe } from '../../lib/notas-plan/cambio-del-cronograma.js';
 import MotivoCambioDialog from './MotivoCambioDialog.jsx';
 import { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
@@ -170,14 +171,33 @@ function etiquetaAlIzquierda(pos, totalDias, diaW, nombre, inicioVisible = 0) {
 
 const SIN_MOVER = new Map();
 
-// El rótulo de la barra que se arrastra no se corta en el borde derecho. Se
-// mide desde la columna y no desde la barra, que todavía va en camino.
+// El rótulo de la barra que se arrastra no se corta en los bordes ni queda bajo
+// la columna de nombres. `desde`: dónde va la barra, en píxeles del cronograma.
 function dejarALaVista(rotulo, desde) {
   const zona = rotulo?.closest('.gantt-scroll');
   if (!zona) return;
   const nombres = zona.querySelector('.gantt-label')?.offsetWidth ?? 0;
   const sobra = nombres + desde - zona.scrollLeft + rotulo.offsetWidth + 8 - zona.clientWidth;
-  rotulo.style.translate = sobra > 0 ? `${-Math.ceil(sobra)}px 0` : 'none';
+  const falta = zona.scrollLeft + 4 - desde;
+  rotulo.style.translate = falta > 0 ? `${Math.ceil(falta)}px 0` : sobra > 0 ? `${-Math.ceil(sobra)}px 0` : 'none';
+}
+
+// Al soltarla, la barra se desliza desde donde la dejó el puntero. Espera quieta
+// a que la ventana termine de abrirse: ese trabajo se comía el movimiento y la
+// barra aparecía de golpe en su sitio.
+function deslizar(pieza) {
+  if (!pieza?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const lugar = () => { const { left, width } = getComputedStyle(pieza); return { left, width }; };
+  const de = lugar();
+  requestAnimationFrame(() => {
+    if (!pieza.isConnected) return;
+    pieza.style.transition = 'none';
+    const a = lugar();
+    const viaje = pieza.animate([de, a], { duration: 240, easing: 'cubic-bezier(.22, .8, .26, 1)' });
+    viaje.pause();
+    viaje.onfinish = viaje.oncancel = () => { pieza.style.transition = ''; };
+    requestAnimationFrame(() => requestAnimationFrame(() => viaje.play()));
+  });
 }
 
 export default function Gantt({
@@ -199,7 +219,10 @@ export default function Gantt({
   const hoy = hoyISO();
   // Lo que se mueve se explica antes de guardarse: mientras tanto el
   // cronograma se dibuja como va a quedar.
-  const cambio = useCambioPropuesto({ data: guardada, hoy, toast });
+  const cambio = useCambioPropuesto({
+    data: guardada, hoy, toast,
+    donde: readOnly ? null : `${esVentanaCronograma() ? 'ventana' : 'cronograma'}:${(alcanceControlado === 'proyecto' && proyectoGuardado?.id) || 'todos'}`,
+  });
   const data = cambio.dibujo;
   // Si hay una reunión abierta, lo que se mueva queda en ella; y en la ventana
   // aparte el cronograma sigue al proyecto del que se conversa.
@@ -223,6 +246,11 @@ export default function Gantt({
   const scrollRef = useRef(null);
   // Verdadero mientras un dedo arrastra una barra: bloquea el desplazamiento.
   const arrastreTactilRef = useRef(false);
+  // El arrastre en curso: cuánto va corrida la barra y cómo soltarla si la
+  // pantalla se cierra a medio camino.
+  const corridaRef = useRef(0);
+  const soltarRef = useRef(null);
+  useEffect(() => () => soltarRef.current?.(), []);
   const conDedo = useConsultaMedios('(pointer: coarse)');
   const enTelefono = useConsultaMedios('(max-width: 767px)');
   useEffect(() => {
@@ -965,9 +993,10 @@ export default function Gantt({
             // De lado a lado, la flecha sale de las mismas columnas que la barra:
             // medida en pantalla quedaba donde la barra estaba antes de moverse.
             // La altura sí se mide: ninguna barra se mueve de fila.
+            // La de una barra que se arrastra va a donde quedará.
             const extremo = (pieza) => {
               const pista = pieza.parentElement.getBoundingClientRect().left - bodyRect.left;
-              const [ini, span] = ['--col', '--span'].map((v) => Number(pieza.style.getPropertyValue(v)));
+              const [ini, span] = ['--col', '--span'].map((v) => Number(pieza.style.getPropertyValue(`--queda${v.slice(1)}`) || pieza.style.getPropertyValue(v)));
               const izq = pista + ini * diaW + 2;
               const der = pista + (ini + span) * diaW - 2;
               const barra = (pieza.querySelector('.gantt-barra') ?? pieza).getBoundingClientRect();
@@ -1352,7 +1381,10 @@ export default function Gantt({
     }
     const inicioX = ev.clientX;
     const inicioY = ev.clientY;
-    let ultimo = 0;
+    const zona = scrollRef.current;
+    const inicioScroll = zona?.scrollLeft ?? 0;
+    let x = inicioX;
+    let ultimo = null;
     let movido = false;
     // Con el dedo, deslizar sobre una barra recorre el cronograma: solo al
     // mantenerla presionada un momento se arrastra (antes, deslizar para
@@ -1360,23 +1392,67 @@ export default function Gantt({
     const esDedo = ev.pointerType === 'touch';
     let armado = !esDedo;
     let temporizador = 0;
+    // La fase se corre por días, con todo lo suyo; una barra va con el puntero.
+    const pieza = fila.kind === 'etapa' ? null : trigger.closest('.gantt-pieza');
+    const base = pieza && enteraEnPantalla(fila);
+    const tope = fila.kind === 'micro' && modo === 'der'
+      ? recortarAPeriodo(fila.fecha, rangoMicro({ fecha: fila.fecha, dias: MAX_DIAS_MICRO }).fin)?.fin ?? null : null;
+    const avance = () => x - inicioX + (zona?.scrollLeft ?? 0) - inicioScroll;
+    const seguir = () => {
+      if (base) {
+        const { izq, der } = correrBarra({ modo, avance: avance(), ...base, tope, totalDias: dias.length, diaW });
+        corridaRef.current = izq;
+        dejarALaVista(pieza.querySelector('.gantt-drag-hint'), base.ini * diaW + izq);
+        pieza.style.setProperty('--corre-izq', `${izq}px`);
+        pieza.style.setProperty('--corre-der', `${der}px`);
+      }
+      const delta = diasDeArrastre(fila, modo, avance(), diaW);
+      if (delta === ultimo) return;
+      ultimo = delta;
+      setDrag({ id: fila.id, tipo: fila.kind, modo, delta });
+    };
+    // Junto al borde el cronograma avanza solo y la barra sigue bajo el puntero.
+    let cuadro = 0;
+    let antes = 0;
+    let resto = 0;
+    const avanzar = (ahora) => {
+      cuadro = 0;
+      const caja = zona.getBoundingClientRect();
+      const izquierda = zona.querySelector('.gantt-label')?.getBoundingClientRect().right ?? caja.left;
+      const velocidad = velocidadDeBorde({ x, desde: inicioX, izquierda, derecha: Math.min(caja.right, window.innerWidth) });
+      if (!velocidad) { antes = 0; resto = 0; return; }
+      resto += antes ? velocidad * Math.min(50, ahora - antes) / 1000 : 0;
+      antes = ahora;
+      const paso = Math.trunc(resto);
+      resto -= paso;
+      // Al desplazarse, `seguir` corre con el aviso de desplazamiento.
+      if (paso) zona.scrollTo({ left: zona.scrollLeft + paso, behavior: 'instant' });
+      cuadro = requestAnimationFrame(avanzar);
+    };
+    const mirarBorde = () => { if (zona && !cuadro) cuadro = requestAnimationFrame(avanzar); };
+    const alDesplazar = () => { if (armado && movido) seguir(); };
     const soltarTodo = () => {
       window.clearTimeout(temporizador);
+      cancelAnimationFrame(cuadro);
+      soltarRef.current = null;
       arrastreTactilRef.current = false;
       window.removeEventListener('pointermove', alMover);
       window.removeEventListener('pointerup', alSoltar);
       window.removeEventListener('pointercancel', alCancelar);
       window.removeEventListener('keydown', alEscape);
+      zona?.removeEventListener('scroll', alDesplazar);
     };
     if (esDedo && !readOnly) {
       temporizador = window.setTimeout(() => {
         armado = true;
         arrastreTactilRef.current = true;
         navigator.vibrate?.(10);
-        setDrag({ id: fila.id, tipo: fila.kind, modo, delta: 0 });
+        seguir();
       }, ESPERA_ARRASTRE_TACTIL);
     }
+    // Solo cuenta el dedo que empezó: otro que toque la pantalla no la mueve.
     const alMover = (e) => {
+      if (e.pointerId !== ev.pointerId) return;
       if (!armado) {
         // El dedo se movió antes de tiempo: es un desplazamiento, no un arrastre.
         if (Math.hypot(e.clientX - inicioX, e.clientY - inicioY) > 8) {
@@ -1384,17 +1460,19 @@ export default function Gantt({
         }
         return;
       }
-      const delta = Math.round((e.clientX - inicioX) / diaW);
-      if (Math.abs(e.clientX - inicioX) > 4) movido = true;
-      if (delta !== ultimo || movido) {
-        ultimo = delta;
-        setDrag({ id: fila.id, tipo: fila.kind, modo, delta });
-      }
+      x = e.clientX;
+      if (Math.abs(x - inicioX) > 4) movido = true;
+      if (!movido) return;
+      seguir();
+      mirarBorde();
     };
     const alSoltar = (e) => {
+      if (e.pointerId !== ev.pointerId) return;
+      x = e.clientX;
+      const delta = diasDeArrastre(fila, modo, avance(), diaW);
       soltarTodo();
+      if (movido) deslizar(pieza);
       setDrag(null);
-      const delta = Math.round((e.clientX - inicioX) / diaW);
       if (!movido) {
         // Clic limpio = inspeccionar. La edición es una acción explícita.
         if (esDedo) ignorarRestoDelToque();
@@ -1407,17 +1485,26 @@ export default function Gantt({
     const alEscape = (e) => {
       if (e.key !== 'Escape') return;
       soltarTodo();
+      deslizar(pieza);
       setDrag(null);
       movido = false;
     };
-    const alCancelar = () => {
+    const alCancelar = (e) => {
+      if (e.pointerId !== ev.pointerId) return;
       soltarTodo();
+      deslizar(pieza);
       setDrag(null);
     };
+    pieza?.getAnimations?.().forEach((viaje) => viaje.cancel());
+    pieza?.style.setProperty('--corre-izq', '0px');
+    pieza?.style.setProperty('--corre-der', '0px');
+    corridaRef.current = 0;
+    soltarRef.current = soltarTodo;
     window.addEventListener('pointermove', alMover);
     window.addEventListener('pointerup', alSoltar);
     window.addEventListener('pointercancel', alCancelar);
     window.addEventListener('keydown', alEscape);
+    zona?.addEventListener('scroll', alDesplazar, { passive: true });
   };
 
   // La barra que se está explicando: su caja donde va a quedar (puede estar
@@ -1507,12 +1594,19 @@ export default function Gantt({
     };
   };
 
-  // La barra y su rótulo dicen las fechas con que va a quedar al soltarla, que
-  // saltan los días que no se trabajan.
+  // Las fechas con que va a quedar al soltarla, que saltan los días que no se
+  // trabajan: las dicen el rótulo y la sombra. La barra va con el puntero.
   const comoQuedara = (fila) => {
     const ahora = trasArrastre(fila, drag.modo, drag.delta);
     return !construyendo || cambio.hay ? cambio.comoQueda({ kind: fila.kind, id: fila.id, ahora })
       : tramoDe(fila.kind, { ...fila, dias: fila.dias ?? 1, ...ahora });
+  };
+
+  // La barra que se arrastra, desde su primer día aunque quede antes de las fechas
+  // que se ven: esa parte va bajo la columna de nombres y asoma al traerla.
+  const enteraEnPantalla = (fila) => {
+    const base = recortarAPeriodo(fila.inicio, fila.fin);
+    return base && { ...base, ini: diffDays(modelo.desdeReal, fila.inicio), sigue: fila.fin > modelo.hastaReal };
   };
 
   // Posición efectiva de una fila considerando la ventana y el drag en curso
@@ -1524,7 +1618,8 @@ export default function Gantt({
       const etapaId = fila.kind === 'macro' ? fila.etapaId : data.macros.find((m) => m.id === fila.macroId)?.etapaId;
       return etapaId === drag.id ? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
     }
-    const queda = drag?.id === fila.id ? comoQuedara(fila) : porMoverse.get(claveActividadCronograma(fila.kind, fila.id))?.ahora;
+    if (drag?.id === fila.id) return enteraEnPantalla(fila);
+    const queda = porMoverse.get(claveActividadCronograma(fila.kind, fila.id))?.ahora;
     return queda ? recortarAPeriodo(queda.inicio, queda.fin) ?? base : base;
   };
   // "3 días hábiles después" de donde estaba.
@@ -2398,6 +2493,8 @@ export default function Gantt({
 
               const pos = f.inicio ? posicion(f) : null;
               const span = pos ? pos.fin - pos.ini + 1 : 0;
+              const quedara = drag?.id === f.id && pos ? comoQuedara(f) : null;
+              const sombra = quedara && recortarAPeriodo(quedara.inicio, quedara.fin);
               // Un evento (macro de un día) es un rombo: su nombre va al costado.
               const evento = f.kind === 'macro' && esEvento(f);
               // Desde el 18 dic el nombre de la actividad vive solo en la columna
@@ -2506,12 +2603,13 @@ export default function Gantt({
                         style={{ '--col': basePos.ini, '--span': basePos.fin - basePos.ini + 1 }}
                         title={`${estaba ? 'Antes' : 'Plan aprobado'}. Del ${fmtCorto(previa.inicio)} al ${fmtCorto(previa.fin)}`} />
                     )}
+                    {sombra && <div className={`gantt-sombra is-${f.kind} ${evento ? 'es-evento' : ''}`.trim()} style={{ '--col': sombra.ini, '--span': sombra.fin - sombra.ini + 1 }} aria-hidden="true" />}
                     {pos && <MarcaFuera ini={pos.ini} fin={Math.max(pos.fin, colProbable)} inicio={f.inicio} hasta={f.fin} />}
                     {alargaEsta && <div className="gantt-se-alarga" style={{ '--col': alargaEsta.ini, '--span': alargaEsta.fin - alargaEsta.ini + 1 }} aria-hidden="true" />}
                     {pos && (
                       <div
                         className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${ajustando === claveActividadCronograma(f.kind, f.id) ? 'is-ajustando' : ''} ${enDrag ? 'is-en-drag' : ''} ${posible ? 'es-posible' : ''} ${ctor.recientes.has(claveActividadCronograma(f.kind, f.id)) ? 'is-reciente' : ''} ${ctor.union?.destino === claveActividadCronograma(f.kind, f.id) ? (ctor.union.valido ? 'is-destino-union' : 'is-destino-invalido') : ''}`}
-                        style={{ '--col': pos.ini, '--span': span }}
+                        style={{ '--col': pos.ini, '--span': span, '--queda-col': sombra?.ini, '--queda-span': sombra ? sombra.fin - sombra.ini + 1 : undefined }}
                         data-gantt-actividad={claveActividadCronograma(f.kind, f.id)}
                         onPointerEnter={() => setBarraEnFoco(claveActividadCronograma(f.kind, f.id))}
                         onPointerLeave={() => setBarraEnFoco(null)}
@@ -2593,7 +2691,7 @@ export default function Gantt({
                           nombre={f.nombre} alAbrir={(trigger) => seleccionarFila(f, trigger)}>
                           {personaTrasTramo && <span aria-hidden="true"><PersonaGantt persona={r} /></span>}
                         </TramoProbable>
-                        {enDrag && <span ref={(el) => dejarALaVista(el, pos.ini * diaW)} className="gantt-drag-hint tnum">{enTramo(comoQuedara(f))}{cuantoSeMueve(f)}{cruceEnDrag(f)}</span>}
+                        {enDrag && <span ref={(el) => dejarALaVista(el, pos.ini * diaW + corridaRef.current)} className="gantt-drag-hint tnum">{enTramo(quedara)}{cuantoSeMueve(f)}{cruceEnDrag(f)}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
                         {construyendo && <span className="gantt-unir" aria-hidden="true"
                           title="Arrastra hasta otra barra: esa irá después de esta"
@@ -2799,7 +2897,7 @@ export default function Gantt({
         />
       )}
       {cambio.hay && (
-        <ExplicarCambio data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa} llama={llamaDecision}
+        <ExplicarCambio key={cambio.borrador.vez} borrador={cambio.borrador} data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa} llama={llamaDecision}
           anclaDe={cajaDeBarra} porTecla={porTeclaRef} alTapar={destapar}
           alProponer={cambio.proponer} alVer={cambio.setVisto} alCerrar={terminarCambio} />
       )}
