@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Switch } from '@astryxdesign/core/Switch';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -19,6 +18,8 @@ import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
 import { IconInforme, IconLista, IconMas, IconPegarReporte } from '../../lib/icons.js';
+import FilasPorAnotar from './FilasPorAnotar.jsx';
+import { filaVacia, leerFila } from '../../lib/filas-por-anotar.js';
 import ReporteCliente from './ReporteCliente.jsx';
 import { pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { fechasDeSerie } from '../../lib/serie-entregas.js';
@@ -97,10 +98,11 @@ export default function LoQueEntregamos({ data, proyecto, mutate, enCabecera = f
 function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
   const toast = useToast();
   const espacio = leerEspacio(data);
-  const [texto, setTexto] = useState('');
+  const [escritas, setEscritas] = useState(() => [filaVacia()]);
   const [repite, setRepite] = useState(false);
   const [serie, setSerie] = useState({ nombre: '', macroId: '', desde: '', hasta: '', cadaSemanas: 1, tipo: 'reporte-de-avance' });
-  const filas = useMemo(() => leerLineasEntregables(texto, { data, fechaFinal: proyecto.deadline }), [texto, data, proyecto.deadline]);
+  const leer = (linea) => leerLineasEntregables(linea, { data, fechaFinal: proyecto.deadline });
+  const filas = escritas.map((f) => leerFila(f, leer)).filter(Boolean);
   // Una serie vive en una macro (sus entregas son micros de un día).
   const macros = (data.macros ?? []).filter((m) => m.proyectoId === proyecto.id);
   const macroSerie = macros.find((m) => m.id === serie.macroId);
@@ -131,26 +133,7 @@ function DialogoAnotar({ data, proyecto, mutate, onCerrar }) {
         <Switch label="Es una entrega que se repite" description="Un reporte semanal se anota una vez y crea su serie en el cronograma."
           value={repite} onChange={setRepite} />
         {!repite ? (
-          <>
-            <TextArea
-              label="Uno por línea"
-              description='Como viene en la propuesta: "Producto 2: Informe final, 15/03". Sin fecha queda por definir. Con "(interno)" se marca como interno.'
-              value={texto} rows={5} onChange={setTexto}
-            />
-            {filas.length > 0 && (
-              <AppDataTable caption="Vista previa" className="lo-que-entregamos-tabla">
-                <thead><tr><th scope="col">Entregable</th><th scope="col">Para</th><th scope="col">Tipo</th><th scope="col">Fecha</th></tr></thead>
-                <tbody>{filas.map((f, i) => (
-                  <tr key={`${f.nombre}-${i}`}>
-                    <td><strong>{f.nombre}</strong>{f.referencia && <small>{f.referencia}</small>}</td>
-                    <td>{f.paraQuien === 'interno' ? 'Interno' : 'Cliente'}</td>
-                    <td>{nombreTipoEntregable(data, f.tipo) || 'Sin tipo'}</td>
-                    <td className="tnum">{f.fecha ? fmtCorto(f.fecha) : 'Por definir'}</td>
-                  </tr>
-                ))}</tbody>
-              </AppDataTable>
-            )}
-          </>
+          <FilasPorAnotar filas={escritas} onCambio={setEscritas} leer={leer} tipos={espacio.tiposEntregable} />
         ) : (
           <>
             <TextInput label="Nombre" value={serie.nombre} placeholder="Reporte de avance" onChange={(nombre) => setSerie({ ...serie, nombre })} />

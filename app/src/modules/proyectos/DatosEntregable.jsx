@@ -9,10 +9,11 @@ import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { opcionesAvanceDe } from '../../components/SelectorAvanceDe.jsx';
 import { Avatar, IconButton, PeopleGroup } from '../../components/ui.jsx';
 import { avancePropuesto } from '../../lib/avance-por-nombre.js';
-import { fechaDeEntrega } from '../../lib/domain.js';
+import { fechaDeEntrega, fmtSegunAnio } from '../../lib/domain.js';
 import { mapaConfigurado } from '../../lib/drive-mapa.js';
 import { leerEspacio } from '../../lib/espacio.js';
-import { IconAgregar, IconCerrar, IconEditar } from '../../lib/icons.js';
+import { fechaAcordada, motivoDelCambio } from '../../lib/fecha-acordada.js';
+import { IconAgregar, IconCerrar, IconEditar, IconEstadoVencido } from '../../lib/icons.js';
 import { tipoSugerido } from '../../lib/lo-que-entregamos.js';
 import { motivoValido } from '../../lib/motivo-cambio.js';
 import { ANTICIPACION_POR_CLASE, CLASES_ENTREGABLE, anticipacionDe, claseDe } from '../../lib/revision.js';
@@ -51,16 +52,38 @@ function Dato({ rotulo, ancho = false, vencido = false, editando, onEditar, camp
   );
 }
 
-function CampoFecha({ entregable, vinculado, pideMotivo, onGuardar }) {
+// Al mover por primera vez algo del cliente se pregunta qué pasa con lo acordado.
+function CampoFecha({ entregable, vinculado, pideMotivo, hoy, onGuardar }) {
   const actual = fechaDeEntrega(entregable) ?? '';
+  const [acordada, setAcordada] = useState('sigue');
   const [fecha, setFecha] = useState(actual);
   const [motivo, setMotivo] = useState('');
   const conMotivo = Boolean(fecha) && fecha !== actual && pideMotivo(entregable, { fecha });
+  const pregunta = claseDe(entregable) === 'cliente' && entregable.clase === 'cliente' && !entregable.fechaComprometida && Boolean(actual) && Boolean(fecha) && fecha !== actual;
   return (
-    <form className="dato-entregable-campo" onSubmit={(e) => { e.preventDefault(); onGuardar({ fecha, ...(conMotivo ? { motivo } : {}) }); }}>
+    <form className="dato-entregable-campo" onSubmit={(e) => { e.preventDefault(); onGuardar({ fecha, ...(pregunta ? { fechaComprometida: acordada === 'sigue' ? actual : fecha } : {}), ...(conMotivo ? { motivo } : {}) }); }}>
       <AppDateField label="Fecha de entrega" value={fecha} onChange={(v) => setFecha(v ?? '')} ayuda={vinculado ? 'También mueve el fin de su actividad' : undefined} />
+      {pregunta && (
+        <div className="dato-entregable-acordada" role="radiogroup" aria-label="Fecha acordada con el cliente">
+          <span>Fecha acordada con el cliente</span>
+          {[['sigue', `Sigue siendo el ${fmtSegunAnio(actual, hoy)}`], ['cambia', `Cambió al ${fmtSegunAnio(fecha, hoy)}`]].map(([id, texto]) => (
+            <button key={id} type="button" role="radio" aria-checked={acordada === id} onClick={() => setAcordada(id)}>{texto}</button>
+          ))}
+        </div>
+      )}
       {conMotivo && <CampoMotivoCambio valor={motivo} onCambio={setMotivo} />}
       <Button label="Guardar" type="submit" variant="secondary" size="sm" isDisabled={!fecha || fecha === actual || (conMotivo && !motivoValido(motivo))} />
+    </form>
+  );
+}
+
+function CampoAcordada({ entregable, onGuardar }) {
+  const actual = entregable.fechaComprometida ?? '';
+  const [fecha, setFecha] = useState(actual || fechaDeEntrega(entregable) || '');
+  return (
+    <form className="dato-entregable-campo" onSubmit={(e) => { e.preventDefault(); onGuardar({ fechaComprometida: fecha }); }}>
+      <AppDateField label="Fecha acordada con el cliente" value={fecha} onChange={(v) => setFecha(v ?? '')} />
+      <Button label="Guardar" type="submit" variant="secondary" size="sm" isDisabled={!fecha || fecha === actual} />
     </form>
   );
 }
@@ -83,7 +106,7 @@ function CampoPersonas({ personas, elegidas, onGuardar }) {
 }
 
 export default function DatosEntregable({
-  data, proyecto, entregable, personas, personaDe, soloLectura = false, lecturaFecha, detalleFecha = null, vencido = false,
+  data, proyecto, entregable, hoy, personas, personaDe, soloLectura = false, lecturaFecha, detalleFecha = null, vencido = false,
   opcionesPadre, padre, patchPadre, actividad, pideMotivo, abrirEn = null, onGuardar, onTipo,
 }) {
   const [editando, setEditando] = useState(abrirEn);
@@ -107,15 +130,25 @@ export default function DatosEntregable({
   const carpetas = opcionesCarpeta(data, entregable.carpeta);
   const lleva = entregable.encargadoEntregaId ? personaDe(entregable.encargadoEntregaId)?.nombre ?? 'Alguien que ya no está en el equipo' : null;
   const anticipacion = anticipacionDe(entregable);
+  // Si coincide con la de trabajo, basta con una.
+  const acordada = soloLectura ? null : fechaAcordada(entregable);
+  const motivo = acordada?.dias > 0 ? motivoDelCambio(data, entregable) : null;
 
   return (
     <div className="datos-entregable">
       <dl>
         <Dato rotulo="Fecha" vencido={vencido} {...de('fecha')}
-          campo={<CampoFecha entregable={entregable} vinculado={Boolean(entregable.macroId || entregable.microId)} pideMotivo={pideMotivo} onGuardar={guardar} />}>
+          campo={<CampoFecha entregable={entregable} vinculado={Boolean(entregable.macroId || entregable.microId)} pideMotivo={pideMotivo} hoy={hoy} onGuardar={guardar} />}>
           <strong className="tnum">{lecturaFecha}</strong>
           {detalleFecha}
         </Dato>
+        {!soloLectura && entregable.clase === 'cliente' && (acordada?.dias || mas || editando === 'acordada') && (
+          <Dato rotulo="Acordada" {...de('acordada')} campo={<CampoAcordada entregable={entregable} onGuardar={guardar} />}>
+            <strong className="tnum" data-falta={!acordada || undefined}>{acordada ? fmtSegunAnio(acordada.fecha, hoy) : 'Sin anotar'}</strong>
+            {acordada?.dias > 0 && <small className="dato-entregable-tarde"><IconEstadoVencido aria-hidden="true" />{acordada.dias === 1 ? '1 día después' : `${acordada.dias} días después`}</small>}
+            {motivo && <small>Motivo: {motivo}</small>}
+          </Dato>
+        )}
         <Dato rotulo="Para" {...de('clase')}
           campo={lista('Para', CLASES_ENTREGABLE.map((c) => ({ value: c, label: PARA[c] })), claseDe(entregable), (clase) => clase && guardar({ clase, anticipacionDias: ANTICIPACION_POR_CLASE[clase] }))}>
           {/* Con el visto bueno y sin marcar, se pregunta más abajo. */}

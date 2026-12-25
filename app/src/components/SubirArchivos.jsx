@@ -13,6 +13,8 @@ import { nombreDeZip } from '../lib/zip.js';
 import { IconArchivo, IconDescargar, IconEstadoVencido, IconQuitarArchivo, IconSubirArchivo } from '../lib/icons.js';
 import PiezasDeEntrega, { PreguntaPorPiezas } from './PiezasDeEntrega.jsx';
 import { enFrase } from '../lib/piezas-de-entrega.js';
+import { compararAdjuntos } from '../lib/comparar-adjuntos.js';
+import { leerExcelEnviado, tieneAvisos } from '../lib/leer-excel-enviado.js';
 import './subir-archivos.css';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -26,7 +28,7 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar, re
   const entrada = useRef(null);
   const ayudaId = useId();
   const [encima, setEncima] = useState(false);
-  const { adjuntos: listos, subiendo: enCurso, errores } = envio;
+  const { adjuntos: listos, subiendo: enCurso, fallidos, errores } = envio;
 
   if (!subir) return null;
 
@@ -45,20 +47,37 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar, re
     for (const f of grandes) avisos.push(`"${f.name}" pesa más de ${tamanoLegible(MAX_BYTES_ADJUNTO)}. Súbelo a Drive y elígelo de la lista.`);
     const aSubir = tomados.filter((f) => f.size <= MAX_BYTES_ADJUNTO);
     if (!aSubir.length) { cambiar({ errores: avisos }); return; }
-    const marcas = aSubir.map((f, i) => ({ clave: `${Date.now()}-${i}-${f.name}`, nombre: f.name, bytes: f.size }));
-    cambiar((e) => ({ errores: avisos, subiendo: [...e.subiendo, ...marcas] }));
-    const resultados = await Promise.all(aSubir.map((f) => subir(f, { proyectoId: proyecto.id, entregableId: entregable.id })));
-    const claves = new Set(marcas.map((m) => m.clave));
-    const subidos = resultados.filter((r) => r?.ok).map((r) => (pieza ? { ...r.archivo, pieza } : r.archivo));
-    const fallidos = resultados.filter((r) => !r?.ok).map((r) => r?.error || 'No se pudo subir un archivo.');
+    const marcas = aSubir.map((f, i) => ({ clave: `${Date.now()}-${i}-${f.name}`, nombre: f.name, bytes: f.size, avance: 0, archivo: f, pieza }));
+    const otraVez = new Set(marcas.map((m) => `${m.nombre}|${m.bytes}`));
+    cambiar((e) => ({ errores: avisos, subiendo: [...e.subiendo, ...marcas], fallidos: e.fallidos.filter((m) => !otraVez.has(`${m.nombre}|${m.bytes}`)) }));
+    await Promise.all(marcas.map(subirUno));
+  };
+  // Cada archivo termina por su cuenta: el que falla no detiene a los demás.
+  const subirUno = async (marca) => {
+    const [r, excel] = await Promise.all([
+      subir(marca.archivo, { proyectoId: proyecto.id, entregableId: entregable.id }, {
+        alAvanzar: (avance) => cambiar((e) => ({ subiendo: e.subiendo.map((m) => (m.clave === marca.clave ? { ...m, avance } : m)) })),
+      }),
+      leerExcelEnviado(marca.archivo),
+    ]);
     cambiar((e) => ({
-      subiendo: e.subiendo.filter((m) => !claves.has(m.clave)), adjuntos: [...e.adjuntos, ...subidos], errores: [...e.errores, ...fallidos],
+      subiendo: e.subiendo.filter((m) => m.clave !== marca.clave),
+      ...(r?.ok
+        ? { adjuntos: [...e.adjuntos, { ...r.archivo, ...(marca.pieza ? { pieza: marca.pieza } : {}), ...(excel ? { excel } : {}) }] }
+        : { fallidos: [...e.fallidos, { ...marca, error: r?.error || 'No se pudo subir.' }] }),
     }));
+  };
+  const reintentar = (marca) => {
+    const otra = { ...marca, avance: 0 };
+    cambiar((e) => ({ fallidos: e.fallidos.filter((m) => m.clave !== marca.clave), subiendo: [...e.subiendo, otra] }));
+    void subirUno(otra);
   };
 
   const ubicar = (id, pieza) => cambiar((e) => ({ adjuntos: e.adjuntos.map((a) => (a.id === id ? { ...a, pieza } : a)) }));
   const quitar = (id) => cambiar((e) => ({ adjuntos: e.adjuntos.filter((a) => a.id !== id) }));
 
+  // Un Excel con datos personales o códigos repetidos, todavía sin respuesta.
+  const porResolver = (a) => tieneAvisos(a.excel) && !envio.vaAsi.includes(a.id);
   return (
     <div className="subir-archivos">
       <span className="subir-archivos-titulo">Archivos</span>
@@ -82,14 +101,14 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar, re
         <span className="subir-archivos-nota" id={ayudaId}><span className="subir-archivos-arrastrar">o arrástralos aquí, </span>hasta {tamanoLegible(MAX_BYTES_ADJUNTO)} cada uno</span>
       </label>
       {reparto && (
-        <PiezasDeEntrega reparto={reparto} noVa={envio.noVa} onElegir={(archivos, pieza) => { void recibir(archivos, pieza); }} onUbicar={ubicar} onQuitar={quitar} />
+        <PiezasDeEntrega reparto={reparto} noVa={envio.noVa} porResolver={porResolver} onElegir={(archivos, pieza) => { void recibir(archivos, pieza); }} onUbicar={ubicar} onQuitar={quitar} />
       )}
-      {((!reparto && listos.length > 0) || enCurso.length > 0) && (
+      {((!reparto && listos.length > 0) || enCurso.length > 0 || fallidos.length > 0) && (
         <ul className="subir-archivos-lista" aria-label="Archivos de esta versión">
           {!reparto && listos.map((a) => (
             <li key={a.id} className="subir-archivos-fila">
               <EtiquetaArchivo nombre={a.nombre} />
-              <span className="subir-archivos-nombre">{a.nombre}</span>
+              <span className="subir-archivos-nombre">{a.nombre}<CifrasDeExcel excel={a.excel} /></span>
               <span className="subir-archivos-peso tnum">{tamanoLegible(a.bytes)}</span>
               <button type="button" className="subir-archivos-quitar" onClick={() => quitar(a.id)} aria-label={`Quitar ${a.nombre}`}>
                 <IconQuitarArchivo aria-hidden="true" />
@@ -99,18 +118,70 @@ export default function SubirArchivos({ proyecto, entregable, envio, cambiar, re
           {enCurso.map((m) => (
             <li key={m.clave} className="subir-archivos-fila" aria-busy="true">
               <EtiquetaArchivo nombre={m.nombre} />
-              <span className="subir-archivos-nombre">{m.nombre}</span>
-              <span className="subir-archivos-peso">Subiendo…</span>
+              <span className="subir-archivos-nombre">{m.nombre}
+                <span className="subir-archivos-avance" role="progressbar" aria-label={`Subiendo ${m.nombre}`} aria-valuenow={Math.round((m.avance ?? 0) * 100)} aria-valuemin={0} aria-valuemax={100}>
+                  <i style={{ transform: `scaleX(${m.avance ?? 0})` }} />
+                </span>
+              </span>
+              <span className="subir-archivos-peso tnum">{Math.round((m.avance ?? 0) * 100)} %</span>
               <span aria-hidden="true" />
+            </li>
+          ))}
+          {fallidos.map((m) => (
+            <li key={m.clave} className="subir-archivos-fila" data-fallo="">
+              <EtiquetaArchivo nombre={m.nombre} />
+              <span className="subir-archivos-nombre">{m.nombre}<small className="subir-archivos-fallo" role="alert"><IconEstadoVencido aria-hidden="true" />No se subió. {m.error}</small></span>
+              <button type="button" className="btn-ghost" onClick={() => reintentar(m)} aria-label={`Volver a subir ${m.nombre}`}>Reintentar</button>
+              <button type="button" className="subir-archivos-quitar" aria-label={`Quitar ${m.nombre}`} onClick={() => cambiar((e) => ({ fallidos: e.fallidos.filter((x) => x.clave !== m.clave) }))}>
+                <IconQuitarArchivo aria-hidden="true" />
+              </button>
             </li>
           ))}
         </ul>
       )}
+      {listos.filter(porResolver).map((a) => (
+        <PreguntaPorExcel key={a.id} archivo={a} onVaAsi={() => cambiar((e) => ({ vaAsi: [...e.vaAsi, a.id] }))} onQuitar={() => quitar(a.id)} />
+      ))}
       {preguntar.length > 0 && (
         <PreguntaPorPiezas faltan={preguntar} onElegir={(archivos, pieza) => { void recibir(archivos, pieza); }}
           onNoVa={(pieza) => cambiar((e) => ({ noVa: [...e.noVa, pieza] }))} />
       )}
       {errores.map((e) => <p key={e} className="acciones-equipo-aviso" role="alert">{e}</p>)}
+    </div>
+  );
+}
+
+const cifra = (n) => n.toLocaleString('es-PE');
+const deHojas = (excel) => (excel.hojas > 1 ? [['Hojas', excel.hojas]] : []);
+
+// Qué trae un Excel, bajo su nombre: así se nota si es el archivo que es.
+export function CifrasDeExcel({ excel, avisos = false }) {
+  if (!excel) return null;
+  return (
+    <>
+      <small className="subir-archivos-cifras tnum">
+        {[['Casos', excel.casos], ['Columnas', excel.columnas], ...deHojas(excel)].map(([rotulo, valor]) => <span key={rotulo}>{rotulo} <b>{cifra(valor)}</b></span>)}
+      </small>
+      {avisos && tieneAvisos(excel) && <small className="subir-archivos-fallo"><IconEstadoVencido aria-hidden="true" />{avisosDeExcel(excel).join('. ')}</small>}
+    </>
+  );
+}
+const avisosDeExcel = (excel) => [
+  excel.personales?.length && `Datos personales: ${excel.personales.join(', ')}`,
+  excel.repetidos && `Códigos repetidos: ${cifra(excel.repetidos)}`,
+].filter(Boolean);
+
+// Pregunta antes de enviar y nunca lo impide.
+function PreguntaPorExcel({ archivo, onVaAsi, onQuitar }) {
+  return (
+    <div className="piezas-pregunta" role="group" aria-label={`Revisar ${archivo.nombre}`}>
+      <div>
+        <p><strong>{archivo.nombre}</strong>{avisosDeExcel(archivo.excel).map((texto) => <span key={texto}>{texto}</span>)}</p>
+        <span>
+          <button type="button" className="btn-ghost" aria-label={`Enviar ${archivo.nombre} así`} onClick={onVaAsi}>Enviar así</button>
+          <button type="button" className="btn-ghost" aria-label={`Quitar ${archivo.nombre}`} onClick={onQuitar}>Quitar el archivo</button>
+        </span>
+      </div>
     </div>
   );
 }
@@ -131,7 +202,8 @@ export function FaltaEnVersion({ noVa }) {
 // Lo que llegó con una versión: la nota de quien la envió y sus archivos, en
 // una sola caja. Para coordinación al revisar (Por revisar y el panel de
 // revisión del producto).
-export function EntregaRecibida({ ronda, producto = '', quien = null, plana = false }) {
+// `anterior`: la versión con que se compara, para decir qué es nuevo.
+export function EntregaRecibida({ ronda, anterior = null, producto = '', quien = null, plana = false }) {
   const nota = typeof ronda?.cambios === 'string' ? ronda.cambios.trim() : '';
   const archivos = lista(ronda?.adjuntos);
   const noVa = lista(ronda?.noVa);
@@ -140,7 +212,7 @@ export function EntregaRecibida({ ronda, producto = '', quien = null, plana = fa
     <section className="entrega-recibida" data-plana={plana || undefined} aria-label={quien ? `Entrega de ${quien}` : 'Entrega'}>
       {!plana && <span className="subir-archivos-titulo">{quien ? `Entrega de ${quien}` : 'Entrega'}</span>}
       {nota && <p className="entrega-recibida-nota">{nota}</p>}
-      <AdjuntosVersion adjuntos={archivos} zip={nombreDeEntrega(producto, ronda?.n)} compacta />
+      <AdjuntosVersion adjuntos={archivos} anteriores={anterior?.adjuntos} zip={nombreDeEntrega(producto, ronda?.n)} compacta />
       <FaltaEnVersion noVa={noVa} />
     </section>
   );
@@ -151,17 +223,21 @@ export const nombreDeEntrega = (producto, n) => [producto || 'Entrega', n > 1 ? 
 
 // Un nombre largo se parte en sus guiones bajos, no a mitad de palabra.
 const NOMBRE_LARGO = 28;
-const NombreDeArchivo = ({ nombre }) => (
+const ESTADO_DE_ARCHIVO = { nuevo: 'Nuevo', cambio: 'Cambió', 'mismo-peso': 'Mismo peso' };
+const NombreDeArchivo = ({ nombre, estado = null, children = null }) => (
   <span className="subir-archivos-nombre" data-largo={String(nombre).length > NOMBRE_LARGO || undefined}>
     {String(nombre).split('_').flatMap((parte, i) => (i ? ['_', <wbr key={i} />, parte] : [parte]))}
+    {estado && <span className="subir-archivos-estado" data-estado={estado}>{ESTADO_DE_ARCHIVO[estado]}</span>}
+    {children}
   </span>
 );
 
 // Los archivos de una versión, para leerlos y descargarlos uno a uno o, si
 // son varios, todos en un zip llamado `zip`.
-export function AdjuntosVersion({ adjuntos, zip = 'Entrega', titulo = null, compacta = false }) {
+export function AdjuntosVersion({ adjuntos, anteriores = null, zip = 'Entrega', titulo = null, compacta = false }) {
   const items = lista(adjuntos);
   if (!items.length) return null;
+  const comparado = compararAdjuntos(items, anteriores);
   // La app de escritorio no comparte origen con el servidor: guarda por el
   // proceso principal, que tiene la sesión (electron/servidor.cjs).
   const escritorio = typeof window !== 'undefined' && window.arttracker?.servidor?.descargarArchivo ? window.arttracker.servidor : null;
@@ -172,7 +248,7 @@ export function AdjuntosVersion({ adjuntos, zip = 'Entrega', titulo = null, comp
         {items.map((a) => (
           <li key={a.id} className="subir-archivos-fila">
             <EtiquetaArchivo nombre={a.nombre} />
-            <NombreDeArchivo nombre={a.nombre} />
+            <NombreDeArchivo nombre={a.nombre} estado={comparado?.de.get(a.id)}><CifrasDeExcel excel={a.excel} avisos /></NombreDeArchivo>
             {a.bytes ? <span className="subir-archivos-peso tnum">{tamanoLegible(a.bytes)}</span> : <span />}
             {escritorio ? (
               <button type="button" className="subir-archivos-descargar" aria-label={`Descargar ${a.nombre}`}
@@ -188,6 +264,7 @@ export function AdjuntosVersion({ adjuntos, zip = 'Entrega', titulo = null, comp
         ))}
         {items.length > 1 && <DescargarTodo adjuntos={items} nombre={nombreDeZip(zip)} escritorio={escritorio} />}
       </ul>
+      {comparado?.faltan.length > 0 && <p className="subir-archivos-no-vino">No vino esta vez: {comparado.faltan.join(', ')}</p>}
     </div>
   );
 }

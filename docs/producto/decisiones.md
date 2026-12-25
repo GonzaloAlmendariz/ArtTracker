@@ -356,6 +356,17 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Un documento interno termina con el visto bueno: no se pregunta si se envió, y sus pasos del plan quedan hechos. Si nadie marcó para quién es, con el visto bueno se pregunta si va al cliente | 24 dic 2026 | «Luego me pregunta si lo envió pero eso no se envía, es un documento interno» |
 | El historial y los tiempos de un entregable se abren en una ventana, desde su detalle en Entregables y en el Cronograma. Las observaciones se leen ahí como en Por revisar | 24 dic 2026 | «esto se ve mal, aquixas seria meor una ventana emerjgente» |
 | Los periodos especiales ("Baja carga") se quitan del Calendario, el Cronograma y la Vista de árbol: ningún día se pinta por eso ni se puede marcar. Los feriados siguen. Los periodos ya guardados no se borran, solo dejan de verse (lectura de Claude) | 24 dic 2026 | «que los das esten pintados de moradod lo hace confusi [...] no lo pintemos, croe que es mejor no inckuir ese feutra» |
+| En Por revisar se abre una entrega a la vez. Tras el visto bueno o la devolución se abre la siguiente, y las observaciones se escriben junto a los archivos (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Al verificar, van primero las observaciones que el equipo no marcó como corregidas. Una puede quedar resuelta en parte: lo que falta pasa a la ronda siguiente (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Al marcar una observación como corregida, el equipo puede decir qué cambió. Coordinación lo lee al revisar (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Cada archivo de una versión nueva dice si es nuevo o si cambió, y se nombra el que no vino. La comparación es por nombre y peso, sin abrir el contenido (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Antes de enviar, la app lee los Excel en el equipo de quien envía: cuenta casos y columnas y avisa si hay datos personales o códigos repetidos. Solo se guardan esas cifras y los nombres de las columnas, y nunca impide enviar (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Un archivo que falla al subir se vuelve a intentar sin elegirlo otra vez (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Los entregables se ordenan por fecha: primero lo que pide algo ahora. "Por fase" queda a un toque, y cada equipo o teléfono recuerda su elección (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| La fecha acordada con el cliente se guarda aparte de la fecha de trabajo. Al mover una entrega se pregunta si lo acordado sigue igual (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| En el teléfono y el iPad vertical, el detalle de un entregable sube como una hoja sobre la lista (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Varios entregables se anotan por filas, cada una con su fecha, para quién es y su tipo (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Un insumo puede unirse a la actividad que lo espera. Cuando ya no queda margen, se propone mover esa actividad, y nada se mueve sin un toque (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

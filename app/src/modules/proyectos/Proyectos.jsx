@@ -2959,7 +2959,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
               {entregasInspeccion.map(({ entregable, ronda }) => (
                 <div key={`entrega-${entregable.id}`} className="acts-inspector-entrega"><dt>{(() => { const quien = data.responsables.find((r) => r.id === ronda.enviadoPor)?.nombre; return `${quien ? `Entrega de ${quien}` : 'Entrega'}, versión ${ronda.n ?? (entregable.rondas ?? []).length}`; })()}</dt><dd>
                   {inspeccion.kind === 'macro' && <b>{entregable.nombre}</b>}
-                  <EntregaRecibida producto={entregable.nombre} ronda={ronda} />
+                  <EntregaRecibida producto={entregable.nombre} ronda={ronda} anterior={(entregable.rondas ?? [])[(entregable.rondas ?? []).indexOf(ronda) - 1]} />
                   <button type="button" className="btn-ghost acts-inspector-accion"
                     onClick={() => onAbrirEntregables?.(entregable.id)}>
                     {ronda.resultado ? 'Abrir el entregable' : 'Abrir para revisar'}

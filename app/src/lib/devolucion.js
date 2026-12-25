@@ -12,7 +12,10 @@ export const devolucionVacia = () => ({ mensaje: '', observaciones: [{ texto: ''
 // Al devolver otra vez, la lista empieza con lo que no se dio por resuelto en la
 // ronda anterior (`observado`: observacionesDeRonda, lib/ciclo-a-la-vista.js).
 // Lo guardado sin lista no se puede marcar: no se sabe qué quedó pendiente.
-const pendienteDe = (punto, ronda) => ({ texto: punto.texto, detalle: punto.detalle ?? '', deRonda: ronda, clave: punto.ids[0] });
+// De una resuelta en parte pasa también lo que falta.
+export const empiezaPorFalta = (texto) => /^faltan?\b/i.test(texto);
+const conLoQueFalta = (detalle, falta) => [detalle, falta && (empiezaPorFalta(falta) ? falta : `Falta: ${falta}`)].filter(Boolean).join('\n');
+const pendienteDe = (punto, ronda) => ({ texto: punto.texto, detalle: conLoQueFalta(punto.detalle, punto.falta), deRonda: ronda, clave: punto.ids[0] });
 export function devolucionConPendientes(observado) {
   const pendientes = observado?.marcable ? observado.puntos.filter((p) => !p.resuelta) : [];
   return pendientes.length ? { mensaje: '', observaciones: pendientes.map((p) => pendienteDe(p, observado.ronda)) } : devolucionVacia();
@@ -20,7 +23,10 @@ export function devolucionConPendientes(observado) {
 // Lo escrito antes de cerrar la lista: lo que se verificó mientras tanto sale.
 export function conBorradorDeDevolucion(borrador, observado) {
   const resueltas = new Set((observado?.puntos ?? []).filter((p) => p.resuelta).map((p) => p.ids[0]));
-  const observaciones = borrador.observaciones.filter((o) => !o.clave || !resueltas.has(o.clave));
+  // Lo que se anotó que falta después de escribir el borrador también entra.
+  const enParte = new Map((observado?.puntos ?? []).filter((p) => p.falta).map((p) => [p.ids[0], p]));
+  const observaciones = borrador.observaciones.filter((o) => !o.clave || !resueltas.has(o.clave))
+    .map((o) => (enParte.has(o.clave) && o.detalle === (enParte.get(o.clave).detalle ?? '') ? { ...o, detalle: conLoQueFalta(o.detalle, enParte.get(o.clave).falta) } : o));
   return { mensaje: borrador.mensaje ?? '', observaciones: observaciones.length ? observaciones : devolucionVacia().observaciones };
 }
 const loEscrito = ({ mensaje, observaciones }) => JSON.stringify([mensaje, observaciones.filter((o) => o.texto.trim() || o.detalle.trim()).map((o) => [o.texto, o.detalle])]);
@@ -32,6 +38,12 @@ export function alMarcarEnLaDevolucion(devolucion, punto, ronda) {
   const otras = devolucion.observaciones.filter((o) => o.clave !== punto.ids[0] && (o.texto.trim() || o.detalle.trim()));
   const observaciones = punto.resuelta ? [...otras, pendienteDe(punto, ronda)] : otras;
   return { ...devolucion, observaciones: observaciones.length ? observaciones : devolucionVacia().observaciones };
+}
+
+// Lo mismo cuando cambia lo que falta de una. Lo que ya se corrigió a mano queda.
+export function alAnotarLoQueFalta(devolucion, punto, falta) {
+  const antes = conLoQueFalta(punto.detalle, punto.falta);
+  return { ...devolucion, observaciones: devolucion.observaciones.map((o) => (o.clave === punto.ids[0] && o.detalle === antes ? { ...o, detalle: conLoQueFalta(punto.detalle, falta) } : o)) };
 }
 
 const VINETA = /^\s*(?:[-*•–]|\d+[.)])\s+/;
@@ -170,7 +182,15 @@ export function leerDevolucion({ mensaje = '', observaciones = [] } = {}) {
     puntos: puntos.map(({ partes, ...p }) => {
       const resuelta = partes.every((o) => o.estado === 'resuelta');
       const atendida = !resuelta && partes.every((o) => o.estado === 'resuelta' || o.atendidaEn);
-      return { ...p, resuelta, atendidaPor: atendida ? partes.find((o) => o.atendidaEn)?.atendidaPor ?? null : null, atendida };
+      const dicho = (campo) => partes.map((o) => o[campo]).filter(Boolean).join('\n');
+      // `marcada`: el equipo la dio por corregida, esté o no confirmada.
+      const marcada = partes.every((o) => o.atendidaEn);
+      return {
+        ...p, resuelta, atendida, marcada,
+        atendidaPor: atendida ? partes.find((o) => o.atendidaEn)?.atendidaPor ?? null : null,
+        respuesta: marcada ? dicho('respuesta') : '',
+        falta: resuelta ? '' : dicho('falta'),
+      };
     }),
   };
 }

@@ -294,10 +294,10 @@ export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor',
 // y para abrirlo en el visor: id, nombre, fecha de cambio y enlace. Google
 // sigue decidiendo quién puede verlo. La carpeta (mapa de gestión) no sale.
 export const CAMPOS_ARCHIVO_EQUIPO = Object.freeze(['id', 'nombre', 'modificado', 'enlace']);
-export const CAMPOS_ADJUNTO_EQUIPO = Object.freeze(['id', 'nombre', 'tipo', 'bytes', 'subidoEn', 'pieza']);
+export const CAMPOS_ADJUNTO_EQUIPO = Object.freeze(['id', 'nombre', 'tipo', 'bytes', 'subidoEn', 'pieza', 'excel']);
 // La conversación de cada entregable (tanda 6): el equipo la lee entera.
 export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'observacionId', 'borradoEn']);
-export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'detalle', 'estado', 'atendidaEn', 'atendidaPor']);
+export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'detalle', 'estado', 'atendidaEn', 'atendidaPor', 'respuesta']);
 export const CAMPOS_PERSONA_EQUIPO = Object.freeze(['id', 'nombre', 'iniciales', 'estado']);
 export const CAMPOS_CAMPO_EQUIPO = Object.freeze(['meta', 'unidad', 'inicio', 'fin']);
 export const CAMPOS_REGISTRO_CAMPO_EQUIPO = Object.freeze(['id', 'fecha', 'efectivas', 'segmento', 'registradoEn']);

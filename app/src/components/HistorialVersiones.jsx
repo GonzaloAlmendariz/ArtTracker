@@ -54,7 +54,7 @@ export default function HistorialVersiones({
           const frases = frasesDeCambio(v);
           const fuera = !v.sinHora && fueraDeHorario(v.enviadoEn);
           return (
-            <li key={v.n} className="version" data-vigente={v.vigente || undefined}>
+            <li key={v.n} className="version" data-version={v.n} data-vigente={v.vigente || undefined}>
               <p className="version-cabeza">
                 <strong>Versión {v.n}</strong>
                 {v.vigente && versiones.length > 1 && <span className="version-chip">Más reciente</span>}
@@ -88,7 +88,7 @@ export default function HistorialVersiones({
                   {frases.length > 0
                     ? <ul className="version-cambios">{frases.map((f, i) => <li key={i}>{f}</li>)}</ul>
                     : v.n > 1 && !v.adjuntos.length && <p className="version-sin">Sin nota de lo que cambió.</p>}
-                  <AdjuntosVersion adjuntos={v.adjuntos} zip={nombreDeEntrega(entregable.nombre, v.n)} compacta />
+                  <AdjuntosVersion adjuntos={v.adjuntos} anteriores={versiones.find((x) => x.n === v.n - 1)?.adjuntos} zip={nombreDeEntrega(entregable.nombre, v.n)} compacta />
                   <FaltaEnVersion noVa={v.noVa} />
                   {(v.puntualidad || fuera || v.enRevision || v.plazoCorreccion) && (
                     <p className="version-pie">

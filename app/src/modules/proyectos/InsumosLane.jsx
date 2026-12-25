@@ -19,6 +19,8 @@ import {
   IconRepetir,
 } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
+import MargenDeInsumo from './MargenDeInsumo.jsx';
+import { actividadesDelProyecto } from '../../lib/insumo-que-mueve.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
 import useFormularioVisible from './useFormularioVisible.js';
 import { AbrirRondaDialog, DetallesInsumoDialog, textoDelInsumo } from './RondaInsumo.jsx';
@@ -211,6 +213,7 @@ export default function InsumosLane({
                         icon={<IconRepetir aria-hidden="true" />} onClick={() => setAbriendo(insumo)} />
                     )}
                   </span>
+                  {data && !soloLectura && <MargenDeInsumo parte="linea" data={data} proyecto={proyecto} insumo={insumo} hoy={hoyISO()} mutate={mutate} />}
                 </span>
               )}
               {!soloLectura && (
@@ -224,6 +227,7 @@ export default function InsumosLane({
                 onClick={() => onSolicitarEliminacion({ kind: 'insumo', item: insumo })}
               />
               )}
+              {data && !soloLectura && edicionInsumo?.id !== insumo.id && <MargenDeInsumo parte="aviso" data={data} proyecto={proyecto} insumo={insumo} hoy={hoyISO()} mutate={mutate} />}
             </li>
           ))}
         </ul>
@@ -252,7 +256,7 @@ export default function InsumosLane({
       ) : null}
 
       {detalles && (
-        <DetallesInsumoDialog insumo={detalles} onCerrar={() => setDetalles(null)}
+        <DetallesInsumoDialog insumo={detalles} actividades={data ? actividadesDelProyecto(data, proyecto.id) : []} onCerrar={() => setDetalles(null)}
           onGuardar={(campos) => {
             mutate(mut.updSub(proyecto.id, 'insumos', detalles.id, campos));
             setAnuncio(`${detalles.nombre}: datos guardados.`);

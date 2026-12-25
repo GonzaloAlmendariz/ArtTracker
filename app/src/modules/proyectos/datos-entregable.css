@@ -20,18 +20,26 @@
 /* El rótulo del dato ya está arriba; el del campo queda para quien escucha. */
 .dato-entregable-campo > .app-date-field > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dato-entregable-personas { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.dato-entregable-personas > button {
+:is(.dato-entregable-personas, .dato-entregable-acordada) > button {
   display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2) 0 var(--space-1);
   border: 1px solid var(--border); border-radius: var(--radius-control); background: none; color: var(--text); font: inherit; font-size: var(--text-note); cursor: pointer;
   transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
 }
-.dato-entregable-personas > button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+:is(.dato-entregable-personas > button[aria-pressed="true"], .dato-entregable-acordada > button[aria-checked="true"]) { border-color: var(--primary); background: var(--primary-soft); font-weight: 600; }
 .nombre-del-detalle { display: grid; gap: var(--space-2); }
 .nombre-del-detalle > span { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .entregables-inspector:focus { outline: none; }
 .entregables-inspector:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-@media (pointer: coarse) { .dato-entregable-personas > button { min-height: var(--toque-minimo); } }
+@media (pointer: coarse) { :is(.dato-entregable-personas, .dato-entregable-acordada) > button { min-height: var(--toque-minimo); } }
 .dato-entregable-valor > .hueco { min-height: var(--h-control); }
 .entregable-ficha > div:only-child { grid-column: 1 / -1; }
 @media (pointer: coarse) { .dato-entregable-valor > .hueco { min-height: var(--toque-minimo); } }
 .entregable-ficha:has(+ .conversacion) { padding-bottom: 0; border-bottom: 0; }
+
+/* Lo acordado con el cliente, si el trabajo quedó en otra fecha. */
+.dato-entregable-acordada { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.dato-entregable-acordada > button { flex: 1 1 100%; padding-inline: var(--space-3); text-align: left; }
+.dato-entregable-acordada > span { flex: 1 0 100%; color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.dato-entregable-tarde { display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--warn-bg); font-weight: 600; }
+.dato-entregable .dato-entregable-tarde { color: var(--warn-fg); }
+.dato-entregable-tarde svg { flex: none; width: var(--icon-micro); height: var(--icon-micro); }

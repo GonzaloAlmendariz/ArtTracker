@@ -2,7 +2,7 @@
 // a cargo el producto los sube desde su computadora al enviar la versión; el
 // servidor los guarda (servicios/web/src/archivos.js) y la ronda lleva la
 // lista en `adjuntos`:
-//   ronda.adjuntos: [{ id, nombre, tipo, bytes, subidoEn, subidoPor?, pieza? }]
+//   ronda.adjuntos: [{ id, nombre, tipo, bytes, subidoEn, subidoPor?, pieza?, excel? }]
 // Distinto de ronda.archivo, que apunta a un archivo que ya está en Drive.
 //
 // Lógica pura, compartida por la app y el Worker.
@@ -40,6 +40,21 @@ export function tamanoLegible(bytes) {
   return `${mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)} MB`;
 }
 
+const MAX_COLUMNAS_MARCADAS = 6;
+const entero = (v, tope = 10_000_000) => (Number.isFinite(v) && v > 0 ? Math.min(Math.round(v), tope) : 0);
+// Lo que se leyó de un Excel antes de enviarlo (lib/leer-excel-enviado.js): solo
+// cifras y nombres de columnas, nunca lo que dice una celda.
+export function normalizarExcel(v) {
+  if (!v || typeof v !== 'object') return null;
+  const personales = lista(v.personales).filter((p) => typeof p === 'string' && p.trim()).map((p) => p.trim().slice(0, 60)).slice(0, MAX_COLUMNAS_MARCADAS);
+  const limpio = {
+    casos: entero(v.casos), columnas: entero(v.columnas), hojas: entero(v.hojas),
+    ...(personales.length ? { personales } : {}),
+    ...(entero(v.repetidos) ? { repetidos: entero(v.repetidos) } : {}),
+  };
+  return limpio.columnas ? limpio : null;
+}
+
 export function normalizarAdjunto(a) {
   if (!a || typeof a !== 'object' || !ID_ADJUNTO.test(a.id ?? '')) return null;
   const nombre = nombreDeAdjunto(a.nombre);
@@ -54,6 +69,7 @@ export function normalizarAdjunto(a) {
     ...(typeof a.subidoPor === 'string' && a.subidoPor ? { subidoPor: a.subidoPor } : {}),
     // Qué parte de la entrega es, si la persona la eligió (lib/piezas-de-entrega.js).
     ...(typeof a.pieza === 'string' && a.pieza.length <= 60 ? { pieza: a.pieza } : {}),
+    ...(normalizarExcel(a.excel) ? { excel: normalizarExcel(a.excel) } : {}),
   };
 }
 

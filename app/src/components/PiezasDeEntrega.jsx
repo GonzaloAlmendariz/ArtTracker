@@ -3,7 +3,7 @@
 // con borde punteado para elegirlo. Lo que no se reconoce queda en "Otros" y se
 // ubica desde su menú.
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { EtiquetaArchivo } from './SubirArchivos.jsx';
+import { CifrasDeExcel, EtiquetaArchivo } from './SubirArchivos.jsx';
 import { tamanoLegible } from '../lib/adjuntos.js';
 import { IconHecha, IconMas, IconQuitarArchivo, IconSubirArchivo } from '../lib/icons.js';
 import './piezas-de-entrega.css';
@@ -12,7 +12,7 @@ function Archivo({ archivo, piezas, pieza = null, onUbicar, onQuitar }) {
   return (
     <span className="pieza-archivo">
       <EtiquetaArchivo nombre={archivo.nombre} />
-      <span className="subir-archivos-nombre">{archivo.nombre}</span>
+      <span className="subir-archivos-nombre">{archivo.nombre}<CifrasDeExcel excel={archivo.excel} /></span>
       {archivo.enDrive ? <span className="subir-archivos-peso">En Drive</span> : (
         <>
           {archivo.bytes ? <span className="subir-archivos-peso tnum">{tamanoLegible(archivo.bytes)}</span> : null}
@@ -31,7 +31,7 @@ function Archivo({ archivo, piezas, pieza = null, onUbicar, onQuitar }) {
   );
 }
 
-export default function PiezasDeEntrega({ reparto, noVa, onElegir, onUbicar, onQuitar }) {
+export default function PiezasDeEntrega({ reparto, noVa, porResolver, onElegir, onUbicar, onQuitar }) {
   const piezas = reparto.filas.map((f) => f.pieza);
   const comunes = { piezas, onUbicar, onQuitar };
   return (
@@ -41,7 +41,7 @@ export default function PiezasDeEntrega({ reparto, noVa, onElegir, onUbicar, onQ
           <li key={pieza} className="pieza" data-lista={archivos.length > 0 || undefined}>
             {archivos.length ? (
               <>
-                <strong>{pieza}<IconHecha aria-label="Listo" /></strong>
+                <strong>{pieza}{!archivos.some(porResolver) && <IconHecha aria-label="Listo" />}</strong>
                 {archivos.map((a) => <Archivo key={a.id} archivo={a} pieza={pieza} {...comunes} />)}
               </>
             ) : (
