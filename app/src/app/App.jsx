@@ -29,7 +29,8 @@ import BrandBootMark from '../components/BrandBootMark.jsx';
 import { ChatProvider, useChat } from '../modules/chat/chat-contexto.jsx';
 import Bienvenida from '../components/Bienvenida.jsx';
 import AvisoVersionNueva from '../components/AvisoVersionNueva.jsx';
-import { useDeshacerConTeclado } from '../components/avisoDeshacer.jsx';
+import { avisarConDeshacer, useDeshacerConTeclado } from '../components/avisoDeshacer.jsx';
+import ConfirmarImportacion from '../components/ConfirmarImportacion.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
@@ -531,7 +532,7 @@ function contextoDePathname(pathname) {
 }
 
 function Shell({ tema, onCambiarTema }) {
-  const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades, vistaDelEquipo = false, alChocar } = useStore();
+  const { data, mutate, exportar, elegirImportacion, importar, chat, error, setError, soloLectura = false, novedades, vistaDelEquipo = false, alChocar } = useStore();
   // Lo que hay por atender: el número junto a «Novedades» en la C del riel.
   const novedadesPorAtender = useNovedadesPorAtender(novedades, data, useAvisoDeEntregas({ data, navegar: useIrA() }));
   useSincronizarReporte(data, mutate);
@@ -913,14 +914,22 @@ function Shell({ tema, onCambiarTema }) {
   // Exportar e importar corren de a uno: un segundo clic mientras el primero
   // trabaja no abre otro diálogo.
   const [, correrAccion] = useAccionEnCurso();
+  const [porImportar, setPorImportar] = useState(null);
   const hacerExport = () => correrAccion('exportar', async () => {
     const ok = await exportar();
     if (ok) toast({ body: 'Datos exportados', uniqueID: 'export' });
   });
   const hacerImport = () => correrAccion('importar', async () => {
-    const ok = await importar();
-    if (ok) toast({ body: 'Datos importados', uniqueID: 'import' });
+    const elegido = await elegirImportacion();
+    if (elegido) setPorImportar(elegido);
   });
+  const confirmarImport = () => {
+    const deshacer = importar(porImportar.datos);
+    setPorImportar(null);
+    if (deshacer === false) return;
+    if (deshacer) avisarConDeshacer({ toast, deshacer, mensaje: 'Datos importados', uniqueID: 'import' });
+    else toast({ body: 'Datos importados', uniqueID: 'import' });
+  };
 
   if (!data) return <Splash />;
 
@@ -944,6 +953,10 @@ function Shell({ tema, onCambiarTema }) {
       <button type="button" className="saltar-contenido" onClick={() => document.getElementById('contenido')?.focus()}>
         Ir al contenido
       </button>
+      {porImportar && (
+        <ConfirmarImportacion nombre={porImportar.nombre} actuales={data} nuevos={porImportar.datos} conEquipo={Boolean(chat)}
+          onCerrar={() => setPorImportar(null)} onConfirmar={confirmarImport} />
+      )}
       <RescateDeFoco />
       <AvisosEnEspanol />
       <AvisoReunion />
@@ -960,7 +973,7 @@ function Shell({ tema, onCambiarTema }) {
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}
         onAtajos={() => setAtajosAbierto(true)}
         onRespaldos={() => setRespaldosAbierto(true)}
-        onImport={hacerImport}
+        onImport={soloLectura ? undefined : hacerImport}
         onExport={hacerExport}
         tema={tema}
         rielVisible={rielVisible}

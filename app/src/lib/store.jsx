@@ -18,7 +18,8 @@ import { migrarDatos } from './domain.js';
 import { construirRecordatorios } from './reminders.js';
 import { errorConPaso } from './mensaje-error.js';
 import { avisoCargaFallida, cargarDatosIniciales, guardadoPermitido } from './carga-datos.js';
-import { conservarSecretos, quitarSecretos } from './secretos.js';
+import { cambioDeImportacion, datosDeExportacion } from './importar-datos.js';
+import { quitarSecretos } from './secretos.js';
 import { crearBackendNube } from './backend-nube.js';
 import { aplicarCambios, calcularCambios } from './cambios.js';
 import { autorDeSesion, fijarAutorSesion } from './mutators.js';
@@ -433,47 +434,47 @@ export function StoreProvider({ children }) {
     }
   }, [data]);
 
-  const importar = useCallback(async () => {
+  // Elegir el archivo no cambia nada: devuelve lo que trae para confirmarlo.
+  const elegirImportacion = useCallback(async () => {
+    if (soloLecturaRef.current) {
+      setError(avisoGuardado({ soloConsulta: true }));
+      return null;
+    }
+    try {
+      if (window.arttracker) {
+        const elegido = await window.arttracker.import();
+        return elegido ? { nombre: null, datos: datosDeExportacion(elegido) } : null;
+      }
+      const archivo = await new Promise((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'application/json';
+        input.onchange = () => resolve(input.files?.[0] ?? null);
+        input.oncancel = () => resolve(null);
+        input.click();
+      });
+      return archivo ? { nombre: archivo.name, datos: datosDeExportacion(JSON.parse(await archivo.text())) } : null;
+    } catch {
+      setError(errorConPaso('Ese archivo no es una exportación de ArtTracker.', 'Tus datos actuales no cambiaron. Elige el archivo que crea Más opciones › Exportar datos.'));
+      return null;
+    }
+  }, []);
+
+  // Reemplaza todo. Devuelve cómo deshacerlo, o null si antes no se había podido
+  // leer nada: importar es entonces la recuperación, y no hay a qué volver.
+  const importar = useCallback((nuevos) => {
+    // Pudo pasar a solo lectura con la confirmación abierta: no se guardaría.
     if (soloLecturaRef.current) {
       setError(avisoGuardado({ soloConsulta: true }));
       return false;
     }
-    if (window.arttracker) {
-      try {
-        const d = await window.arttracker.import();
-        if (d) {
-          // Importar es una recuperación elegida: vuelve a guardar normalmente.
-          cargaFallida.current = false;
-          setError(null);
-          setData((actuales) => conservarSecretos(migrarDatos(d), actuales));
-        }
-        return !!d;
-      } catch (e) {
-        setError(errorConPaso('No se pudieron importar los datos.', 'Tus datos actuales no cambiaron. Elige un archivo creado con Más opciones › Exportar datos.', e));
-        return false;
-      }
-    }
-    return new Promise((resolve) => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'application/json';
-      input.onchange = async () => {
-        const file = input.files?.[0];
-        if (!file) return resolve(false);
-        try {
-          const importados = migrarDatos(JSON.parse(await file.text()));
-          cargaFallida.current = false;
-          setError(null);
-          setData((actuales) => conservarSecretos(importados, actuales));
-          resolve(true);
-        } catch {
-          setError(errorConPaso('Ese archivo no es una exportación de ArtTracker.', 'Tus datos actuales no cambiaron. Elige el archivo que crea Más opciones › Exportar datos.'));
-          resolve(false);
-        }
-      };
-      input.click();
-    });
-  }, []);
+    const recupera = cargaFallida.current;
+    cargaFallida.current = false;
+    setError(null);
+    const cambio = cambioDeImportacion(nuevos);
+    mutate(cambio.aplicar);
+    return recupera ? null : () => mutate(cambio.deshacer);
+  }, [mutate]);
 
   const flushPending = useCallback(async () => {
     if (!puedeGuardar() || !latestData.current || !saveTimer.current) return true;
@@ -665,6 +666,7 @@ export function StoreProvider({ children }) {
       data: datosAlDia,
       mutate,
       exportar,
+      elegirImportacion,
       importar,
       listarRespaldos,
       restaurarRespaldo,
@@ -708,7 +710,7 @@ export function StoreProvider({ children }) {
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [datosAlDia, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, porEnviar, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas, porGuardar, olvidarRechazados, correoDeDevolucion]
+    [datosAlDia, mutate, exportar, elegirImportacion, importar, listarRespaldos, restaurarRespaldo, flushPending, error, porEnviar, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, subirArchivoEstable, conServidor, accionDelEquipo, leerRutinas, porGuardar, olvidarRechazados, correoDeDevolucion]
   );
   return (
     <StoreCtx.Provider value={value}>
@@ -742,7 +744,8 @@ export function ViewerStoreProvider({ data, children }) {
     data,
     mutate: noop,
     exportar: noopAsyncFalse,
-    importar: noopAsyncFalse,
+    elegirImportacion: async () => null,
+    importar: () => null,
     listarRespaldos: async () => [],
     restaurarRespaldo: noopAsyncFalse,
     recuperacionDisponible: false,
