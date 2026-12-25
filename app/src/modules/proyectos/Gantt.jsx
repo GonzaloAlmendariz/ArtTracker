@@ -173,16 +173,26 @@ function etiquetaAlIzquierda(pos, totalDias, diaW, nombre, inicioVisible = 0) {
 }
 
 const SIN_MOVER = new Map();
+// Cómo queda la fase al soltarla: puede alargarse si algo cae en un día que no se trabaja.
+const faseMovida = (data, fila, dias) => moverFase(fila.proyectoId, fila.id, dias)(data)
+  .proyectos.find((p) => p.id === fila.proyectoId)?.etapas?.find((e) => e.id === fila.id) ?? fila;
 
 // El rótulo de la barra que se arrastra no se corta en los bordes ni queda bajo
-// la columna de nombres. `desde`: dónde va la barra, en píxeles del cronograma.
+// la columna de nombres; en la primera fila va debajo de la barra, porque encima
+// lo taparían los días. `desde`: dónde va la barra, en píxeles del cronograma.
 function dejarALaVista(rotulo, desde) {
   const zona = rotulo?.closest('.gantt-scroll');
   if (!zona) return;
   const nombres = zona.querySelector('.gantt-label')?.offsetWidth ?? 0;
   const sobra = nombres + desde - zona.scrollLeft + rotulo.offsetWidth + 8 - zona.clientWidth;
   const falta = zona.scrollLeft + 4 - desde;
-  rotulo.style.translate = falta > 0 ? `${Math.ceil(falta)}px 0` : sobra > 0 ? `${-Math.ceil(sobra)}px 0` : 'none';
+  const x = falta > 0 ? Math.ceil(falta) : sobra > 0 ? -Math.ceil(sobra) : 0;
+  const pieza = rotulo.parentElement;
+  const choque = rotulo.querySelector('b')?.offsetHeight ?? 0;
+  const dias = zona.querySelector('.gantt-head-row.is-dias')?.getBoundingClientRect().bottom ?? 0;
+  const tapado = pieza.getBoundingClientRect().top + rotulo.offsetTop - choque < dias;
+  const y = tapado ? pieza.offsetHeight - rotulo.offsetTop + choque + 4 : 0;
+  rotulo.style.translate = `${x}px ${y}px`;
 }
 
 // Al soltarla, la barra se desliza desde donde la dejó el puntero. Espera quieta
@@ -1631,6 +1641,7 @@ export default function Gantt({
     const queda = porMoverse.get(claveActividadCronograma(fila.kind, fila.id))?.ahora;
     return queda ? recortarAPeriodo(queda.inicio, queda.fin) ?? base : base;
   };
+  const enElMaximo = (fila) => drag.modo === 'der' && fila.kind === 'micro' && (fila.dias ?? 1) + drag.delta >= MAX_DIAS_MICRO;
   // "3 días hábiles después" de donde estaba.
   const cuantoSeMueve = (fila) => {
     const queda = comoQuedara(fila);
@@ -2503,6 +2514,12 @@ export default function Gantt({
                           <i style={{ '--avance': `${f.avance ?? 0}%` }} />
                           {ejecutiva && f.avance > 0 && <span className="gantt-fase-avance tnum" aria-hidden="true">{f.avance}%</span>}
                         </div>
+                        {drag?.tipo === 'etapa' && drag.id === f.id && (
+                          <span ref={(el) => dejarALaVista(el, posEtapa.ini * diaW)} className="gantt-drag-hint tnum">
+                            {enTramo(faseMovida(data, f, drag.delta))}
+                            {drag.delta !== 0 && `, ${contar(Math.abs(drag.delta), 'día', 'días')} ${drag.delta > 0 ? 'después' : 'antes'}`}
+                          </span>
+                        )}
                       </div>}
                       {ejecutiva && (f.entregablesFase ?? []).map((entregable) => {
                         if (!fechaDeEntrega(entregable) || !recortarAPeriodo(entregable.fecha)) return null;
@@ -2731,7 +2748,7 @@ export default function Gantt({
                           nombre={f.nombre} alAbrir={(trigger) => seleccionarFila(f, trigger)}>
                           {personaTrasTramo && <span aria-hidden="true"><PersonaGantt persona={r} /></span>}
                         </TramoProbable>
-                        {enDrag && <span ref={(el) => dejarALaVista(el, pos.ini * diaW + corridaRef.current)} className="gantt-drag-hint tnum">{enTramo(quedara)}{cuantoSeMueve(f)}{cruceEnDrag(f)}</span>}
+                        {enDrag && <span ref={(el) => dejarALaVista(el, pos.ini * diaW + corridaRef.current)} className="gantt-drag-hint tnum">{enTramo(quedara)}{enElMaximo(f) ? `, máximo ${MAX_DIAS_MICRO} días` : cuantoSeMueve(f)}{cruceEnDrag(f)}</span>}
                         {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
                         {construyendo && <span className="gantt-unir" aria-hidden="true"
                           title="Arrastra hasta otra barra: esa irá después de esta"

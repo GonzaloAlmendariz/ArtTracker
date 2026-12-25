@@ -43,11 +43,14 @@ export function franjaEstirada(evento, finNuevo) {
  */
 export function planDeMovimiento(data, evento, { dias = 0, franja = null } = {}) {
   if (!sePuedeMover(evento)) return null;
-  const cambiaHora = Boolean(franja) && (franja.horaInicio !== evento.horaInicio || franja.horaFin !== evento.horaFin);
-  if (!dias && !cambiaHora) return null;
+  const seMueve = Boolean(franja) && (franja.horaInicio !== evento.horaInicio || franja.horaFin !== evento.horaFin);
+  if (!dias && !seMueve) return null;
   if (evento.sourceKind === 'evento') {
     const original = data.eventos.find((item) => item.id === evento.sourceId);
     if (!original) return null;
+    // Se guarda la hora que decía la etiqueta, aunque otra persona la haya
+    // cambiado durante el arrastre.
+    const cambiaHora = seMueve || (Boolean(franja) && (franja.horaInicio !== original.horaInicio || franja.horaFin !== original.horaFin));
     const campos = { fecha: addDays(original.fecha, dias), ...(cambiaHora ? franja : {}) };
     const corrido = original.recurrenciaHasta ? { recurrenciaHasta: addDays(original.recurrenciaHasta, dias) } : {};
     const fechas = fechasDeEvento(original);

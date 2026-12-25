@@ -98,6 +98,8 @@ import { responsablesActivos } from '../../lib/team-management.js';
 import { findNavigationModule } from '../../app/navigation.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import Personalizar from '../../components/Personalizar.jsx';
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { useFormularioConBorrador } from '../../components/useBorrador.js';
 import LineaDeMicro from './LineaDeMicro.jsx';
 import AsignacionesProyecto from '../../components/AsignacionesProyecto.jsx';
 import ControlProyecto from '../../components/ControlProyecto.jsx';
@@ -341,8 +343,14 @@ export default function Proyectos({
   const ponerAlDiaRef = useRef(null);
   // Diálogos de macro/micro elevados: los abren Actividades Y Cronograma,
   // en modo crear (sin id) o editar (con id).
-  const [formMacro, setFormMacro] = useState(null);
-  const [formMicro, setFormMicro] = useState(null);
+  const [formMacro, setFormMacro, borradorMacro] = useFormularioConBorrador(
+    (macro) => (macro.id ? null : `arttracker:borrador-macro:${macro.proyectoId}:${macro.etapaId ?? 'sin-fase'}`),
+    { campos: ['nombre'], sirve: (b) => !b.etapaId || data.proyectos.some((p) => p.etapas?.some((e) => e.id === b.etapaId)) },
+  );
+  const [formMicro, setFormMicro, borradorMicro] = useFormularioConBorrador(
+    (micro) => (micro.id ? null : `arttracker:borrador-micro-nueva:${micro.proyectoId}:${micro.macroId ?? 'sin-macro'}`),
+    { campos: ['nombre'], sirve: (b) => !b.macroId || data.macros.some((m) => m.id === b.macroId) },
+  );
   const [formEtapaCronograma, setFormEtapaCronograma] = useState(null);
   const [actividadEliminar, setActividadEliminar] = useState(null);
   const seccionActiva = normalizarSeccion(seccion);
@@ -778,6 +786,7 @@ export default function Proyectos({
             onClose={() => setFormMacro(null)}
           />
           <div className="astryx-dialog-cuerpo form-stack">
+            <AvisoBorrador borrador={borradorMacro.borrador} onDescartar={borradorMacro.descartar} />
             {formMacro.editor !== 'cronograma' && <TextInput
               label="Nombre"
               value={formMacro.nombre}
@@ -943,6 +952,7 @@ export default function Proyectos({
             onClose={() => setFormMicro(null)}
           />
           <div className="astryx-dialog-cuerpo form-stack">
+            <AvisoBorrador borrador={borradorMicro.borrador} onDescartar={borradorMicro.descartar} />
             {formMicro.editor !== 'cronograma' && <TextInput
               label="Nombre"
               value={formMicro.nombre}

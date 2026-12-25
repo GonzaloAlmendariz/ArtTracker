@@ -11,6 +11,7 @@ import {
   conPersonaElegida, crearEnCronograma, crearLectorDeEntrada, diasHabiles, fechasConLoEscrito, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar,
   motivoVinculoInvalido, moverAContinuacion, quitarVinculo, vincularEnCronograma, vinculoEnConflicto,
 } from '../../lib/constructor-cronograma.js';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 import { quienHariaLaActividad } from '../../lib/funciones-a-cargo.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 
@@ -24,6 +25,8 @@ export const claveDestino = (destino) => (destino.tipo === 'fase' ? 'fase'
 const COLECCIONES = ['macros', 'micros', 'proyectos'];
 const VACIO = { destino: null, texto: '', dibujo: null };
 const SIN_FILAS = { borrador: VACIO, guardados: {} };
+// Lo escrito sin agregar queda en el equipo hasta agregarlo o salir de Construir.
+const claveBorrador = (proyectoId) => `arttracker:borrador-construir:${proyectoId}`;
 const ORDEN = { fase: 0, macro: 1, micro: 2 };
 
 export default function useConstructorCronograma({ data, proyecto, mutate, toast, hoy, habilitado, diaW, getDias, bodyRef }) {
@@ -62,14 +65,30 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
   // Al entrar no se mueve el foco ni la vista: se empieza donde se haga clic.
   const entrar = useCallback(() => {
     setActivo(true);
-    setFilas(SIN_FILAS);
-  }, []);
+    const existe = ({ tipo, etapaId, macroId }) => tipo === 'fase' || (tipo === 'macro'
+      ? proyecto.etapas.some((e) => e.id === etapaId) : data.macros.some((m) => m.id === macroId));
+    const escritas = (leerBorrador(claveBorrador(proyecto.id))?.filas ?? []).filter((f) => existe(f.destino));
+    if (!escritas.length) { setFilas(SIN_FILAS); return; }
+    setFilas({ borrador: escritas.at(-1), guardados: Object.fromEntries(escritas.slice(0, -1).map((f) => [claveDestino(f.destino), f])) });
+    toast({ body: 'Se recuperó lo que estabas escribiendo', uniqueID: 'gantt-construir' });
+  }, [proyecto, data.macros, toast]);
   const salir = useCallback(() => {
+    borrarBorrador(claveBorrador(proyecto.id));
     setActivo(false);
     setFilas(SIN_FILAS);
     setPorCerrar(false);
     setUnion(null);
-  }, []);
+  }, [proyecto?.id]);
+  // El proyecto al que pertenece lo escrito: al cambiar de proyecto, lo del
+  // anterior no se guarda en el nuevo.
+  const escritoEn = useRef(null);
+  useEffect(() => {
+    if (!activo || !proyecto) { escritoEn.current = null; return; }
+    if (escritoEn.current === null) { escritoEn.current = proyecto.id; return; }
+    if (escritoEn.current !== proyecto.id) return;
+    const filas = [...Object.values(guardados), borrador].filter((f) => f.destino && f.texto.trim());
+    guardarBorrador(claveBorrador(proyecto.id), { filas }, { campos: ['filas'] });
+  }, [activo, proyecto?.id, borrador, guardados]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- contexto de cada destino ----------
   const personas = useMemo(() => responsablesActivos(data), [data]);
@@ -371,24 +390,23 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
         valido: destino ? !motivoVinculoInvalido(data, origen, destino) : false,
       });
     };
-    const alSoltar = (e) => {
+    const terminar = () => {
       window.removeEventListener('pointermove', alMover);
       window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('pointercancel', terminar);
       window.removeEventListener('keydown', alEscape);
       setUnion(null);
+    };
+    const alSoltar = (e) => {
+      terminar();
       const destino = destinoBajo(e);
       if (destino) unir(origen, { kind: destino.kind, id: destino.id });
     };
-    const alEscape = (e) => {
-      if (e.key !== 'Escape') return;
-      window.removeEventListener('pointermove', alMover);
-      window.removeEventListener('pointerup', alSoltar);
-      window.removeEventListener('keydown', alEscape);
-      setUnion(null);
-    };
+    const alEscape = (e) => { if (e.key === 'Escape') terminar(); };
     alMover(ev);
     window.addEventListener('pointermove', alMover);
     window.addEventListener('pointerup', alSoltar);
+    window.addEventListener('pointercancel', terminar);
     window.addEventListener('keydown', alEscape);
   };
 

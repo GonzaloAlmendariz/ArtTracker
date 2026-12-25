@@ -1426,6 +1426,9 @@
 .gantt-workspace.has-inspector .gantt {
   margin-right: min(var(--gantt-inspector-w), calc(100% - var(--h-control)));
 }
+/* Mientras se arrastra se aparta: taparía el rótulo con las fechas. */
+.gantt-inspector.inspector { transition: opacity var(--dur-fast) var(--ease-std); }
+.gantt-workspace:has(> .gantt-scroll.is-arrastrando) .gantt-inspector.inspector { opacity: 0; pointer-events: none; }
 /* Sale por donde entró; mientras tanto ya no recibe toques. */
 .is-cerrando-detalle > .gantt-inspector.inspector { animation: ganttInspectorOut var(--dur-fast) var(--ease-sale) forwards; pointer-events: none; }
 @keyframes ganttInspectorOut { to { opacity: 0; transform: translateX(var(--space-3)) scale(.985); } }

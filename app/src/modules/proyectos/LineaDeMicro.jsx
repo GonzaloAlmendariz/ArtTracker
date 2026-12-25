@@ -2,8 +2,10 @@
 // una línea (dueño, 23 dic 2026). Debajo se ve cómo quedó leída, y la persona y
 // el día se corrigen ahí. Con la línea vacía propone el paso que suele seguir.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { Avatar } from '../../components/ui.jsx';
+import { useBorrador } from '../../components/useBorrador.js';
 import { feriadosSet, fmtCorto, MAX_DIAS_MICRO } from '../../lib/domain.js';
 import { completarMicro, crearLectorDeMicro } from '../../lib/linea-de-micro.js';
 import { pasoSiguiente } from '../../lib/paso-siguiente.js';
@@ -12,11 +14,12 @@ import './linea-de-micro.css';
 
 // Dos veces seguidas sin usar la propuesta: en ese proyecto deja de salir.
 const ignoradas = new Map();
+const VACIA = Object.freeze({ texto: '', corregido: {} });
 
 export default function LineaDeMicro({ data, macro, micros, responsableIds, hoy, onAgregar, onMasOpciones, onCerrar }) {
-  const [texto, setTexto] = useState('');
   // Lo corregido a mano manda sobre lo leído hasta agregar la micro.
-  const [corregido, setCorregido] = useState({});
+  const { valor: { texto, corregido }, setValor, borrador, olvidar, descartar: vaciar } = useBorrador(`arttracker:borrador-micro:${macro.id}`, VACIA, { campos: ['texto'] });
+  const setCorregido = (cambio) => setValor((v) => ({ ...v, corregido: cambio(v.corregido) }));
   const [sinPropuesta, setSinPropuesta] = useState(false);
   const entrada = useRef(null);
   const caja = useRef(null);
@@ -51,6 +54,7 @@ export default function LineaDeMicro({ data, macro, micros, responsableIds, hoy,
   // Sale con el mismo movimiento con que entró; con movimiento reducido, de una vez.
   const [cerrando, setCerrando] = useState(false);
   const cerrar = () => {
+    olvidar();
     if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) onCerrar();
     else setCerrando(true);
   };
@@ -60,8 +64,7 @@ export default function LineaDeMicro({ data, macro, micros, responsableIds, hoy,
     if (!escrita) ignoradas.delete(macro.proyectoId);
     else if (propuesta) ignoradas.set(macro.proyectoId, (ignoradas.get(macro.proyectoId) ?? 0) + 1);
     if (onAgregar(micro) === false) return;
-    setTexto('');
-    setCorregido({});
+    vaciar();
     entrada.current?.focus({ preventScroll: true });
   };
   const alTeclear = (event) => {
@@ -76,9 +79,10 @@ export default function LineaDeMicro({ data, macro, micros, responsableIds, hoy,
       onAnimationEnd={(e) => { if (cerrando && e.target === caja.current) onCerrar(); }} role="group" aria-label={`Agregar micros a ${macro.nombre}`}>
       <div className="micro-linea-entrada">
         <input ref={entrada} className="input" value={texto} placeholder={`Ejemplo: ${ejemplo}`} aria-label="Micro nueva: nombre, quién y cuándo"
-          autoComplete="off" enterKeyHint="done" onChange={(e) => { setTexto(e.target.value); if (!e.target.value.trim()) setCorregido({}); }} onKeyDown={alTeclear} />
+          autoComplete="off" enterKeyHint="done" onChange={(e) => { const { value } = e.target; setValor((v) => ({ texto: value, corregido: value.trim() ? v.corregido : {} })); }} onKeyDown={alTeclear} />
         <button type="button" className="icon-btn" aria-label="Cerrar" title="Cerrar" onClick={cerrar}><IconCerrar aria-hidden="true" /></button>
       </div>
+      <AvisoBorrador borrador={borrador} />
       {micro && (
         <div className="micro-linea-lectura" data-propuesta={escrita ? undefined : ''}>
           {!escrita && (
@@ -107,7 +111,7 @@ export default function LineaDeMicro({ data, macro, micros, responsableIds, hoy,
           {micro.dias > 1 && <span className="tnum">{micro.dias} días</span>}
           <span className="micro-linea-acciones">
             {!escrita && <button type="button" className="btn-quiet" onClick={descartar}>Descartar</button>}
-            {escrita && <button type="button" className="btn-quiet" onClick={() => onMasOpciones({ ...micro, dias: Math.min(micro.dias, MAX_DIAS_MICRO) })}>Más opciones</button>}
+            {escrita && <button type="button" className="btn-quiet" onClick={() => { olvidar(); onMasOpciones({ ...micro, dias: Math.min(micro.dias, MAX_DIAS_MICRO) }); }}>Más opciones</button>}
             <button type="button" className={escrita ? 'btn-cta' : 'btn-ghost'} disabled={!lista} onClick={agregar}>{escrita ? 'Agregar' : 'Agregar sugerencia'}<kbd>{escrita ? 'Enter' : 'Tab'}</kbd></button>
           </span>
           {muyLarga && <p role="status">Una micro dura hasta {MAX_DIAS_MICRO} días y esta tendría {micro.dias}. Conviene crear una macro.</p>}
