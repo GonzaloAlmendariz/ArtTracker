@@ -510,6 +510,8 @@ export function crearBackendNube({
       // `hasta`: la hora del último mensaje mostrado. `vistos`: los que estuvieron a la vista.
       leido(canal, { hasta = null, vistos = [] } = {}) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal, ...(hasta ? { hasta } : {}), vistos } }); },
       editar(id, texto) { return this.pedir('/api/chat/editar', { metodo: 'POST', cuerpo: { id, texto } }); },
+      // Una pregunta sin respuesta que ya no hace falta ver.
+      quitarPregunta(id) { return this.pedir('/api/chat/quitar-pregunta', { metodo: 'POST', cuerpo: { id } }); },
       borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
       // «/tarea …»: el servidor deja el pendiente (o la propuesta del equipo)
       // y publica el mensaje con su tarjeta; luego se traen los datos nuevos.

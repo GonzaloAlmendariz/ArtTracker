@@ -1,0 +1,5 @@
+.ausencia-marca { display: inline-flex; align-items: center; justify-self: start; gap: 4px; width: fit-content; max-width: 100%; padding: 1px var(--space-2); border-radius: var(--radius-small); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-caption); font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.ausencia-marca > svg { flex: none; width: 13px; height: 13px; }
+.ausencia-de { display: grid; gap: var(--space-1); margin-top: var(--space-2); animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
+.acts-edicion > .ausencia-de { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .ausencia-de { animation: none; } }

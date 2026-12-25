@@ -13,11 +13,18 @@ import { IconAlerta } from '../../lib/icons.js';
 import { useRelevo } from '../../lib/use-relevo.js';
 import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
 import { enDias, fmtDias, QuienEs } from '../equipo/piezas-equipo.jsx';
+import Ausencia from './Ausencia.jsx';
 import QuienLaToma, { SobraBoton } from '../equipo/QuienLaToma.jsx';
 
 const NIVEL = { 3: 'Alta', 4: 'Crítica' };
 
-export default function DetalleCarga({ data, persona, celda, ajustes, onNiveles, todo = null, mutate = null }) {
+// Quien no está esa semana no tiene días que repartir: se ve qué pasa con lo suyo.
+export default function DetalleCarga(props) {
+  const { persona, celda, todo, mutate } = props;
+  return celda.ausencia && todo ? <Ausencia key={`${persona.id}:${celda.ausencia.inicio}`} data={todo} persona={persona} semana={celda.semana} mutate={mutate} /> : <SemanaDePersona {...props} />;
+}
+
+function SemanaDePersona({ data, persona, celda, ajustes, onNiveles, todo = null, mutate = null }) {
   const { semana, dias, capacidad, deMas, partes, queda = false } = celda;
   const [tomaDe, setTomaDe] = useState(null);
   const preguntando = tomaDe === `${persona.id}:${semana}`;

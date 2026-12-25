@@ -9,7 +9,7 @@ import { Avatar, EmptyState, IconButton } from '../../components/ui.jsx';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { hoyISO } from '../../lib/domain.js';
 import { proximaEntregaDe, semanasDePersona } from '../../lib/equipo-semanas.js';
-import { cifrasDePersonas } from '../../lib/ficha-persona.js';
+import { cifrasDePersonas, enRevisionDe } from '../../lib/ficha-persona.js';
 import { IconActual, IconAgregar, IconEditar, IconEliminar, IconEquipo, IconOrganigrama, IconPendiente, IconVolver } from '../../lib/icons.js';
 import { miDia } from '../../lib/que-te-toca.js';
 import MenuEquipo from './MenuEquipo.jsx';
@@ -22,7 +22,7 @@ const TOPE_PROYECTOS = 4;
 
 function Tarjeta({ persona, ficha, hoy, sombras, carga, esYo, apagada }) {
   const irA = useIrA();
-  const { linea, entrega, atrasadas, libre } = ficha;
+  const { linea, entrega, atrasadas, enRevision, enEspera, libre } = ficha;
   const cargo = cargoDe(persona);
   const verCarga = Boolean(carga && (carga.dias > 0 || carga.ausencia || linea.filas.length > 0));
   // Sin días esta semana, el medidor ya dice lo que sigue sin terminar.
@@ -36,7 +36,13 @@ function Tarjeta({ persona, ficha, hoy, sombras, carga, esYo, apagada }) {
             <strong>{persona.nombre}{esYo && <MarcaTu />}</strong>
             {cargo && <small>{cargo}</small>}
           </span>
-          {atrasadas > 0 && !yaDicho && <MarcaEstado tono="por-vencer">{atrasadas} con atraso</MarcaEstado>}
+          {((atrasadas > 0 && !yaDicho) || enRevision > 0 || enEspera > 0) && (
+            <span className="per-marcas">
+              {atrasadas > 0 && !yaDicho && <MarcaEstado tono="por-vencer">{atrasadas} con atraso</MarcaEstado>}
+              {enRevision > 0 && <MarcaEstado tono="revision">{enRevision} en revisión</MarcaEstado>}
+              {enEspera > 0 && <MarcaEstado tono="espera">{enEspera} en espera</MarcaEstado>}
+            </span>
+          )}
         </span>
         {/* Sin nada en las cuatro semanas, la línea ya dice que está libre. */}
         {!libre && <span className="per-datos">
@@ -89,7 +95,9 @@ export default function Personas({ data, cargas, activos, retirados, perfil, onR
     const entrega = proximaEntregaDe(data, p.id, hoy);
     const dia = miDia(data, p.id, hoy);
     const atrasadas = dia.grupos.atrasado.length;
-    return [p.id, { linea, entrega, dia, atrasadas, libre: !linea.filas.length && !entrega && !atrasadas && !linea.vencidas.length }];
+    const enRevision = enRevisionDe(dia);
+    const enEspera = dia.grupos.espera.length;
+    return [p.id, { linea, entrega, dia, atrasadas, enRevision, enEspera, libre: !linea.filas.length && !entrega && !atrasadas && !enRevision && !enEspera && !linea.vencidas.length }];
   })), [data, activos, hoy]);
   const cifras = useMemo(() => cifrasDePersonas(activos, { cargas, dias: new Map([...fichas].map(([id, f]) => [id, f.dia])) }), [activos, cargas, fichas]);
   const [cifra, setCifra] = useState(null);

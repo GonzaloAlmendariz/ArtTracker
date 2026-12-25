@@ -6,6 +6,7 @@ import { useStore } from '../../lib/store.jsx';
 import {
   conPendientes, mensajeProvisional, mezclarMensajes,
 } from '../../lib/chat.js';
+import { guardadoDe, guardarVisto, juntarTraidos, ponerAlDiaGuardado } from '../../lib/chat-memoria.js';
 import { crearCola } from '../../lib/chat-cola.js';
 import { ponerAlDiaAvisos, renovarAvisos } from '../../lib/avisos-telefono.js';
 import { totalParaMi } from '../../lib/chat-para-mi.js';
@@ -45,9 +46,14 @@ export function ChatProvider({ children }) {
   useEffect(() => { void cargarEstado(); }, [cargarEstado]);
 
   const { yo, canales } = estado;
+  // Lo ya visto de cada conversación, solo en memoria: al volver se muestra
+  // enseguida. Se borra si entra otra persona o se acaba la sesión.
+  const [memoria] = useState(() => new Map());
   // Avisos con la app cerrada: quedan a nombre de quien entró, el icono lleva
   // la cuenta y tocar uno abre su conversación.
   const quienEntro = yo ? yo.claveVisible ?? yo.personaId ?? yo.nombre : null;
+  useEffect(() => () => memoria.clear(), [chat, quienEntro, memoria]);
+  useEffect(() => { if (estado.codigo && estado.codigo !== 'red') memoria.clear(); }, [estado.codigo, memoria]);
   useEffect(() => { if (chat && quienEntro) void renovarAvisos(chat); }, [chat, quienEntro]);
   useEffect(() => { if (quienEntro) void ponerAlDiaAvisos(canales, totalParaMi(canales)); }, [quienEntro, canales]);
   const navigate = useNavigate();
@@ -75,6 +81,7 @@ export function ChatProvider({ children }) {
     if (!chat) return undefined;
     const cerrar = chat.vivo?.((evento) => {
       if (evento?.mensaje) { setVivo(true); cola.yaLlegaron([evento.mensaje]); }
+      ponerAlDiaGuardado(memoria, evento?.mensaje);
       for (const oyente of oyentes.current) oyente(evento);
       void cargarEstado();
     });
@@ -83,7 +90,7 @@ export function ChatProvider({ children }) {
       for (const oyente of oyentes.current) oyente({ tipo: 'repasar' });
     }, cerrar ? CADA_MS * 6 : CADA_MS);
     return () => { clearInterval(reloj); cerrar?.(); };
-  }, [chat, cargarEstado, cola]);
+  }, [chat, cargarEstado, cola, memoria]);
 
   const escuchar = useCallback((oyente) => {
     oyentes.current.add(oyente);
@@ -91,14 +98,14 @@ export function ChatProvider({ children }) {
   }, []);
 
   const valor = useMemo(() => ({
-    chat, estado, vivo, cargarEstado, escuchar, cola, porEnviar,
+    chat, estado, vivo, cargarEstado, escuchar, cola, porEnviar, memoria,
     guardarAvatar: async (rasgos) => {
       const r = await chat.avatar(rasgos);
       if (r.ok) await cargarEstado();
       return r;
     },
     paraMi: totalParaMi(estado.canales),
-  }), [chat, estado, vivo, cargarEstado, escuchar, cola, porEnviar]);
+  }), [chat, estado, vivo, cargarEstado, escuchar, cola, porEnviar, memoria]);
 
   return <ChatContexto.Provider value={valor}>{children}</ChatContexto.Provider>;
 }
@@ -112,7 +119,11 @@ const POR_VUELTA = 200;
 export function useConversacion(canal, { visible = true } = {}) {
   const ctx = useChat();
   const chat = ctx?.chat;
-  const [mensajes, setMensajes] = useState({ canal: null, lista: [], hayMas: false });
+  const memoria = ctx?.memoria;
+  // `fresco`: ya se trajo del servidor. Lo guardado se muestra mientras tanto,
+  // pero no cuenta como leído.
+  const [mensajes, setMensajes] = useState(() => ({ canal: null, lista: [], hayMas: false, ...guardadoDe(memoria, canal) }));
+  useEffect(() => { if (mensajes.canal && mensajes.fresco) guardarVisto(memoria, mensajes); }, [memoria, mensajes]);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [avisoBien, setAvisoBien] = useState(false);
@@ -125,14 +136,14 @@ export function useConversacion(canal, { visible = true } = {}) {
     const r = await chat.mensajes(canal, sinLeer.current > 40 ? { limite: Math.min(sinLeer.current + 10, POR_VUELTA) } : {});
     if (!r.ok) return;
     ctx?.cola.yaLlegaron(r.mensajes);
-    setMensajes((previo) => ({
-      canal,
-      lista: previo.canal === canal ? mezclarMensajes(previo.lista, r.mensajes) : r.mensajes,
-      hayMas: previo.canal === canal ? previo.hayMas || r.hayMas : r.hayMas,
-    }));
+    setMensajes((previo) => ({ canal, fresco: true, ...juntarTraidos(previo.canal === canal ? previo : null, r) }));
   }, [chat, canal, ctx?.cola]);
 
-  useEffect(() => { setAviso(null); void cargar(); }, [cargar]);
+  useEffect(() => {
+    setAviso(null);
+    setMensajes((previo) => (previo.canal === canal ? previo : { ...previo, ...guardadoDe(memoria, canal) }));
+    void cargar();
+  }, [cargar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => ctx?.escuchar((evento) => {
     if (evento?.tipo === 'reconectado' || evento?.tipo === 'repasar') { void cargar(); return; }
@@ -150,7 +161,7 @@ export function useConversacion(canal, { visible = true } = {}) {
     return () => { vigente = false; };
   }, [ventana, cargar]); // eslint-disable-line react-hooks/exhaustive-deps
   const ultimo = mensajes.canal === canal ? mensajes.lista.at(-1) ?? null : null;
-  const mirando = Boolean(visible && ventana && alDia && mensajes.canal === canal);
+  const mirando = Boolean(visible && ventana && alDia && mensajes.canal === canal && mensajes.fresco);
   // `vistos`: los mensajes para uno que estuvieron a la vista.
   const marcarLeido = async (vistos = []) => {
     if (!chat || !mirando || !ultimo) return;
@@ -291,6 +302,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   return {
     lista,
     cargado: mensajes.canal === canal,
+    fresco: mensajes.canal === canal && Boolean(mensajes.fresco),
     hayMas: mensajes.canal === canal && mensajes.hayMas,
     reintentar: (id) => ctx.cola.reintentar(id),
     descartar: (id) => ctx.cola.borrar(id),

@@ -116,7 +116,7 @@ export function contextoDePiezas(texto, piezas = []) {
 const abierto = (e) => !['aprobado', 'entregado'].includes(e?.estado) && !e?.noAplica;
 const responsablesDe = (e) => [...new Set([...(Array.isArray(e?.responsableIds) ? e.responsableIds : []), e?.responsableId].filter(Boolean))];
 
-export function opcionesDePieza(disparador, consulta, { personas = [], proyectos = [], hoy, proyectoId = null, dentroDe = null, contexto = null } = {}) {
+export function opcionesDePieza(disparador, consulta, { personas = [], proyectos = [], hoy, proyectoId = null, dentroDe = null, contexto = null, respondeA = null } = {}) {
   const aguja = normalizar(consulta);
   const fechasDichas = new Set(contexto?.fechas ?? []);
   const personasDichas = new Set(contexto?.personas ?? []);
@@ -129,11 +129,17 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
     const cercanas = new Set(todosLosEntregables
       .filter(({ p, e }) => entregablesDichos.has(`${p.id}/${e.id}`) || (fechasDichas.has(e.fecha) && abierto(e)))
       .flatMap(({ e }) => responsablesDe(e)));
-    return lista(personas)
+    // Dentro de un proyecto, luego su gente: quien lo lleva, quien responde por
+    // una entrega y a quien se le contesta. Nadie sale de la lista.
+    const propio = proyectoId ? lista(proyectos).find((p) => p?.id === proyectoId) : null;
+    const suyas = new Set(propio ? [...lista(propio.responsableIds), ...lista(propio.entregables).filter(abierto).flatMap(responsablesDe), respondeA] : []);
+    const lugar = (p) => (cercanas.has(p.id) ? 0 : suyas.has(p.id) ? 1 : 2);
+    const grupoDe = (p) => ['Responsables', 'En este proyecto', suyas.size ? 'Resto del equipo' : null][lugar(p)];
+    const orden = lista(personas)
       .filter((p) => p?.id && p?.nombre && coincide(p.nombre, aguja) && (aguja || !personasDichas.has(p.id)))
-      .sort((a, b) => (cercanas.has(b.id) - cercanas.has(a.id)) || puntaje(a.nombre, aguja) - puntaje(b.nombre, aguja))
-      .slice(0, MAX_OPCIONES)
-      .map((p) => ({ clase: 'persona', valor: p.id, etiqueta: p.nombre, visible: `@${p.nombre}`, ...(cercanas.has(p.id) ? { grupo: 'Responsables' } : {}) }));
+      .sort((a, b) => lugar(a) - lugar(b) || (b.id === respondeA) - (a.id === respondeA) || puntaje(a.nombre, aguja) - puntaje(b.nombre, aguja));
+    return (aguja ? orden.slice(0, MAX_OPCIONES) : orden)
+      .map((p) => ({ clase: 'persona', valor: p.id, etiqueta: p.nombre, visible: `@${p.nombre}`, ...(grupoDe(p) ? { grupo: grupoDe(p) } : {}) }));
   }
   if (disparador === '#') {
     const activos = lista(proyectos).filter((p) => p?.id && p?.nombre && !p.archivado);
@@ -170,10 +176,15 @@ export function opcionesDePieza(disparador, consulta, { personas = [], proyectos
         grupo: fechasDichas.size === 1 && fechasDichas.has(e.fecha) ? `Vencen el ${fmtCorto(e.fecha)}` : 'De las personas nombradas',
       }));
     const yaPuestos = new Set(encajan.map((o) => o.valor));
-    // Sin escribir nada: solo los proyectos (el del canal primero); cada uno
-    // se abre para elegir su entregable.
+    // Sin escribir nada: las tres entregas más próximas del proyecto del canal y
+    // debajo los proyectos (el suyo primero); cada uno se abre para elegir otra.
     if (!aguja) {
-      return [...encajan, ...[...activos]
+      const proximas = todosLosEntregables
+        .filter(({ p, e }) => p.id === proyectoId && abierto(e) && fechaDeEntrega(e) && !yaPuestos.has(`${p.id}/${e.id}`) && !entregablesDichos.has(`${p.id}/${e.id}`))
+        .sort((a, b) => a.e.fecha.localeCompare(b.e.fecha))
+        .slice(0, 3)
+        .map(({ p, e }) => ({ ...entregableComoOpcion(p, e), detalle: `${hoy && e.fecha < hoy ? 'Venció' : 'Vence'} el ${fmtCorto(e.fecha)}`, grupo: 'Próximas entregas' }));
+      return [...encajan, ...proximas, ...[...activos]
         .sort((a, b) => (a.id === proyectoId ? -1 : b.id === proyectoId ? 1 : 0))
         .map((p) => ({ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Proyecto', visible: `#${p.nombre}`, abre: conEntregables(p) }))];
     }

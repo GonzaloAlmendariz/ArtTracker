@@ -272,7 +272,7 @@ function tareasMovibles(data, responsableId, semana) {
 
 // Lo pactado con el cliente (vino de su cronograma, se marcó como oficial o es
 // una entrega suya) y los eventos no se proponen mover.
-function fechaPactada(proyecto, tarea) {
+export function fechaPactada(proyecto, tarea) {
   if (tarea.evento === true || tarea.oficial === true) return true;
   if ((proyecto.entregables ?? []).some((e) => e.clase === 'cliente' && e[`${tarea.kind}Id`] === tarea.id)) return true;
   return tarea.oficial !== false && Boolean(tarea.importSource?.importId);
@@ -365,6 +365,7 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
         excesoPortafolioAntes: resumen.excesoTotal,
         excesoPortafolioDespues: resumenSimulado.excesoTotal,
         beneficio: resumen.excesoTotal - resumenSimulado.excesoTotal,
+        matriz: matrizSimulada,
       });
     }
   }
@@ -436,6 +437,7 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
         excesoPortafolioAntes: resumen.excesoTotal,
         excesoPortafolioDespues: resumenSimulado.excesoTotal,
         beneficio: resumen.excesoTotal - resumenSimulado.excesoTotal,
+        matriz: matrizSimulada,
       });
     }
   }

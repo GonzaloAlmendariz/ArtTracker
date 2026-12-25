@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import AppDateField from '../../components/AppDateField.jsx';
+import AusenciaDe from '../../components/AusenciaDe.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { opcionesAvanceDe } from '../../components/SelectorAvanceDe.jsx';
 import { Avatar, IconButton, PeopleGroup } from '../../components/ui.jsx';
@@ -71,6 +72,7 @@ function CampoFecha({ entregable, vinculado, pideMotivo, hoy, onGuardar }) {
           ))}
         </div>
       )}
+      <AusenciaDe ids={entregable.responsableIds ?? [entregable.responsableId].filter(Boolean)} desde={fecha} />
       {conMotivo && <CampoMotivoCambio valor={motivo} onCambio={setMotivo} />}
       <Button label="Guardar" type="submit" variant="secondary" size="sm" isDisabled={!fecha || fecha === actual || (conMotivo && !motivoValido(motivo))} />
     </form>
@@ -88,7 +90,7 @@ function CampoAcordada({ entregable, onGuardar }) {
   );
 }
 
-function CampoPersonas({ personas, elegidas, onGuardar }) {
+function CampoPersonas({ fecha, personas, elegidas, onGuardar }) {
   const [ids, setIds] = useState(elegidas);
   const cambio = ids.length !== elegidas.length || ids.some((id) => !elegidas.includes(id));
   return (
@@ -100,6 +102,7 @@ function CampoPersonas({ personas, elegidas, onGuardar }) {
           </button>
         ))}
       </div>
+      <AusenciaDe ids={ids} desde={fecha} />
       <Button label="Guardar" type="submit" variant="secondary" size="sm" isDisabled={!cambio} />
     </form>
   );
@@ -154,7 +157,7 @@ export default function DatosEntregable({
           {/* Con el visto bueno y sin marcar, se pregunta más abajo. */}
           <strong>{!entregable.clase && entregable.estado === 'aprobado' ? 'Por definir' : PARA[claseDe(entregable)]}</strong>
         </Dato>
-        <Dato rotulo="A cargo" {...de('equipo')} campo={<CampoPersonas personas={activas} elegidas={equipo} onGuardar={guardar} />}>
+        <Dato rotulo="A cargo" {...de('equipo')} campo={<CampoPersonas fecha={fechaDeEntrega(entregable)} personas={activas} elegidas={equipo} onGuardar={guardar} />}>
           {aCargo.length > 0 && <PeopleGroup people={aCargo} limit={2} />}
           <strong data-falta={!aCargo.length || undefined}>{aCargo.map((p) => p.nombre).join(', ') || 'Sin responsable'}</strong>
         </Dato>

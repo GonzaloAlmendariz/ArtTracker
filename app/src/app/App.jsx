@@ -382,7 +382,7 @@ function EquipoRoute() {
   if (seccion === 'prueba') return <PruebaEquipo />;
   if (seccion === 'trabajo') return <TrabajoEquipo navegar={C.navegar} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
   // Versión 2: el chat del equipo; ?canal= dice qué conversación está abierta.
-  if (seccion === 'chat') return <Chat canal={sp.get('canal')} onCanal={(id) => cambiarParametro('canal', id)} />;
+  if (seccion === 'chat') return <Chat canal={sp.get('canal')} mensaje={sp.get('mensaje')} onCanal={(id) => cambiarParametro({ canal: id, mensaje: null })} />;
   // Versión 2, tanda 10: la bandeja de novedades.
   if (seccion === 'novedades') return <Novedades navegar={C.navegar} />;
   if ((seccion ?? 'integrantes') === 'proyeccion-carga') {

@@ -120,3 +120,22 @@ test('las sugerencias suben lo que encaja con lo ya escrito', () => {
   const conInforme = { fechas: [], personas: [], entregables: ['x1/e1'] };
   assert.equal(opcionesDePieza('$', '', { hoy: '2026-12-21', proyectos: cartera, contexto: conInforme })[0].valor, '2026-12-23');
 });
+
+test('en un proyecto, @ y # empiezan por lo suyo y no sacan a nadie', () => {
+  const personas = ['Bruno', 'Carla', 'Diana', 'Hugo', 'Andrés', 'Elena', 'Fabio', 'Gema'].map((nombre, i) => ({ id: `r${i}`, nombre }));
+  const e = (id, fecha, extra = {}) => ({ id, nombre: `Entrega ${id}`, fecha, estado: 'pendiente', ...extra });
+  const proyectos = [
+    { id: 'a', nombre: 'Otro', entregables: [e('z', '2026-12-20')] },
+    { id: 'b', nombre: 'Encuesta', responsableIds: ['r3'], entregables: [e('4', '2027-01-20'), e('1', '2026-12-22', { responsableIds: ['r4'] }), e('0', '2026-12-10', { estado: 'aprobado' }), e('3', '2027-01-05'), e('2', '2026-12-29')] },
+  ];
+  const gente = opcionesDePieza('@', '', { personas, proyectos, proyectoId: 'b' });
+  assert.deepEqual(gente.slice(0, 2).map((o) => [o.etiqueta, o.grupo]), [['Hugo', 'En este proyecto'], ['Andrés', 'En este proyecto']]);
+  assert.equal(gente.length, personas.length);
+  assert.equal(gente.at(-1).grupo, 'Resto del equipo');
+  assert.equal(opcionesDePieza('@', '', { personas, proyectos, proyectoId: 'b', respondeA: 'r1' })[0].etiqueta, 'Carla');
+  assert.ok(opcionesDePieza('@', '', { personas, proyectos }).every((o) => !o.grupo));
+  const signos = opcionesDePieza('#', '', { proyectos, proyectoId: 'b', hoy: '2026-12-25' });
+  assert.deepEqual(signos.map((o) => o.valor), ['b/1', 'b/2', 'b/3', 'b', 'a']);
+  assert.match(signos[0].detalle, /^Venció el/);
+  assert.match(signos[1].detalle, /^Vence el/);
+});
