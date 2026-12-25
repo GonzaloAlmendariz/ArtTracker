@@ -5,7 +5,6 @@ import { fmtCorto } from '../../lib/domain.js';
 import { IconActual } from '../../lib/icons.js';
 import './cambios-del-excel.css';
 
-const NUEVAS_A_LA_VISTA = 6;
 const rango = ({ inicio, fin }) => (inicio === fin ? fmtCorto(inicio)
   : `${inicio.slice(0, 7) === fin.slice(0, 7) ? Number(inicio.slice(8)) : fmtCorto(inicio)} al ${fmtCorto(fin)}`);
 
@@ -25,7 +24,6 @@ export default function CambiosDelExcel({ conciliacion, responsables, elecciones
   const decir = (campo, valor) => (campo === 'fechas' ? rango(valor) : campo === 'responsable' ? nombreDe(valor) : `"${valor}"`);
   const preguntan = cambios.filter((c) => c.misma || c.campos.some((x) => x.pregunta));
   const cambian = cambios.filter((c) => !c.nueva && !preguntan.includes(c));
-  const nuevas = cambios.filter((c) => c.nueva && !c.misma);
   const clavesPorElegir = cambios.flatMap((c) => c.campos.filter((x) => x.pregunta).map((x) => `${c.clave}:${x.campo}`));
   const todoDelExcel = clavesPorElegir.length > 0 && clavesPorElegir.every((k) => elecciones[k] === 'excel');
   const elegir = (clave, valor) => onElegir({ ...elecciones, [clave]: valor });
@@ -39,6 +37,9 @@ export default function CambiosDelExcel({ conciliacion, responsables, elecciones
     </div>
   ));
 
+  // Las nuevas se ven, marcadas, en la vista previa del plan.
+  const visibles = preguntan.length + cambian.length;
+  if (cambios.length > 0 && !visibles && !conservadas.length) return null;
   return (
     <section className="cambios-excel" aria-label="Cambios del Excel">
       <header>
@@ -50,7 +51,7 @@ export default function CambiosDelExcel({ conciliacion, responsables, elecciones
         )}
       </header>
       {cambios.length === 0 && <p>El plan ya tiene todo lo que trae el Excel.</p>}
-      <ul>
+      {visibles > 0 && <ul>
         {preguntan.map((c) => (
           <li key={c.clave}>
             <span className="cambios-excel-que">
@@ -75,14 +76,7 @@ export default function CambiosDelExcel({ conciliacion, responsables, elecciones
             <span className="cambios-excel-dato">{lineas(c)}</span>
           </li>
         ))}
-        {nuevas.slice(0, NUEVAS_A_LA_VISTA).map((c) => (
-          <li key={c.clave}>
-            <span className="cambios-excel-que"><b>{c.nombre}</b><small>Nueva</small></span>
-            <span className="cambios-excel-dato tnum">{rango(c)}</span>
-          </li>
-        ))}
-        {nuevas.length > NUEVAS_A_LA_VISTA && <li className="cambios-excel-mas">{nuevas.length - NUEVAS_A_LA_VISTA} nuevas más</li>}
-      </ul>
+      </ul>}
       {conservadas.length > 0 && <p>Se conserva lo cambiado en ArtTracker: {conservadas.slice(0, 6).map((c) => `${c.nombre} (${c.campos.join(', ')})`).join(', ')}{conservadas.length > 6 ? ` y ${conservadas.length - 6} más` : ''}.</p>}
     </section>
   );

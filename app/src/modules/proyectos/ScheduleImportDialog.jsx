@@ -1,29 +1,21 @@
 import { Switch } from '@astryxdesign/core/Switch';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import { AppDataTable } from '../../components/ui.jsx';
 import { contar, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
 import { FASES_IMPORTACION, analizarLibroCronograma, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, personaDelExcel, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
 import CambiosDelExcel from './CambiosDelExcel.jsx';
 import { conciliarConElExcel, conLoLeido } from '../../lib/schedule-import-conciliar.js';
-import OrdenarImportacion from './OrdenarImportacion.jsx';
+import VistaPreviaDelPlan from './VistaPreviaDelPlan.jsx';
+import { fechasSinTrabajo, personasPorElegir } from '../../lib/plan-del-excel.js';
 import { aplicarImportacionCronograma, feriadosParaImportacion } from '../../lib/schedule-import-apply.js';
 import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-import-accessibility.js';
 import { leerArchivoCronograma } from '../../lib/schedule-import-file.js';
-import {
-  IconAlerta, IconCompuerta, IconCronograma, IconEntregable, IconImportar,
-  IconParticipantes, IconProyecto, IconRepetir,
-} from '../../lib/icons.js';
+import { IconAlerta, IconCronograma, IconDesplegar, IconEntregable, IconProyecto } from '../../lib/icons.js';
 import './schedule-import.css';
+import { DIAS_CORTOS } from '../../lib/selector-fecha.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
-
-const FORMAT_LABEL = {
-  'daily-grid': 'Gantt diario',
-  structured: 'Cronograma estructurado',
-};
-const CONFIDENCE_LABEL = { high: 'Confianza alta', medium: 'Confianza media', low: 'Confianza baja' };
 
 // Por qué la actividad quedó en esa fase: el libro la declaraba, la persona la
 // eligió aquí o en una importación anterior, una palabra del nombre la sugirió,
@@ -38,35 +30,11 @@ function PhaseOrigin({ activity }) {
   return <small className="schedule-phase-sin-pista">Fase por defecto. Por revisar</small>;
 }
 
-function fileSize(bytes) {
-  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
+const conDia = (iso) => `${DIAS_CORTOS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${fmtCorto(iso)}`;
 
 function defaultMappings(plan, data) {
   return Object.fromEntries([...new Set(plan.activities.map((item) => item.responsibleRaw).filter(Boolean))]
     .map((raw) => [raw, personaDelExcel(raw, data.responsables)?.id ?? '']));
-}
-
-function StepRail({ step }) {
-  return <ol className="schedule-import-steps" aria-label="Progreso de importación">
-    {['Archivo y destino', 'Revisión', 'Macros y micros', 'Confirmación'].map((label, index) => {
-      const number = index + 1;
-      return <li key={label} className={number === step ? 'is-active' : number < step ? 'is-done' : ''} aria-current={number === step ? 'step' : undefined}>
-        <span>{number}</span><strong>{label}</strong>
-      </li>;
-    })}
-  </ol>;
-}
-
-function DetectionSummary({ plan }) {
-  if (!plan) return null;
-  return <section className="schedule-detection" aria-live="polite">
-    <span className={`schedule-confidence is-${plan.confidence}`}><i />{CONFIDENCE_LABEL[plan.confidence]}</span>
-    <div><small>Interpretación</small><strong>{FORMAT_LABEL[plan.format] ?? plan.format}</strong></div>
-    <div><small>Hoja elegida</small><strong>{plan.sheet}</strong></div>
-    <div><small>Fechas</small><strong className="tnum">Del {fmtLargo(plan.horizon.start)} al {fmtLargo(plan.horizon.end)}</strong></div>
-    <div><small>Contenido</small><strong>{plan.stats.activities} macros y micros en {contar(plan.stats.phases, 'fase', 'fases')}</strong></div>
-  </section>;
 }
 
 export default function ScheduleImportDialog({ data, defaultProjectId, onClose, onApplied }) {
@@ -90,7 +58,9 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const [preserveBaseline, setPreserveBaseline] = useState(true);
   const [createDeliverables, setCreateDeliverables] = useState(true);
   const [registrarFeriados, setRegistrarFeriados] = useState(true);
-  const [confirmed, setConfirmed] = useState(false);
+  const [verOpciones, setVerOpciones] = useState(false);
+  // Al dejar una persona del Excel sin asignar a propósito, no se vuelve a pedir.
+  const [sinAsignar, setSinAsignar] = useState([]);
 
   const project = data.proyectos.find((item) => item.id === projectId);
   const existingCount = (data.macros ?? []).filter((item) => item.proyectoId === projectId).length
@@ -98,8 +68,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
 
   useEffect(() => {
     setMode(existingCount > 0 ? 'integrate' : 'create');
-    setConfirmed(false);
-  }, [existingCount, projectId]);
+     }, [existingCount, projectId]);
 
   const receiveFile = async (nextFile) => {
     // Mientras interpreta un archivo, soltar o elegir otro no arranca otra lectura.
@@ -118,6 +87,8 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       setElecciones({});
       setPersonasElegidas([]);
       setMappings(defaultMappings(next, data));
+      setSinAsignar([]);
+      setStep(2);
     } catch (reason) {
       setFile(null);
       setRawSheets(null);
@@ -151,8 +122,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       ...current,
       activities: current.activities.map((item) => item.key === key ? { ...item, ...patch, ...(campo ? { aMano: [...new Set([...(item.aMano ?? []), campo])] } : {}) } : item),
     }));
-    setConfirmed(false);
-  };
+     };
 
   // Al reimportar, las filas cuya macro ya tiene micros propias siguen como macro.
   const bloqueadas = useMemo(() => (plan && projectId && existingCount > 0
@@ -175,8 +145,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const phaseOptions = [...new Set([...(plan?.activities.map((item) => item.phase).filter(Boolean) ?? []), ...FASES_IMPORTACION])];
   // Filas cuya fase cayó por defecto (sin pista en el nombre): se corrigen en lote.
   const sinPista = plan?.activities.filter((item) => item.include !== false && item.phaseSource === 'defecto' && !item.phaseManual) ?? [];
-  const [faseLote, setFaseLote] = useState('');
-  const asignarFaseLote = () => {
+  const asignarFaseLote = (faseLote) => {
     if (!faseLote) return;
     const claves = new Set(sinPista.map((item) => item.key));
     setPlan((current) => ({
@@ -185,9 +154,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         ? { ...item, phase: faseLote, phaseInferred: false, phaseManual: true }
         : item),
     }));
-    setConfirmed(false);
-    setFaseLote('');
-  };
+     };
   // Feriados del calendario peruano dentro de las fechas que se importan.
   const filasQueQuedan = mode === 'integrate' && conciliacion ? conciliacion.plan.activities.filter((item) => item.include !== false) : selectedActivities;
   const inicioImportado = filasQueQuedan.map((item) => item.start).filter(Boolean).sort()[0];
@@ -195,15 +162,13 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const feriadosPropuestos = useMemo(() => feriadosParaImportacion(data, {
     inicio: inicioImportado, fin: finImportado, feriadosExcel: plan?.feriadosExcel ?? [],
   }), [data, inicioImportado, finImportado, plan?.feriadosExcel]);
-  const responsibilityGroups = useMemo(() => {
-    if (!plan) return [];
-    const counts = new Map();
-    for (const activity of plan.activities) {
-      if (!activity.responsibleRaw) continue;
-      counts.set(activity.responsibleRaw, (counts.get(activity.responsibleRaw) ?? 0) + 1);
-    }
-    return [...counts].sort((a, b) => b[1] - a[1]);
-  }, [plan]);
+  const personas = plan ? personasPorElegir(plan.activities, mappings).filter((p) => !sinAsignar.includes(p.nombre)) : [];
+  const sinTrabajo = useMemo(() => (plan ? fechasSinTrabajo(plan.activities, data) : []), [plan, data]);
+  const asignar = (nombre, id) => {
+    if (id === 'nadie') { setSinAsignar((actual) => [...actual, nombre]); return; }
+    setMappings((actual) => ({ ...actual, [nombre]: id }));
+    setPersonasElegidas((actual) => [...new Set([...actual, nombre])]);
+  };
 
   // Reimportar (dic 2026): las macros que venían de un Excel anterior y ya
   // no están en este se pueden cerrar como «ya no aplica» (no se borran).
@@ -248,151 +213,124 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     }
   };
 
-  return <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-import-revision)">
-    <AppDialogHeader title="Importar cronograma Excel" onClose={onClose} />
-    <div className="schedule-import-dialog">
-      <StepRail step={step} />
+  const actualiza = mode === 'integrate' && existingCount > 0;
+  const entregables = selectedActivities.reduce((n, item) => n + (item.serie ? item.serie.fechas.length : item.deliverableCandidate ? 1 : 0), 0);
+  const porResolver = personas.length + sinTrabajo.length + invalidActivities.length + (sinPista.length ? 1 : 0);
 
+  // Lo que se corrige de una fila, con el lápiz.
+  const edicion = (activity) => {
+    const vale = activityFieldValidity(activity);
+    return <div className="excel-edicion">
+      <label><span>Nombre</span><input aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!vale.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /></label>
+      <label><span>Fase</span><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!vale.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false, phaseManual: true })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><PhaseOrigin activity={activity} /></label>
+      {!activity.nueva && <>
+        <div><span>Inicio</span><SelectorFecha etiqueta={activityFieldLabel('Inicio', activity)} invalido={!vale.start} valor={activity.start || null} onCambio={(v) => editActivity(activity.key, { start: v ?? '', serie: undefined })} /></div>
+        <div><span>Fin</span><SelectorFecha etiqueta={activityFieldLabel('Fin', activity)} invalido={!vale.end} valor={activity.end || null} onCambio={(v) => editActivity(activity.key, { end: v ?? '', serie: undefined })} /></div>
+        <button type="button" className="btn-ghost" aria-pressed={activity.deliverableCandidate === true} onClick={() => editActivity(activity.key, { deliverableCandidate: !activity.deliverableCandidate })}><IconEntregable aria-hidden="true" />{activity.deliverableCandidate ? 'Con entregable' : 'Sin entregable'}</button>
+        <button type="button" className="btn-ghost" onClick={() => editActivity(activity.key, { include: false })}>No incluir</button>
+      </>}
+    </div>;
+  };
+
+  return <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-import-revision)">
+    <AppDialogHeader title={existingCount > 0 ? 'Actualizar desde Excel' : 'Importar desde Excel'} onClose={onClose} />
+    <div className="schedule-import-dialog">
       {step === 1 && <div className="schedule-import-stage">
-        <header className="schedule-stage-intro">
-          <span><IconImportar aria-hidden="true" /></span>
-          <div><h3>Convierte un cronograma de Excel en un plan de trabajo</h3><p>ArtTracker lee el archivo localmente. No ejecuta fórmulas ni modifica el proyecto hasta la confirmación final.</p></div>
-        </header>
-        <div className="schedule-source-grid">
-          <label className="schedule-field"><span><IconProyecto aria-hidden="true" />Proyecto de destino</span>
-            <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
-              {data.proyectos.map((item) => <option key={item.id} value={item.id} data-detalle={item.codigo} data-color={item.color ?? undefined}>{item.nombre}</option>)}
-            </select>
-            <small>{existingCount ? `${existingCount} macros y micros actuales. Se propondrá una actualización.` : 'Sin programación actual. Se propondrá crear el cronograma.'}</small>
-          </label>
-          <label className="schedule-field"><span>Año de referencia</span>
-            <input type="number" min="2020" max="2100" value={year} onChange={(event) => {
-              const next = Number(event.target.value);
-              setYear(next);
-              if (next >= 2020 && next <= 2100) reanalyze({ nextYear: next });
-            }} />
-            <small>Solo se usa cuando el libro muestra día y mes, pero omite el año.</small>
-          </label>
-        </div>
-        <div className={`schedule-dropzone ${file ? 'has-file' : ''}`} onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => { event.preventDefault(); receiveFile(event.dataTransfer.files?.[0]); }}>
-          <input ref={inputRef} type="file" aria-label="Archivo Excel del cronograma" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            onChange={(event) => { receiveFile(event.target.files?.[0]); event.target.value = ''; }} />
-          <IconCronograma aria-hidden="true" />
-          {file ? <><strong>{file.name}</strong><span>{fileSize(file.size)}, listo para revisar</span></>
-            : <><strong>Arrastra un cronograma .xlsx</strong><span>o selecciona un archivo de hasta 8 MB</span></>}
-          <button type="button" className="btn-ghost" onClick={() => inputRef.current?.click()} disabled={loading}>
-            {loading ? 'Interpretando…' : file ? 'Cambiar archivo' : 'Seleccionar Excel'}
-          </button>
-        </div>
-        {candidateSheets.length > 1 && <label className="schedule-field is-sheet"><span>Hoja de cronograma</span>
-          <select value={selectedSheet} onChange={(event) => { const value = event.target.value; setSelectedSheet(value); reanalyze({ sheet: value }); }}>
-            {candidateSheets.map((sheet) => <option key={sheet.name} value={sheet.name} data-detalle={`${sheet.activities} macros y micros`}>{sheet.name}</option>)}
+        {!defaultProjectId && <label className="schedule-field"><span><IconProyecto aria-hidden="true" />Proyecto</span>
+          <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+            {data.proyectos.map((item) => <option key={item.id} value={item.id} data-detalle={item.codigo} data-color={item.color ?? undefined}>{item.nombre}</option>)}
           </select>
         </label>}
-        <DetectionSummary plan={plan} />
+        <div className="schedule-dropzone" onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => { event.preventDefault(); receiveFile(event.dataTransfer.files?.[0]); }}>
+          <IconCronograma aria-hidden="true" />
+          <strong>Cronograma en Excel (.xlsx)</strong>
+          <button type="button" className="btn-ghost" onClick={() => inputRef.current?.click()} disabled={loading}>
+            {loading ? 'Leyendo el archivo' : 'Elegir archivo'}
+          </button>
+        </div>
       </div>}
+      <input ref={inputRef} className="sr-only" tabIndex={-1} type="file" aria-label="Archivo Excel del cronograma" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        onChange={(event) => { receiveFile(event.target.files?.[0]); event.target.value = ''; }} />
 
-      {step === 2 && plan && <div className="schedule-import-stage is-review">
-        <header className="schedule-review-head">
-          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.filter((item) => !item.nueva).length} macros y micros seleccionadas, versión {plan.version ?? 'sin fecha declarada'}</p></div>
-          <span className={`schedule-confidence is-${plan.confidence}`}><i />{CONFIDENCE_LABEL[plan.confidence]}</span>
+      {step === 2 && plan && project && <div className="schedule-import-stage excel-previa">
+        <header className="excel-archivo">
+          <strong>{file.name}</strong>
+          <button type="button" className="btn-quiet" onClick={() => inputRef.current?.click()} disabled={loading}>Cambiar archivo</button>
+          {candidateSheets.length > 1 && <label><span>Hoja</span>
+            <select value={selectedSheet} onChange={(event) => { const value = event.target.value; setSelectedSheet(value); reanalyze({ sheet: value }); }}>
+              {candidateSheets.map((sheet) => <option key={sheet.name} value={sheet.name} data-detalle={`${sheet.activities} macros y micros`}>{sheet.name}</option>)}
+            </select>
+          </label>}
         </header>
-        {plan.warnings.length > 0 && <div className="schedule-warning"><IconAlerta aria-hidden="true" /><div><strong>Aspectos que requieren revisión</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
-        <section className="schedule-mapping">
-          <header><div><IconParticipantes aria-hidden="true" /><span><strong>Asignación de responsables</strong><small>El Excel nombra funciones y organizaciones. Elige a la persona del equipo que asume cada grupo.</small></span></div><b>{contar(responsibilityGroups.length, 'grupo', 'grupos')}</b></header>
-          <div className="schedule-mapping-list">
-            {responsibilityGroups.map(([raw, count]) => <label key={raw}><span><strong>{raw}</strong><small>{count} {count === 1 ? 'macro o micro' : 'macros y micros'}</small></span>
-              <select value={mappings[raw] ?? ''} onChange={(event) => { setMappings((current) => ({ ...current, [raw]: event.target.value })); setPersonasElegidas((current) => [...new Set([...current, raw])]); setConfirmed(false); }}>
-                <option value="">Sin asignar todavía</option>
+
+        {porResolver > 0 && <section className="excel-resolver" aria-label="Por resolver">
+          <h3>Por resolver <span className="tnum">{porResolver}</span></h3>
+          <ul>
+            {personas.map((p) => <li key={p.nombre}>
+              <span><strong>"{p.nombre}" no está en el equipo</strong><small>{contar(p.actividades, 'actividad', 'actividades')}</small></span>
+              <select aria-label={`Quién lleva lo de "${p.nombre}"`} value="" onChange={(event) => asignar(p.nombre, event.target.value)}>
+                <option value="">Elegir persona</option>
                 {data.responsables.map((person) => <option key={person.id} value={person.id}>{person.nombre}</option>)}
+                <option value="nadie">Dejar sin responsable</option>
               </select>
-            </label>)}
-          </div>
-        </section>
-        <section className="schedule-activity-review">
-          <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos y {plan.stats.deliverables} entregables posibles</span></header>
-          {sinPista.length > 0 && (
-            <div className="schedule-phase-batch" role="group" aria-label="Cambiar la fase de las actividades en fase por defecto">
-              <span><strong>{sinPista.length === 1 ? '1 actividad quedó' : `${sinPista.length} actividades quedaron`} en "{sinPista[0].phase}" por defecto</strong>: su nombre no indica la fase</span>
-              <select aria-label="Nueva fase para esas actividades" value={faseLote} onChange={(event) => setFaseLote(event.target.value)}>
+            </li>)}
+            {sinTrabajo.map((f) => <li key={f.key}>
+              <span><strong>{f.nombre}</strong><small>{f.feriado ? 'Cae en feriado' : 'Cae en fin de semana'}: {conDia(f.fecha)}</small></span>
+              <span className="excel-opciones">{f.opciones.map((dia) => <button key={dia} type="button" className="btn-ghost" onClick={() => editActivity(f.key, { start: dia, end: dia })}>{conDia(dia)}</button>)}</span>
+            </li>)}
+            {sinPista.length > 0 && <li>
+              <span><strong>{contar(sinPista.length, 'actividad sin fase', 'actividades sin fase')} en el Excel</strong><small>Van en "{sinPista[0].phase}"</small></span>
+              <select aria-label="Fase de esas actividades" value="" onChange={(event) => asignarFaseLote(event.target.value)}>
                 <option value="">Elegir fase</option>
                 {phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}
               </select>
-              <button type="button" className="btn-ghost" disabled={!faseLote} onClick={asignarFaseLote}>{sinPista.length === 1 ? 'Cambiar su fase' : `Cambiar la fase de las ${sinPista.length}`}</button>
-            </div>
-          )}
-          <div className="schedule-review-table-wrap">
-            <AppDataTable caption="Macros y micros interpretadas de la importación" className="schedule-review-table">
-              <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada fila entra como macro. Una de 1 o 2 días dentro de otra puede entrar como micro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
-              <tbody>{plan.activities.filter((activity) => !activity.nueva).map((activity) => {
-                const fieldValidity = activityFieldValidity(activity);
-                return <Fragment key={activity.key}><tr className={activity.include === false ? 'is-excluded' : ''}>
-                <td><input type="checkbox" aria-label={activityFieldLabel('Incluir', activity)} checked={activity.include !== false} onChange={(event) => editActivity(activity.key, { include: event.target.checked })} /></td>
-                <td><input className="schedule-name-input" aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!fieldValidity.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /><small>{activity.group ? `${activity.group}, ` : ''}fila {activity.row}{activity.product ? `, ${activity.product}` : ''}</small></td>
-                <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false, phaseManual: true })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><PhaseOrigin activity={activity} /></td>
-                <td><SelectorFecha etiqueta={activityFieldLabel('Inicio', activity)} invalido={!fieldValidity.start} valor={activity.start || null} onCambio={(v) => editActivity(activity.key, { start: v ?? '', serie: undefined })} /></td>
-                <td><SelectorFecha etiqueta={activityFieldLabel('Fin', activity)} invalido={!fieldValidity.end} valor={activity.end || null} onCambio={(v) => editActivity(activity.key, { end: v ?? '', serie: undefined })} /></td>
-                <td><span className={`schedule-source-tag is-${activity.responsibilityType}`}>{activity.externalGate && <IconCompuerta aria-hidden="true" />}{activity.responsibleRaw || 'Sin responsable'}</span><small>{activity.dateEvidence === 'columns' ? 'Fechas declaradas' : activity.dateEvidence === 'grid' ? `Marcas ${activity.markers.join('/') || 'X'}` : 'Periodo escrito'}</small></td>
-                <td><label className="schedule-deliverable-toggle"><input type="checkbox" aria-label={activityFieldLabel('Crear entregable', activity)} checked={activity.deliverableCandidate} onChange={(event) => editActivity(activity.key, { deliverableCandidate: event.target.checked })} /><IconEntregable aria-hidden="true" /></label></td>
-              </tr>
-              {/* Una serie (reportes semanales) se explica en su propia fila: cuántas entregas y cuándo. */}
-              {activity.serie && <tr className={`schedule-serie-fila ${activity.include === false ? 'is-excluded' : ''}`}><td /><td colSpan={6}><IconRepetir aria-hidden="true" />{`Se repite ${activity.serie.semanal ? 'cada semana' : 'cada dos semanas'}: ${activity.serie.fechas.length} entregas (${activity.serie.fechas.map(fmtCorto).join(', ')}). Cada una será una micro de un día con su entregable.`}</td></tr>}
-              </Fragment>;
-              })}</tbody>
-            </AppDataTable>
-          </div>
-          {plan.unresolved.length > 0 && <p className="schedule-unresolved"><IconAlerta aria-hidden="true" />{plan.unresolved.length === 1 ? '1 fila quedó fuera porque no contiene una fecha aplicable. Permanece visible' : `${plan.unresolved.length} filas quedaron fuera porque no contienen una fecha aplicable. Permanecen visibles`} en el Excel fuente.</p>}
-        </section>
-      </div>}
+            </li>}
+            {invalidActivities.map((a) => <li key={`falta:${a.key}`} className="is-alto">
+              <span><strong>{a.name.trim() || 'Actividad sin nombre'}</strong><small>{!a.name.trim() ? 'Falta el nombre' : !a.phase ? 'Falta la fase' : !a.start || !a.end ? 'Falta la fecha' : 'Termina antes de empezar'}</small></span>
+            </li>)}
+          </ul>
+        </section>}
 
-      {step === 3 && plan && <div className="schedule-import-stage is-review">
-        <OrdenarImportacion activities={actividadesOrdenables} bloqueadas={bloqueadas} phaseOptions={phaseOptions}
-          onChange={(activities) => { setPlan((current) => ({ ...current, activities })); setConfirmed(false); }} />
-      </div>}
+        {actualiza && conciliacion && <CambiosDelExcel conciliacion={conciliacion} responsables={data.responsables} elecciones={elecciones} onElegir={setElecciones} />}
 
-      {step === 4 && reviewedPlan && project && <div className="schedule-import-stage is-confirm">
-        <header className="schedule-confirm-hero"><span><IconCompuerta aria-hidden="true" /></span><div><small>Confirmación final</small><h3>{project.nombre} ({project.codigo})</h3><p>No se aplicará ningún cambio hasta que confirmes.</p></div></header>
-        {existingCount > 0 ? <section className="schedule-mode-grid">
-          <label className={mode === 'integrate' ? 'is-selected' : ''}><input type="radio" name="import-mode" value="integrate" checked={mode === 'integrate'} onChange={() => { setMode('integrate'); setConfirmed(false); }} /><span><strong>Actualizar e integrar</strong><small>Aplica los cambios del Excel y conserva lo que se hizo en ArtTracker.</small></span><b>Recomendado</b></label>
-          <label className={mode === 'replace' ? 'is-selected is-danger' : ''}><input type="radio" name="import-mode" value="replace" checked={mode === 'replace'} onChange={() => { setMode('replace'); setConfirmed(false); }} /><span><strong>Reemplazar el cronograma</strong><small>Retira fases, macros y micros actuales del proyecto antes de crear el plan importado.</small></span></label>
-        </section> : <div className="schedule-create-mode"><IconCronograma aria-hidden="true" /><div><strong>Crear un cronograma nuevo</strong><span>El proyecto no tiene macros ni micros. Se crearán {selectedActivities.length} elementos en {contar(new Set(selectedActivities.map((item) => item.phase)).size, 'fase', 'fases')}.</span></div></div>}
-        {mode === 'integrate' && conciliacion ? (
-          <CambiosDelExcel conciliacion={conciliacion} responsables={data.responsables} elecciones={elecciones}
-            onElegir={(siguientes) => { setElecciones(siguientes); setConfirmed(false); }} />
-        ) : (
-          <dl className="schedule-change-summary">
-            <div><dt>Macros y micros</dt><dd>{selectedActivities.length}</dd></div>
-            <div><dt>Fechas</dt><dd className="is-date tnum">Del {fmtLargo(inicioImportado)}<br />al {fmtLargo(finImportado)}</dd></div>
-          </dl>
-        )}
-        <section className="schedule-options">
-          {/* Opciones de sí o no: interruptores, no casillas. */}
-          <div><Switch label="Actualizar la fecha final del proyecto" description={project.deadline && finImportado && project.deadline !== finImportado ? `Pasa del ${fmtLargo(project.deadline)} al ${fmtLargo(finImportado)}.` : 'Usará el último día confirmado del cronograma.'} value={updateDeadline} onChange={(valor) => { setUpdateDeadline(valor); setConfirmed(false); }} /></div>
-          <div><Switch label="Conservar el plan actual como referencia" description="Si aún no hay un plan aprobado guardado, ArtTracker guardará el actual." value={preserveBaseline} onChange={(valor) => { setPreserveBaseline(valor); setConfirmed(false); }} /></div>
-          {feriadosPropuestos.nuevos.length > 0 && <div><Switch
-            label={feriadosPropuestos.nuevos.length === 1 ? 'Registrar el feriado nacional del periodo' : `Registrar los ${feriadosPropuestos.nuevos.length} feriados nacionales del periodo`}
-            description={`Según el calendario de feriados del Perú: ${feriadosPropuestos.nuevos.map((item) => `${fmtCorto(item.fecha)} (${item.nombre})`).join(', ')}. Valen para todos los proyectos y se descuentan de la carga.`}
-            value={registrarFeriados} onChange={(valor) => { setRegistrarFeriados(valor); setConfirmed(false); }} /></div>}
-          {mode === 'integrate' && desaparecidas.length > 0 && <div><Switch
-            label={desaparecidas.length === 1 ? 'Marcar "ya no aplica" la macro que ya no está en el Excel' : `Marcar "ya no aplica" las ${desaparecidas.length} macros que ya no están en el Excel`}
-            description={`${desaparecidas.slice(0, 4).map((item) => item.nombre).join(', ')}${desaparecidas.length > 4 ? ` y ${desaparecidas.length - 4} más` : ''}. No se borran: quedan cerradas con esa marca y se pueden reabrir.`}
-            value={cerrarDesaparecidas} onChange={(valor) => { setCerrarDesaparecidas(valor); setConfirmed(false); }} /></div>}
-          <div><Switch label="Crear entregables identificados" description={`Se vincularán ${selectedActivities.reduce((n, item) => n + (item.serie ? item.serie.fechas.length : item.deliverableCandidate ? 1 : 0), 0)} entregables al final de sus macros o en cada entrega de una serie, sin duplicar los existentes.`} value={createDeliverables} onChange={(valor) => { setCreateDeliverables(valor); setConfirmed(false); }} /></div>
+        <VistaPreviaDelPlan activities={plan.activities} reviewed={(actualiza && conciliacion ? conciliacion.plan : reviewedPlan).activities} responsables={data.responsables} bloqueadas={bloqueadas} phaseOptions={phaseOptions}
+          onChange={(activities) => setPlan((current) => ({ ...current, activities }))} nuevas={actualiza ? new Set(conciliacion?.cambios.filter((c) => c.nueva).map((c) => c.clave)) : null} edicion={edicion} incluir={(key) => editActivity(key, { include: true })} />
+        {plan.unresolved.length > 0 && <p className="excel-nota"><IconAlerta aria-hidden="true" />{plan.unresolved.length === 1 ? '1 fila del Excel no tiene fecha y queda fuera' : `${plan.unresolved.length} filas del Excel no tienen fecha y quedan fuera`}</p>}
+
+        <section className="excel-ajustes">
+          <button type="button" className="btn-quiet" aria-expanded={verOpciones} onClick={() => setVerOpciones((v) => !v)}><IconDesplegar aria-hidden="true" />Opciones</button>
+          {verOpciones && <div className="excel-ajustes-lista">
+            <label className="schedule-field"><span>Año, si el Excel no lo dice</span>
+              <input type="number" min="2020" max="2100" value={year} onChange={(event) => {
+                const next = Number(event.target.value);
+                setYear(next);
+                if (next >= 2020 && next <= 2100) reanalyze({ nextYear: next });
+              }} />
+            </label>
+            {existingCount > 0 && <Switch label="Reemplazar todo el plan" description="Quita las fases, macros y micros actuales antes de crear las del Excel. Se puede deshacer." value={mode === 'replace'} onChange={(valor) => setMode(valor ? 'replace' : 'integrate')} />}
+            <Switch label="Actualizar la fecha final del proyecto" description={project.deadline && finImportado && project.deadline !== finImportado ? `Pasa del ${fmtLargo(project.deadline)} al ${fmtLargo(finImportado)}.` : undefined} value={updateDeadline} onChange={setUpdateDeadline} />
+            {existingCount > 0 && <Switch label="Guardar el plan actual como referencia" description="Solo si todavía no hay un plan aprobado." value={preserveBaseline} onChange={setPreserveBaseline} />}
+            {feriadosPropuestos.nuevos.length > 0 && <Switch
+              label={feriadosPropuestos.nuevos.length === 1 ? 'Registrar el feriado de esas fechas' : `Registrar los ${feriadosPropuestos.nuevos.length} feriados de esas fechas`}
+              description={`${feriadosPropuestos.nuevos.map((item) => `${fmtCorto(item.fecha)} (${item.nombre})`).join(', ')}. Valen para todos los proyectos.`}
+              value={registrarFeriados} onChange={setRegistrarFeriados} />}
+            {actualiza && desaparecidas.length > 0 && <Switch
+              label={desaparecidas.length === 1 ? 'Marcar "ya no aplica" la macro que no está en el Excel' : `Marcar "ya no aplica" las ${desaparecidas.length} macros que no están en el Excel`}
+              description={`${desaparecidas.slice(0, 4).map((item) => item.nombre).join(', ')}${desaparecidas.length > 4 ? ` y ${desaparecidas.length - 4} más` : ''}. No se borran.`}
+              value={cerrarDesaparecidas} onChange={setCerrarDesaparecidas} />}
+            {entregables > 0 && <Switch label={entregables === 1 ? 'Crear 1 entregable' : `Crear ${entregables} entregables`} description="Los que el Excel nombra como producto o entrega." value={createDeliverables} onChange={setCreateDeliverables} />}
+            {feriadosPropuestos.excelNoOficiales.length > 0 && <p className="excel-nota"><IconAlerta aria-hidden="true" />El Excel marca como feriado {feriadosPropuestos.excelNoOficiales.map(fmtCorto).join(', ')}, que no es feriado nacional. Si es regional, agrégalo en Equipo.</p>}
+          </div>}
         </section>
-        {feriadosPropuestos.excelNoOficiales.length > 0 && <div className="schedule-replace-warning is-info"><IconAlerta aria-hidden="true" /><span><strong>{feriadosPropuestos.excelNoOficiales.length === 1 ? 'El Excel marca un feriado que no es nacional' : `El Excel marca ${feriadosPropuestos.excelNoOficiales.length} feriados que no son nacionales`}</strong><small>{feriadosPropuestos.excelNoOficiales.map(fmtCorto).join(', ')} no {feriadosPropuestos.excelNoOficiales.length === 1 ? 'está' : 'están'} en el calendario de feriados del Perú, así que no se registra. Si es un feriado regional, agrégalo en Equipo.</small></span></div>}
-        {mode === 'replace' && <div className="schedule-replace-warning"><IconAlerta aria-hidden="true" /><span><strong>Reemplazo total del plan de trabajo</strong><small>Las macros y micros actuales de {project.codigo} dejarán de estar activas. ArtTracker conservará el plan anterior como referencia y registrará la decisión en la bitácora.</small></span></div>}
-        <label className="schedule-final-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>Confirmo que revisé el proyecto, las fechas, las fases y las asignaciones de responsables.</span></label>
       </div>}
 
       {error && <div className="schedule-import-error" role="alert"><IconAlerta aria-hidden="true" />{error}</div>}
       <footer className="schedule-import-footer">
-        <button type="button" className="btn-ghost" onClick={step === 1 ? onClose : () => { setStep((current) => current - 1); setConfirmed(false); }}>{step === 1 ? 'Cancelar' : 'Atrás'}</button>
-        {step < 4 ? <button type="button" className="btn-cta" disabled={!plan || selectedActivities.length === 0 || invalidActivities.length > 0 || loading}
-          onClick={() => setStep((current) => current + 1)}>{step === 1 ? 'Revisar interpretación' : step === 2 ? 'Ordenar macros y micros' : 'Preparar confirmación'}</button>
-          : <button type="button" className="btn-cta" disabled={!confirmed || invalidActivities.length > 0} onClick={apply}>
-            {mode === 'replace' ? 'Reemplazar cronograma' : mode === 'create' ? 'Crear cronograma' : 'Aplicar actualización'}
-          </button>}
+        <button type="button" className="btn-ghost" onClick={onClose}>Cancelar</button>
+        {step === 2 && <button type="button" className={mode === 'replace' ? 'btn-cta btn-peligro' : 'btn-cta'} disabled={selectedActivities.length === 0 || invalidActivities.length > 0 || loading} onClick={apply}>
+          {mode === 'replace' ? 'Reemplazar plan' : actualiza ? 'Actualizar plan' : 'Crear plan'}
+        </button>}
       </footer>
     </div>
   </Dialog>;

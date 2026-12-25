@@ -23,6 +23,7 @@ import PonerAlDia, { pendientesParaPonerAlDia } from '../../components/PonerAlDi
 import CampoProyecto from '../../components/CampoProyecto.jsx';
 import { aplicar } from '../../lib/operaciones/index.js';
 import { primerHabil, sumarHabiles } from '../../lib/rondas.js';
+import { esDeHoy, macrosTerminadas, plegadoAlAbrir, recordarPlegado } from '../../lib/plan-plegado.js';
 import { cifrasDelPlan, fechasDeMicro, fechasDeTramo } from '../../lib/lista-del-plan.js';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
@@ -53,7 +54,7 @@ import {
 } from '../../components/ui.jsx';
 import {
   IconActividades, IconAgregar, IconCerrar, IconHecha, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta, IconRepetir,
-  IconAyuda, IconMas,
+  IconAyuda, IconMas, IconListaTareas,
   IconActual, IconPendiente, IconReanudar, IconPausar, IconEnCurso, IconHistorial, IconOrdenar,
 } from '../../lib/icons.js';
 import { PillApilada } from '../../components/graficos.jsx';
@@ -65,6 +66,10 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { Selector } from '@astryxdesign/core/Selector';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
+import { InstruccionesActividad, PasosActividad } from '../../components/PasosYAprobacion.jsx';
+import { progresoPasos, textoProgresoPasos } from '../../lib/pasos.js';
+import ScheduleImportDialog from './ScheduleImportDialog.jsx';
+import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import PasosAlCrear, { textosDePasos } from '../../components/PasosAlCrear.jsx';
@@ -716,7 +721,7 @@ export default function Proyectos({
                   setFormEtapa={setFormEtapaCronograma}
                   onEliminar={(kind, actividad) => pedirEliminar({ kind, id: actividad.id, nombre: actividad.nombre })}
                   onAbrirCronograma={(actividad) => irA(`/proyectos/${proyecto.id}/cronograma${typeof actividad === 'string' ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
-                  onImportarExcel={() => navegar?.(`/proyectos/${proyecto.id}/cronograma?importar=1`)}
+                  conExcel
                   onAbrirEntregables={(id) => irA(`/proyectos/${proyecto.id}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)} />
               )}
               {seccionVisible === 'insumos-entregables' && (
@@ -1728,7 +1733,7 @@ const EnHoja = ({ hoja, children, ...resto }) => (hoja ? <HojaDetalle {...resto}
 
 const CAMPOS_DE_FECHA = ['inicio', 'fin', 'fecha', 'dias'];
 
-function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, actividadSolicitada = null, onActividadAtendida, cambioSolicitado = null, onCambioAtendido, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel, onEliminar }) {
+function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, actividadSolicitada = null, onActividadAtendida, cambioSolicitado = null, onCambioAtendido, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, conExcel = false, onEliminar }) {
   const [verGlosario, setVerGlosario] = useState(false);
   // El esfuerzo por persona es del módulo de equipo (Ajustes › Módulos).
   const conEquipo = moduloActivo(guardada.ajustes, 'equipo');
@@ -1784,12 +1789,40 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
   const [arrastre, setArrastre] = useState(null); // { tipo, id, parentId }
   const [sobre, setSobre] = useState(null); // { tipo, id, parentId, posicion }
   // Colapso por fase y por macro: reduce el ruido visual y facilita el arrastre.
-  const [colapsadas, setColapsadas] = useState(() => new Set());
   // Duplicar pide confirmación: el botón queda junto a Editar y un clic
   // accidental sumaba una fila al plan sin aviso previo.
   const [porDuplicar, setPorDuplicar] = useState(null); // { kind, actividad, disparador }
+  // El Excel se carga aquí mismo y el plan nuevo queda a la vista. Desde el
+  // Resumen se llega con `?importar=1`.
+  const [importando, setImportando] = useState(false);
+  const onImportarExcel = conExcel ? () => setImportando(true) : undefined;
+  useEffect(() => {
+    if (!conExcel || !window.location.hash.includes('importar=1')) return;
+    setImportando(true);
+    const limpio = window.location.hash.replace(/[?&]importar=1\b/, '').replace(/\?$/, '');
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${limpio}`);
+  }, [conExcel]);
+  const aplicarExcel = ({ next, count, mode }) => {
+    mutate(() => next);
+    setImportando(false);
+    setInspeccion(null);
+    const importId = next.proyectos.find((p) => p.id === proyecto.id)?.cronogramaFuenteActual;
+    avisarConDeshacer({
+      toast, uniqueID: 'plan-del-excel', nombre: 'el plan del Excel',
+      mensaje: mode === 'create' ? { titulo: 'Plan creado', detalle: `${count} macros y micros del Excel` } : { titulo: 'Plan actualizado', detalle: 'Con los cambios del Excel' },
+      deshacer: () => mutate((actual) => {
+        try { return revertirImportacionCronograma(actual, { projectId: proyecto.id, importId }); } catch { return actual; }
+      }),
+    });
+  };
   const macros = macrosDe(data, proyecto.id);
   const micros = microsDe(data, proyecto.id);
+  // Lo terminado abre en una línea; lo contraído a mano se recuerda en el aparato.
+  const [plegado, setPlegado] = useState(() => ({ proyectoId: proyecto.id, ids: plegadoAlAbrir(proyecto.id, macrosTerminadas(macros, micros)) }));
+  if (plegado.proyectoId !== proyecto.id) setPlegado({ proyectoId: proyecto.id, ids: plegadoAlAbrir(proyecto.id, macrosTerminadas(macros, micros)) });
+  const colapsadas = plegado.ids;
+  const setColapsadas = (cambiar) => setPlegado((previo) => ({ ...previo, ids: cambiar(previo.ids) }));
+  const plegarAMano = (ids) => { setColapsadas(() => ids); recordarPlegado(proyecto.id, ids, macrosTerminadas(macros, micros)); };
   const microsSinMacro = micros.filter((mi) => !mi.macroId || !macros.some((m) => m.id === mi.macroId));
   const macrosSinFase = macros.filter((m) => !proyecto.etapas.some((e) => e.id === m.etapaId));
   // Encabezado: cuánto va hecho, qué termina hasta el viernes (tocarlo deja solo
@@ -1875,11 +1908,11 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
   };
 
   const estaColapsada = (id) => !filtrando && colapsadas.has(id);
-  const alternarColapso = (id) => setColapsadas((prev) => {
-    const next = new Set(prev);
+  const alternarColapso = (id) => {
+    const next = new Set(colapsadas);
     if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+    plegarAMano(next);
+  };
   const quienesHicieron = (m) => [...new Set([...responsablesDeActividad(m), ...micros.filter((mi) => mi.macroId === m.id).flatMap(responsablesDeActividad)])];
   const puedeCerrarse = (m) => {
     const suyas = micros.filter((mi) => mi.macroId === m.id && !mi.noAplica);
@@ -1891,7 +1924,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
   });
   // Al cerrarse, la macro se recoge en su línea; si se deshace o se reabre,
   // vuelve a abrirse.
-  const macrosHechas = macros.filter((m) => m.estado === 'hecha' && micros.some((mi) => mi.macroId === m.id)).map((m) => m.id).join();
+  const macrosHechas = macrosTerminadas(macros, micros).join();
   const hechasAntes = useRef(null);
   useEffect(() => {
     const ahora = new Set(macrosHechas.split(',').filter(Boolean));
@@ -1911,7 +1944,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
     return () => window.clearTimeout(reloj);
   }, [macrosHechas, proyecto.id]);
   const todoColapsado = proyecto.etapas.length > 0 && proyecto.etapas.every((e) => colapsadas.has(e.id));
-  const alternarTodo = () => setColapsadas(() => (todoColapsado ? new Set() : new Set(proyecto.etapas.map((e) => e.id))));
+  const alternarTodo = () => plegarAMano((todoColapsado ? new Set() : new Set([...colapsadas, ...proyecto.etapas.map((e) => e.id)])));
   const propsColapso = (id, etiqueta) => ({
     type: 'button',
     className: `acts-colapso ${estaColapsada(id) ? '' : 'is-abierta'}`,
@@ -2393,7 +2426,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
     && rangoInspeccion?.fin && rangoInspeccion.fin < hoyInspeccion
     ? diffDays(rangoInspeccion.fin, hoyInspeccion) : 0;
   const avisoVencida = diasVencida && !esperaActiva(itemInspeccion)
-    ? `Vencida hace ${diasVencida} ${diasVencida === 1 ? 'día' : 'días'} y sigue abierta`
+    ? `Vencida hace ${diasVencida} ${diasVencida === 1 ? 'día' : 'días'}`
     : null;
   const fuera = (dentroDe) => Boolean(rangoInspeccion?.inicio && dentroDe?.inicio && dentroDe?.fin
     && (rangoInspeccion.inicio < dentroDe.inicio || rangoInspeccion.fin > dentroDe.fin));
@@ -2414,7 +2447,6 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
   const entregablesInspeccion = inspeccion?.kind === 'macro'
     ? entregablesDeMacro(proyecto, itemInspeccion?.id)
     : [];
-  const pendientesInspeccion = entregablesInspeccion.filter((item) => !entregableCerrado(item));
   // Lo que pidió corregir la devolución de la que nació esta subsanación.
   const observacionesInspeccion = (() => {
     const vuelta = inspeccion?.kind === 'micro' ? itemInspeccion?.vuelta : null;
@@ -2572,7 +2604,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
             // Sin fase no hay orden que cambiar: la macro recibe micros, no otras macros.
             if (!e.id && arrastre?.tipo === 'macro') { delete zona.onDragOver; delete zona.onDrop; }
             return <div key={m.id} className="acts-macro" {...zona}>
-              <div className={`acts-fila fila-tinte${lote.has(claveLote('macro', m.id)) ? ' is-en-lote' : ''}`} data-elegida={esInspeccion('macro', m.id)} data-lote-clave={claveLote('macro', m.id)}>
+              <div className={`acts-fila fila-tinte${lote.has(claveLote('macro', m.id)) ? ' is-en-lote' : ''}`} data-elegida={esInspeccion('macro', m.id)} data-hoy={(esHoja && esDeHoy(m, hoyISO())) || undefined} data-lote-clave={claveLote('macro', m.id)}>
                 {casillaLote('macro', m)}
                 {(macrosDeFase(e).length > 1 || proyecto.etapas.length > 1) && <span {...propsArrastre('macro', m.id, e.id, `Mover la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                 {!esHoja && <button {...propsColapso(m.id, `la macro ${m.nombre}`)}><IconAbrir aria-hidden="true" /></button>}
@@ -2602,7 +2634,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                 {asignadosMacro.length > 0 && <Quien people={asignadosMacro} />}
                 {esHoja && (entregables.length === 0 ? <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} /> : <HuecoVincular />)}
                 {!esHoja && <HuecoVincular />}
-                {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
+                {!esHoja && estaColapsada(m.id) && micros.filter((mi) => mi.macroId === m.id && !mi.noAplica).length < 2 && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
                 {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
               </div>
               {!estaColapsada(m.id) && (() => {
@@ -2652,7 +2684,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                 const entregablesMicro = entregablesDeMicro(proyecto, mi.id);
                 return (
                 <div key={mi.id} className="acts-micro-grupo" {...propsZona('micro', mi.id, m.id)}>
-                  <div className={`acts-fila fila-tinte is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-elegida={esInspeccion('micro', mi.id)} data-lote-clave={claveLote('micro', mi.id)}>
+                  <div className={`acts-fila fila-tinte is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-elegida={esInspeccion('micro', mi.id)} data-hoy={esDeHoy({ ...mi, ...rangoMicro(mi) }, hoyISO()) || undefined} data-lote-clave={claveLote('micro', mi.id)}>
                     {casillaLote('micro', mi)}
                     {(micros.filter((x) => x.macroId === m.id).length > 1 || macros.length > 1) && <span {...propsArrastre('micro', mi.id, m.id, `Mover la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                     <ActivityCompletionControl
@@ -2667,7 +2699,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                     {infoOEdicion('micro', mi, (
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                       title="Ver detalle de la micro. F2 o doble clic para editarla aquí">
-                      <span className="acts-fila-copy"><NombreDeMicro nombre={mi.nombre} macro={m.nombre} /></span>
+                      <span className="acts-fila-copy"><NombreDeMicro nombre={mi.nombre} macro={m.nombre} /><CuentaDePasos actividad={mi} /></span>
                       <span className="tnum">{fechasDeMicro(mi)}{mi.momento ? `, ${textoMomento(mi.momento)}` : ''}</span>
                       <MarcaVencida espera={mi.espera} momento={mi.momento} estado={mi.estado} fin={rangoMicro(mi).fin} />
                       <BarraDeFila ventana={ventana} actividad={mi} kind="micro" entregables={entregablesDeMicro(proyecto, mi.id)} />
@@ -2763,7 +2795,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
             const entregablesMicro = entregablesDeMicro(proyecto, mi.id);
             return (
             <div key={mi.id} className="acts-micro-grupo" data-recien-movida={recienMovida === mi.id ? '' : undefined} {...marcaRecien(recientes, mi.id)}>
-              <div className={`acts-fila fila-tinte is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-elegida={esInspeccion('micro', mi.id)} data-lote-clave={claveLote('micro', mi.id)}>
+              <div className={`acts-fila fila-tinte is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-elegida={esInspeccion('micro', mi.id)} data-hoy={esDeHoy({ ...mi, ...rangoMicro(mi) }, hoyISO()) || undefined} data-lote-clave={claveLote('micro', mi.id)}>
                 {casillaLote('micro', mi)}
                 {macros.length > 0 && <span {...propsArrastre('micro', mi.id, null, `Mover la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                 <ActivityCompletionControl
@@ -2778,7 +2810,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                 {infoOEdicion('micro', mi, (
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                   title="Ver detalle de la micro. F2 o doble clic para editarla aquí">
-                  <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
+                  <span className="acts-fila-copy"><span>{mi.nombre}</span><CuentaDePasos actividad={mi} /></span>
                   <span className="tnum">{fechasDeMicro(mi)}</span>
                   <MarcaVencida espera={mi.espera} momento={mi.momento} estado={mi.estado} fin={rangoMicro(mi).fin} />
                       <BarraDeFila ventana={ventana} actividad={mi} kind="micro" entregables={entregablesDeMicro(proyecto, mi.id)} />
@@ -2832,31 +2864,29 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
           // «SAT-» / «2026» a 1180 (V15).
           eyebrow={inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro' : 'Micro'}
           title={itemInspeccion.nombre}
+          lead={macroInspeccion ? <span>{macroInspeccion.nombre}</span> : null}
           onClose={() => setInspeccion(null)}
           returnFocusRef={disparadorInspeccionRef}
           closeLabel="Cerrar detalle"
           className="acts-detail"
           footer={(
             <>
-              {/* Las acciones rápidas de la fila también aquí: al dedo (iPad,
-                  teléfono) la fila no las muestra y este es su lugar. */}
-              {inspeccion.kind !== 'etapa' && (inspeccion.kind === 'micro' || !micros.some((mi) => mi.macroId === itemInspeccion.id)) && (
-                <button type="button" className="btn-ghost acts-detalle-rapida" title="Duplicar" onClick={(ev) => setPorDuplicar({ kind: inspeccion.kind, actividad: itemInspeccion, disparador: ev.currentTarget })}>
-                  <IconDuplicar aria-hidden="true" /> Duplicar
-                </button>
-              )}
-              {inspeccion.kind !== 'etapa' && onAbrirCronograma && (
-                <button type="button" className="btn-ghost acts-detalle-rapida" title="Ver en el cronograma" onClick={() => onAbrirCronograma(`${inspeccion.kind}:${itemInspeccion.id}`)}>
-                  <IconCronograma aria-hidden="true" /> Ver en el cronograma
-                </button>
-              )}
-              {inspeccion.kind !== 'etapa' && onEliminar && (
-                <button type="button" className="btn-ghost acts-detalle-rapida acts-eliminar" title="Eliminar" onClick={() => { const { kind } = inspeccion; setInspeccion(null); onEliminar(kind, itemInspeccion); }}>
-                  <IconEliminar aria-hidden="true" /> Eliminar
-                </button>
+              {/* Lo que no se usa a diario va en un menú, con su nombre: los
+                  iconos sueltos no se entendían (dueño, 25 dic). */}
+              {inspeccion.kind !== 'etapa' && (
+                <DropdownMenu
+                  hasChevron={false}
+                  menuWidth="var(--popover-menu-width)"
+                  button={{ label: 'Más acciones', icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true }}
+                  items={[
+                    ...(inspeccion.kind === 'micro' || !micros.some((mi) => mi.macroId === itemInspeccion.id) ? [{ label: 'Duplicar', icon: <IconDuplicar aria-hidden="true" />, onClick: () => setPorDuplicar({ kind: inspeccion.kind, actividad: itemInspeccion, disparador: disparadorInspeccionRef.current }) }] : []),
+                    ...(onAbrirCronograma ? [{ label: 'Ver en el cronograma', icon: <IconCronograma aria-hidden="true" />, onClick: () => onAbrirCronograma(`${inspeccion.kind}:${itemInspeccion.id}`) }] : []),
+                    ...(onEliminar ? [{ label: 'Eliminar', icon: <IconEliminar aria-hidden="true" />, onClick: () => { const { kind } = inspeccion; setInspeccion(null); onEliminar(kind, itemInspeccion); } }] : []),
+                  ]}
+                />
               )}
               <button className="btn-cta" onClick={abrirEdicion}>
-                <IconEditar aria-hidden="true" /> Editar {inspeccion.kind === 'etapa' ? 'fase' : inspeccion.kind}
+                <IconEditar aria-hidden="true" /> Editar
               </button>
             </>
           )}
@@ -2879,11 +2909,22 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
               <div>
                 <dt>Fechas</dt>
                 <dd className="tnum">{inspeccion.kind === 'micro'
-                  ? `${fmtLargo(itemInspeccion.fecha)}, ${itemInspeccion.dias} ${itemInspeccion.dias === 1 ? 'día' : 'días'}`
-                  : `Del ${fmtLargo(itemInspeccion.inicio)} al ${fmtLargo(itemInspeccion.fin)}`}
+                  ? fechasDeMicro(itemInspeccion)
+                  : fechasDeTramo(itemInspeccion.inicio, itemInspeccion.fin)}
                   {itemInspeccion.momento ? `, ${textoMomento(itemInspeccion.momento)}` : ''}
                   {avisoVencida && <small className="acts-inspector-aviso">{avisoVencida}</small>}</dd>
               </div>
+              {inspeccion.kind !== 'etapa' && <div><dt>Responsable</dt><dd>
+                {responsablesInspeccion.length
+                  ? (
+                    <span className="acts-inspector-quien">
+                      {responsablesInspeccion.map((persona) => (
+                        <Capsula key={persona.id} tipo="persona" persona={persona} title={ROL_LABEL[persona.rol]}>{persona.nombre}</Capsula>
+                      ))}
+                    </span>
+                  )
+                  : 'Sin responsable'}
+              </dd></div>}
               {inspeccion.kind !== 'etapa' && (() => {
                 // Cadena atrasada que alcanza una fecha fija (C2): qué se pasa,
                 // por qué y qué se puede mover a continuación.
@@ -2918,12 +2959,12 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                     onLlego={() => anotarLlegada({ toast, mutate, data, kind: inspeccion.kind, id: itemInspeccion.id })} />
                 </dd></div>
               )}
-              {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}
-                {avisoFueraDeFase && <small className="acts-inspector-aviso">{avisoFueraDeFase}</small>}</dd></div>}
-              {inspeccion.kind === 'micro' && !macroInspeccion && <div><dt>Macro asociada</dt><dd>Sin macro
+              {faseInspeccion && avisoFueraDeFase && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}
+                <small className="acts-inspector-aviso">{avisoFueraDeFase}</small></dd></div>}
+              {inspeccion.kind === 'micro' && !macroInspeccion && <div><dt>Macro</dt><dd>Sin macro
                 <small className="acts-inspector-aviso">Arrástrala a una macro en el plan para ubicarla en una fase y en el cronograma</small></dd></div>}
-              {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}
-                {avisoFueraDeMacro && <small className="acts-inspector-aviso">{avisoFueraDeMacro}</small>}</dd></div>}
+              {avisoFueraDeMacro && <div><dt>Macro</dt><dd>
+                <small className="acts-inspector-aviso">{avisoFueraDeMacro}</small></dd></div>}
               {observacionesInspeccion && (
                 <div><dt>Observaciones</dt><dd>
                   <ul className="acts-inspector-micros acts-inspector-observaciones">
@@ -2957,26 +2998,8 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                   );
                 })()}
               </dd></div>}
-              {inspeccion.kind === 'macro' && <div><dt>Entregables</dt><dd>
-                {entregablesInspeccion.length
-                  ? `${entregablesInspeccion.length} ${entregablesInspeccion.length === 1 ? 'entregable' : 'entregables'}, ${pendientesInspeccion.length ? `${pendientesInspeccion.length} por entregar` : 'todos entregados'}`
-                  : 'Finaliza sin entregable asociado'}
-              </dd></div>}
-              {inspeccion.kind !== 'etapa' && <div><dt>Responsable</dt><dd>
-                {responsablesInspeccion.length
-                  ? (
-                    <span className="acts-inspector-quien">
-                      {responsablesInspeccion.map((persona) => (
-                        <Capsula key={persona.id} tipo="persona" persona={persona} title={ROL_LABEL[persona.rol]}>{persona.nombre}</Capsula>
-                      ))}
-                    </span>
-                  )
-                  : 'Sin responsable'}
-              </dd></div>}
-              {conEquipo && inspeccion.kind !== 'etapa' && <div><dt>Esfuerzo</dt><dd>
-                {macroInspeccionConMicros > 0
-                  ? `Se define en ${macroInspeccionConMicros === 1 ? 'su micro' : `sus ${macroInspeccionConMicros} micros`}`
-                  : esfuerzoResumenActividad(itemInspeccion).mixto
+              {conEquipo && inspeccion.kind !== 'etapa' && macroInspeccionConMicros === 0 && !esfuerzoParaFila(itemInspeccion).supuesto && <div><dt>Esfuerzo</dt><dd>
+                {esfuerzoResumenActividad(itemInspeccion).mixto
                     ? `Distinto por persona: ${responsablesDeActividad(itemInspeccion).map((id) => `${data.responsables.find((r) => r.id === id)?.nombre ?? 'Responsable'} ${esfuerzoDeActividadPersona(itemInspeccion, id)}`).join(', ')} (de 10)`
                     : `${esfuerzoParaFila(itemInspeccion).esfuerzo} de 10. Cada día cuenta como ${textoFactorEsfuerzo(esfuerzoParaFila(itemInspeccion).esfuerzo)} de carga`}
               </dd></div>}
@@ -2992,6 +3015,8 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
                 </dd></div>
               )}
             </dl>
+            {inspeccion.kind !== 'etapa' && <InstruccionesActividad actividad={itemInspeccion} kind={inspeccion.kind} />}
+            {inspeccion.kind !== 'etapa' && <PasosActividad key={`pasos:${itemInspeccion.id}`} actividad={itemInspeccion} kind={inspeccion.kind} />}
             {inspeccion.kind === 'macro' && entregablesInspeccion.length > 0 && (
               <div className="acts-inspector-results">
                 {entregablesInspeccion.map((entregable) => <button key={entregable.id} type="button" onClick={() => onAbrirEntregables?.(entregable.id)}>
@@ -3005,13 +3030,14 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
               <MencionesBitacora data={data} clase={inspeccion.kind} id={itemInspeccion.id} nombre={itemInspeccion.nombre} />
             )}
             {inspeccion.kind !== 'etapa' && (
-              <HistorialActividad data={data} actividad={itemInspeccion} />
+              <HistorialActividad key={`cambios:${itemInspeccion.id}`} data={data} actividad={itemInspeccion} sinVacio contraido />
             )}
           </div>
         </DetailPanel>
         </EnHoja>
       )}
       </div>
+      {importando && <ScheduleImportDialog data={guardada} defaultProjectId={proyecto.id} onClose={() => setImportando(false)} onApplied={aplicarExcel} />}
       {porDuplicar && (
         <ConfirmActionDialog
           title={`Duplicar ${porDuplicar.kind}`}
@@ -3129,6 +3155,13 @@ function VencidasOcultas({ cantidad }) {
 // «6 pendiente» → «6 pendientes»; los estados de dos palabras no cambian.
 function pluralEstado(texto, n) {
   return n > 1 && !texto.includes(' ') && /[aeo]$/.test(texto) ? `${texto}s` : texto;
+}
+
+// "2 de 4": solo si la actividad tiene pasos y le falta alguno.
+function CuentaDePasos({ actividad }) {
+  const { hechos, total } = progresoPasos(actividad);
+  if (!total || actividad.estado === 'hecha') return null;
+  return <span className="acts-pasos tnum" title={textoProgresoPasos(actividad)}><IconListaTareas aria-hidden="true" />{hechos} de {total}<span className="sr-only"> pasos</span></span>;
 }
 
 function esfuerzoParaFila(actividad) {
