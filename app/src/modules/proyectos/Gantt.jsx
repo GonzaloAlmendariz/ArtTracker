@@ -7,6 +7,7 @@
 // - La fecha actual se centra al montar; finde sombreado; rombo-puerto.
 import { senalar } from '../../app/llegada.js';
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useConsultaMedios } from '../../lib/use-en-telefono.js';
 import { useRecorridoTeclado, useTeclasDePantalla } from '../../lib/use-recorrido-teclado.js';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
@@ -63,6 +64,8 @@ import GanttDeliverableRow from './GanttDeliverableRow.jsx';
 import GanttSerieRow from './GanttSerieRow.jsx';
 import { estadoDeSerie, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import GanttInspector from './GanttInspector.jsx';
+import { cambiosDelPlan } from '../../lib/cambios-del-plan.js';
+import { fechaDeReferencia } from '../../lib/resumen-operativo.js';
 import { AvisosDeActividad, TramoProbable } from './GanttAvisos.jsx';
 import { avisosDelCronograma } from '../../lib/cascada.js';
 import { habilesEntre } from '../../lib/rondas.js';
@@ -223,6 +226,8 @@ export default function Gantt({
   const arrastreTactilRef = useRef(false);
   const conDedo = useConsultaMedios('(pointer: coarse)');
   const enTelefono = useConsultaMedios('(max-width: 767px)');
+  const [lugarControles, setLugarControles] = useState(null);
+  useLayoutEffect(() => { setLugarControles(document.getElementById('controles-de-vista')); }, []);
   useEffect(() => {
     // Escucha no pasiva: mientras el dedo arrastra una barra, el gesto no
     // desplaza la página ni el cronograma.
@@ -396,6 +401,10 @@ export default function Gantt({
       responsableId: responsableFiltro, soloFueraDeFecha, hoy,
     })));
   }, [data, filtrosActivos, hoy, proyectosAlcance, responsableFiltro, soloFueraDeFecha]);
+  // Lo que cambió de fecha desde la última reunión, con la misma cuenta del Resumen.
+  const [comparando, setComparando] = useState(false);
+  const referencia = useMemo(() => fechaDeReferencia(data, hoy), [data, hoy]);
+  const cambiosDesde = useMemo(() => new Map((proyecto ? [proyecto] : proyectosVisibles).flatMap((p) => [...cambiosDelPlan(data, p.id, referencia.desde)])), [data, proyecto, proyectosVisibles, referencia]);
   const proyectosActivos = useMemo(
     () => proyectosCronogramaVisibles(data.proyectos),
     [data.proyectos],
@@ -1299,22 +1308,22 @@ export default function Gantt({
         if (!barra) return;
         const caja = scroll.getBoundingClientRect();
         const columna = scroll.querySelector('.gantt-label')?.getBoundingClientRect().right ?? caja.left;
-        // Ancho del panel sin su animación de entrada (que lo corre a la derecha).
-        const panel = scroll.closest('.gantt-workspace')?.querySelector('.gantt-inspector');
-        const bordePanel = panel?.offsetParent
-          ? panel.offsetParent.getBoundingClientRect().left + panel.offsetLeft
-          : caja.right;
         const margen = 16;
         const izquierda = columna + margen;
-        const derecha = Math.min(caja.right, bordePanel > columna ? bordePanel : caja.right) - margen;
+        const derecha = caja.right - margen;
         const r = barra.getBoundingClientRect();
-        if (r.left >= izquierda && r.right <= derecha) return;
+        // El detalle sale debajo y acorta el cronograma: la fila sube si quedó tapada.
+        const techo = scroll.querySelector('.gantt-head-row.is-dias')?.getBoundingClientRect().bottom ?? caja.top;
+        const suelo = (scroll.querySelector('.gantt-ribbon')?.getBoundingClientRect().top ?? caja.bottom) - margen;
+        const top = enTelefono || (r.top >= techo && r.bottom <= suelo) ? 0 : r.top - (techo + suelo) / 2;
+        const aLoAncho = r.left >= izquierda && r.right <= derecha;
+        if (aLoAncho && !top) return;
         // Si cabe, entera; si no, su inicio junto a la columna de nombres.
-        const delta = r.width <= derecha - izquierda && r.left > izquierda
+        const delta = aLoAncho ? 0 : r.width <= derecha - izquierda && r.left > izquierda
           ? r.right - derecha
           : r.left - izquierda;
         const quieto = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        scroll.scrollBy({ left: delta, behavior: quieto ? 'auto' : 'smooth' });
+        scroll.scrollBy({ left: delta, top, behavior: quieto ? 'auto' : 'smooth' });
       });
     });
     return () => cancelAnimationFrame(cuadro);
@@ -1842,6 +1851,300 @@ export default function Gantt({
     </label>
   );
 
+  // En el teléfono la vista, la escala y las fechas van dentro de "Filtros": la
+  // barra queda en una línea y el cronograma empieza más arriba (dueño, 25 dic 2026).
+  const controlNiveles = (
+    <ViewSwitch
+      className="gantt-niveles"
+      label="Nivel de detalle"
+      value={nivel}
+      onChange={cambiarNivel}
+      options={NIVELES
+        .map((id) => (vistaDelEquipo && id === 'macros'
+          ? { id, label: 'Actividades', title: 'Una fila por actividad, con sus pasos como marcas' }
+          : { id, label: NIVEL_INFO[id].corta, title: NIVEL_INFO[id].ayuda }))}
+    />
+  );
+  const controlEscala = (
+    <ViewSwitch
+      className="gantt-escala"
+      label="Escala"
+      value={String(escalaElegida)}
+      onChange={(valor) => cambiarEscala(Number(valor))}
+      options={ESCALAS.map((escala) => ({ id: String(escala.zoom), label: escala.label }))}
+    />
+  );
+  const barra = (
+    <section className={`gantt-toolbar gantt-barra ${filtraPorProyecto ? 'con-filtro-proyecto' : ''} ${nivel === 'semanas' ? 'es-recorrido' : ''}`.trim()} aria-label="Herramientas del cronograma">
+      {!enTelefono && controlNiveles}
+
+      <span className="gantt-barra-sep" aria-hidden="true" />
+
+      <div className="gantt-barra-filtros" role="group" aria-label="Filtros del cronograma">
+        {filtraPorProyecto && (
+          <FiltroProyecto proyectos={proyectosActivos} value={proyectoFiltro} onChange={onFiltrarProyecto} />
+        )}
+        {filtroResponsable}
+        <Popover
+          placement="below"
+          alignment="start"
+          isOpen={filtrosAbiertos}
+          onOpenChange={setFiltrosAbiertos}
+          label="Filtros y capas del cronograma"
+          closeButtonLabel="Cerrar filtros"
+          content={(
+            <div className="gantt-opciones gantt-filtros-panel">
+              {enTelefono && (
+                <section className="gantt-opciones-vista" aria-label="Vista y escala">
+                  <span className="gantt-opciones-titulo">Vista</span>
+                  {controlNiveles}
+                  <span className="gantt-opciones-titulo">Escala</span>
+                  {controlEscala}
+                  {modelo && nivel !== 'semanas' && (
+                    <button type="button" className="btn-ghost" onClick={() => { setFiltrosAbiertos(false); abrirEdicionVentana(); }}>
+                      <IconCronograma aria-hidden="true" /><span className="tnum">{fmtCorto(modelo.desdeReal)} al {fmtCorto(modelo.hastaReal)}</span>
+                    </button>
+                  )}
+                </section>
+              )}
+              {/* En barras angostas el responsable sale de la barra y vive aquí. */}
+              <section className="gantt-opciones-filtrar" aria-label="Responsable">
+                <span className="gantt-opciones-titulo">Responsable</span>
+                {filtroResponsable}
+              </section>
+              <section aria-label="Filtrar">
+                <span className="gantt-opciones-titulo">Filtrar</span>
+                {filtraPorProyecto && (
+                  <Switch label="Solo proyectos aprobados" description="Con orden de servicio o contrato."
+                    value={enfoque.soloAprobados} onChange={(valor) => enfoque.setSoloAprobados(valor)} />
+                )}
+                <Switch label={actividadesFueraDeFecha ? `Solo vencidas (${actividadesFueraDeFecha})` : 'Solo vencidas'}
+                  description={vistaDelEquipo ? 'Actividades pendientes cuya fecha ya venció.' : 'Macros y micros pendientes cuya fecha ya venció.'}
+                  value={soloFueraDeFecha} onChange={setSoloFueraDeFecha} />
+              </section>
+              <section aria-label="Contenido visible">
+                <span className="gantt-opciones-titulo">Ver</span>
+                <Switch label="Actividades hechas" value={!ocultarHechas} onChange={(valor) => setOcultarHechas(!valor)} />
+                <Switch label={fechasCriticas ? `Resaltar fechas críticas (${fechasCriticas})` : 'Resaltar fechas críticas'}
+                  description={dependencias
+                    ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'} entre actividades.`
+                    : 'Las que no pueden retrasarse sin mover la fecha final. Las dependencias se definen al editar.'}
+                  value={mostrarRutaCritica} onChange={(valor) => { if (valor !== mostrarRutaCritica) alternarRutaCritica(); }} />
+                {proyectosConLineaBase > 0 && (
+                  <Switch label="Plan aprobado" description="La referencia guardada, debajo de cada barra."
+                    value={mostrarLineaBase} onChange={setMostrarLineaBase} />
+                )}
+                {cambiosDesde.size > 0 && (
+                  <Switch label={`Cambios desde el ${fmtCorto(referencia.desde)} (${cambiosDesde.size})`} description="El contorno marca la fecha anterior."
+                    value={comparando} onChange={setComparando} />
+                )}
+              </section>
+              {choques.size > 0 && (
+                <button type="button" className="btn-ghost gantt-por-revisar" onClick={() => { setFiltrosAbiertos(false); irAActividad(...[...choques.keys()][0].split(':')); }}>
+                  <IconRiesgo aria-hidden="true" />{contar(choques.size, 'vínculo por revisar', 'vínculos por revisar')}
+                </button>
+              )}
+              {cantidadFiltros > 0 && (
+                <button type="button" className="btn-ghost gantt-filtros-limpiar" onClick={limpiarTodo}>Quitar filtros</button>
+              )}
+            <section className="gantt-legend" aria-label="Leyenda del cronograma">
+              <span className="gantt-opciones-titulo">Leyenda</span>
+              <span className="gantt-legend-group gantt-legend-structure" aria-label="Tipos de fila">
+                <span><i className="estructura-macro" />Macro</span>
+                {aLaVista.micro && <span><i className="estructura-micro" />Micro</span>}
+                {aLaVista.evento && <span><i className="estructura-evento" />Evento</span>}
+                {aLaVista.entregable && <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable</span>}
+                <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final</span>
+                {aLaVista.entregable && <span><i className="estructura-ventana-revision" />Revisión</span>}
+              </span>
+              <span className="gantt-legend-group gantt-legend-state" aria-label="Estados del trabajo">
+                {aLaVista.en_curso && <span><i className="estado-en_curso" />En curso</span>}
+                <span><i className="estado-pendiente" />Pendiente</span>
+                {aLaVista.hecha && <span><i className="estado-hecha" />Hecha</span>}
+                {proyectosConLineaBase > 0 && <span><i className="linea-base" />Plan aprobado</span>}
+                {probables.size > 0 && <span><i className="fecha-probable" />Fecha probable</span>}
+                {mostrarRutaCritica && <><span><i className="ruta-critica" />Sin margen</span><span><i className="ruta-ajustada" />Margen ≤ 3 días</span></>}
+              </span>
+              {aLaVista.versiones && <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
+                <span><i className="gantt-ciclo-tramo" data-tipo="revision" />{vistaDelEquipo ? 'En revisión de coordinación' : 'En tu revisión'}</span>
+                <span><i className="gantt-ciclo-tramo" data-tipo="correccion" />En subsanación</span>
+                <span><i className="gantt-ciclo-marca" data-tipo="envio">1</i>Versión entregada</span>
+                <span><i className="gantt-ciclo-marca" data-tipo="plazo" />Nueva fecha</span>
+                <span><i className="gantt-ciclo-marca" data-tipo="visto_bueno" />Visto bueno</span>
+              </span>}
+              {/* Tres gestos, tres piezas: sin oraciones con punto (dueño, 3 oct). */}
+              <span className="gantt-toolbar-hint">
+                {conDedo ? (<>
+                  <span>Toca para ver el detalle</span>
+                  <span>Mantén y arrastra para mover</span>
+                </>) : (<>
+                  <span>Clic abre el detalle</span>
+                  <span>Arrastra para mover</span>
+                  <span>Alt y flechas ajustan fechas</span>
+                </>)}
+              </span>
+            </section>
+            </div>
+          )}
+        >
+          <button type="button" className={`btn-ghost gantt-filtros-disparador ${cantidadFiltros ? 'is-active' : ''}`.trim()}
+            aria-label={cantidadFiltros ? `Filtros: ${cantidadFiltros} ${cantidadFiltros === 1 ? 'activo' : 'activos'}` : 'Filtros'}>
+            <IconFiltros aria-hidden="true" /> <span className="gantt-filtros-texto">Filtros</span>
+            {cantidadFiltros > 0 && <span className="gantt-focus-count tnum" aria-hidden="true">{cantidadFiltros}</span>}
+            <IconDesplegar aria-hidden="true" />
+          </button>
+        </Popover>
+      </div>
+
+      {/* Grupo derecho: baja entero y pegado al borde si no cabe en la fila. */}
+      <div className="gantt-barra-derecha" role="group" aria-label="Fechas, escala y acciones">
+
+      {proyecto && cronogramaFlexible(proyecto) && (
+        <span className="gantt-flexible" title={TIPO_CRONOGRAMA_DETALLE.flexible}>
+          <b>Cronograma flexible</b>
+          {ajustesFlexibles > 0 && <span className="tnum">{contar(ajustesFlexibles, 'ajuste', 'ajustes')} al plan original</span>}
+        </span>
+      )}
+
+      {!readOnly && mostrarControlLineaBase && cambiosPendientesControl > 0 && (
+        <button className="btn-cta gantt-confirm-changes" onClick={fijarLineaBase}
+          title={confirmacionCartera
+            ? `Aceptar ${contar(cambiosPendientesCartera, 'cambio', 'cambios')} en ${contar(proyectosConCambiosPlan.length, 'proyecto activo', 'proyectos activos')}`
+            : 'Aceptar las fechas actuales y retirar los avisos de variación'}>
+          <IconHistorial aria-hidden="true" /> Confirmar cambios
+          <span className="gantt-change-count tnum" aria-label={`${cambiosPendientesControl} cambios pendientes`}>{cambiosPendientesControl}</span>
+        </button>
+      )}
+
+      {puedeConstruir && (
+        <button type="button" className={`${construyendo ? 'btn-cta' : 'btn-ghost'} gantt-construir`} aria-pressed={construyendo}
+          onClick={alternarConstruir}
+          title={construyendo ? 'Terminar de construir: el cronograma vuelve a ser de lectura' : 'Crear fases, macros y micros escribiendo o dibujando sobre los días'}
+          aria-label={construyendo ? 'Listo' : 'Construir'}>
+          <IconEditar aria-hidden="true" /> <span className="gantt-construir-texto">{construyendo ? 'Listo' : 'Construir'}</span>
+        </button>
+      )}
+
+      <button type="button" className="btn-ghost gantt-hoy" onClick={irAHoy} aria-label="Ir a hoy"
+        disabled={!modelo || idxHoy === null}
+        title={!modelo || idxHoy === null ? 'Hoy queda fuera de las fechas visibles' : 'Llevar el cronograma a hoy'}>
+        <IconHoy aria-hidden="true" /> <span className="gantt-barra-texto-opcional">Hoy</span>
+      </button>
+
+      {modelo && (
+        <Popover
+          isOpen={editandoVentana}
+          onOpenChange={(abierto) => (abierto ? abrirEdicionVentana() : cancelarEdicionVentana())}
+          placement="below"
+          alignment="center"
+          label="Fechas visibles del cronograma"
+          closeButtonLabel="Cerrar ajuste de fechas"
+          content={(
+            <form className="gantt-date-window is-editing" aria-label="Definir fechas visibles del cronograma" onSubmit={aplicarVentana}>
+              <label><span>Inicio</span><SelectorFecha refDisparador={ventanaInicioRef} etiqueta="Inicio visible" valor={ventanaBorrador.inicio || null}
+                max={ventanaBorrador.fin || undefined} invalido={!!ventanaError}
+                onCambio={(value) => setVentanaBorrador((actual) => ({ ...actual, inicio: value ?? '' }))} /></label>
+              <label><span>Fin</span><SelectorFecha etiqueta="Fin visible" valor={ventanaBorrador.fin || null}
+                min={ventanaBorrador.inicio || undefined} invalido={!!ventanaError}
+                onCambio={(value) => setVentanaBorrador((actual) => ({ ...actual, fin: value ?? '' }))} /></label>
+              {ventanaError && <span className="gantt-date-window-error" role="alert">{ventanaError}</span>}
+              <div className="gantt-date-window-acciones">
+                <button type="button" className="gantt-date-reset" onClick={restablecerVentana}
+                  disabled={ventanaBorrador.inicio === rangoNatural?.inicio && ventanaBorrador.fin === rangoNatural?.fin
+                    && modelo.desdeReal === rangoNatural?.inicio && modelo.hastaReal === rangoNatural?.fin}>Todo el plan</button>
+                <span />
+                <button type="button" className="gantt-date-cancel" onClick={cancelarEdicionVentana}>Cancelar</button>
+                <button type="submit" className="gantt-date-apply" disabled={!!ventanaError}>Aplicar</button>
+              </div>
+            </form>
+          )}
+        >
+          <button ref={ventanaTriggerRef} type="button" className="btn-ghost gantt-ventana"
+            title={`${ventanaManual ? 'Fechas elegidas' : ventanaPredeterminada ? 'Año en curso' : 'Todo el plan'}: ${modelo.dias.length} ${modelo.dias.length === 1 ? 'día visible' : 'días visibles'}${hoyFueraDeVentana ? '. Hoy queda fuera de estas fechas' : ''}`}>
+            <IconCronograma aria-hidden="true" />
+            <span className="tnum">{fmtCorto(modelo.desdeReal)} al {fmtCorto(modelo.hastaReal)}</span>
+            {hoyFueraDeVentana && <IconBandera aria-label="Hoy queda fuera de las fechas visibles" className="gantt-ventana-aviso" />}
+            <IconDesplegar aria-hidden="true" />
+          </button>
+        </Popover>
+      )}
+
+      {!enTelefono && controlEscala}
+
+      {!readOnly && (
+        <Popover
+          placement="below"
+          alignment="end"
+          label="Acciones del cronograma"
+          closeButtonLabel="Cerrar acciones"
+          isOpen={accionesAbiertas}
+          onOpenChange={setAccionesAbiertas}
+          content={(
+            <div className="gantt-opciones gantt-acciones-panel">
+            {/* En el teléfono construir vive aquí: la barra cabe en una fila. */}
+            {puedeConstruir && !construyendo && (
+              <section className="gantt-acciones-construir" aria-label="Plan">
+                <button type="button" className="btn-ghost" onClick={() => { setAccionesAbiertas(false); alternarConstruir(); }}>
+                  <IconEditar aria-hidden="true" /> Construir
+                </button>
+              </section>
+            )}
+            {alcanceControlado === 'proyecto' && proyecto && !enTelefono && !esVentanaCronograma() && (
+              <section aria-label="Ventana">
+                <button type="button" className="btn-ghost" onClick={() => {
+                  setAccionesAbiertas(false);
+                  if (!abrirCronograma(proyecto.id)) toast({ body: AVISO_SIN_VENTANA, uniqueID: 'ventana-cronograma' });
+                }}>
+                  <IconVentana aria-hidden="true" /> Abrir en otra ventana
+                </button>
+              </section>
+            )}
+            {!readOnly && mostrarControlLineaBase && cambiosPendientesControl === 0 && (
+              <section aria-label={confirmacionCartera ? 'Planes aprobados de los proyectos' : 'Plan aprobado del proyecto'}>
+                <span className="gantt-opciones-titulo">Control</span>
+                <button className="btn-ghost" onClick={fijarLineaBase}
+                  disabled={confirmacionCartera ? true : Boolean(proyecto?.cronogramaBaseline)}
+                  title={confirmacionCartera
+                    ? 'Los planes aprobados ya coinciden con los cronogramas actuales'
+                    : !proyecto?.cronogramaBaseline
+                      ? 'Guardar las fechas actuales como referencia de control'
+                      : 'Las fechas actuales ya coinciden con el plan confirmado'}>
+                  <IconHistorial aria-hidden="true" />
+                  {confirmacionCartera ? 'Planes confirmados' : !proyecto?.cronogramaBaseline ? 'Fijar plan aprobado' : 'Plan confirmado'}
+                </button>
+              </section>
+            )}
+            {!readOnly && (
+              <section aria-label="Importar y exportar cronograma">
+                <span className="gantt-opciones-titulo">Archivo</span>
+                <button className="btn-ghost" onClick={() => setImportarCronograma(true)} title="Importar un cronograma de Excel y revisar los cambios antes de aplicarlos">
+                  <IconImportar aria-hidden="true" /> Importar Excel
+                </button>
+                {puedeRevertirImportacion && <button className="btn-ghost" onClick={() => setConfirmarReversionImportacion(true)} title="Restaurar el cronograma anterior a la última importación">
+                  <IconHistorial aria-hidden="true" /> Revertir última importación
+                </button>}
+                <button className="btn-ghost" onClick={() => setDescargando(true)} title="Una hoja por proyecto, para el equipo o para el cliente">
+                  <IconExportar aria-hidden="true" /> Descargar PDF
+                </button>
+              </section>
+            )}
+            </div>
+          )}
+        >
+          <button type="button" className="btn-ghost gantt-acciones-disparador" aria-label="Acciones del cronograma" title="Acciones: plan aprobado, importar y exportar">
+            <IconMasAcciones aria-hidden="true" />
+          </button>
+        </Popover>
+      )}
+
+      </div>
+
+      <span className="gantt-status-live sr-only" role="status">{mensajeLineaBase}</span>
+      <span className="sr-only" id="gantt-keyboard-help">Flechas arriba y abajo recorren las actividades. Derecha e izquierda expanden y contraen. Enter abre el detalle.{readOnly ? '' : ' Alt y flechas ajustan fechas.'}</span>
+    </section>
+  );
+  const enCabecera = enTelefono && alcance === 'proyecto' ? lugarControles : null;
+
   return (
     <div className="gantt-marco">
       {/* Barra de vista (nivel 5 del contrato): una sola fila. Izquierda, el
@@ -1853,271 +2156,7 @@ export default function Gantt({
           día (proyecto, responsable y «Filtros», donde los sí o no son
           interruptores). Derecha: ir a hoy, fechas visibles, escala con nombre y
           «Acciones» (plan inicial y archivos). */}
-      <section className={`gantt-toolbar gantt-barra ${filtraPorProyecto ? 'con-filtro-proyecto' : ''} ${nivel === 'semanas' ? 'es-recorrido' : ''}`.trim()} aria-label="Herramientas del cronograma">
-        <ViewSwitch
-          className="gantt-niveles"
-          label="Nivel de detalle"
-          value={nivel}
-          onChange={cambiarNivel}
-          options={NIVELES
-            .map((id) => (vistaDelEquipo && id === 'macros'
-              ? { id, label: 'Actividades', title: 'Una fila por actividad, con sus pasos como marcas' }
-              : { id, label: NIVEL_INFO[id].corta, title: NIVEL_INFO[id].ayuda }))}
-        />
-
-        <span className="gantt-barra-sep" aria-hidden="true" />
-
-        <div className="gantt-barra-filtros" role="group" aria-label="Filtros del cronograma">
-          {filtraPorProyecto && (
-            <FiltroProyecto proyectos={proyectosActivos} value={proyectoFiltro} onChange={onFiltrarProyecto} />
-          )}
-          {filtroResponsable}
-          <Popover
-            placement="below"
-            alignment="start"
-            isOpen={filtrosAbiertos}
-            onOpenChange={setFiltrosAbiertos}
-            label="Filtros y capas del cronograma"
-            closeButtonLabel="Cerrar filtros"
-            content={(
-              <div className="gantt-opciones gantt-filtros-panel">
-                {/* En barras angostas el responsable sale de la barra y vive aquí. */}
-                <section className="gantt-opciones-filtrar" aria-label="Responsable">
-                  <span className="gantt-opciones-titulo">Responsable</span>
-                  {filtroResponsable}
-                </section>
-                <section aria-label="Filtrar">
-                  <span className="gantt-opciones-titulo">Filtrar</span>
-                  {filtraPorProyecto && (
-                    <Switch label="Solo proyectos aprobados" description="Con orden de servicio o contrato."
-                      value={enfoque.soloAprobados} onChange={(valor) => enfoque.setSoloAprobados(valor)} />
-                  )}
-                  <Switch label={actividadesFueraDeFecha ? `Solo vencidas (${actividadesFueraDeFecha})` : 'Solo vencidas'}
-                    description={vistaDelEquipo ? 'Actividades pendientes cuya fecha ya venció.' : 'Macros y micros pendientes cuya fecha ya venció.'}
-                    value={soloFueraDeFecha} onChange={setSoloFueraDeFecha} />
-                </section>
-                <section aria-label="Contenido visible">
-                  <span className="gantt-opciones-titulo">Ver</span>
-                  <Switch label="Actividades hechas" value={!ocultarHechas} onChange={(valor) => setOcultarHechas(!valor)} />
-                  <Switch label={fechasCriticas ? `Resaltar fechas críticas (${fechasCriticas})` : 'Resaltar fechas críticas'}
-                    description={dependencias
-                      ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'} entre actividades.`
-                      : 'Las que no pueden retrasarse sin mover la fecha final. Las dependencias se definen al editar.'}
-                    value={mostrarRutaCritica} onChange={(valor) => { if (valor !== mostrarRutaCritica) alternarRutaCritica(); }} />
-                  {proyectosConLineaBase > 0 && (
-                    <Switch label="Plan aprobado" description="La referencia guardada, debajo de cada barra."
-                      value={mostrarLineaBase} onChange={setMostrarLineaBase} />
-                  )}
-                </section>
-                {choques.size > 0 && (
-                  <button type="button" className="btn-ghost gantt-por-revisar" onClick={() => { setFiltrosAbiertos(false); irAActividad(...[...choques.keys()][0].split(':')); }}>
-                    <IconRiesgo aria-hidden="true" />{contar(choques.size, 'vínculo por revisar', 'vínculos por revisar')}
-                  </button>
-                )}
-                {cantidadFiltros > 0 && (
-                  <button type="button" className="btn-ghost gantt-filtros-limpiar" onClick={limpiarTodo}>Quitar filtros</button>
-                )}
-              <section className="gantt-legend" aria-label="Leyenda del cronograma">
-                <span className="gantt-opciones-titulo">Leyenda</span>
-                <span className="gantt-legend-group gantt-legend-structure" aria-label="Tipos de fila">
-                  <span><i className="estructura-macro" />Macro</span>
-                  {aLaVista.micro && <span><i className="estructura-micro" />Micro</span>}
-                  {aLaVista.evento && <span><i className="estructura-evento" />Evento</span>}
-                  {aLaVista.entregable && <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable</span>}
-                  <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final</span>
-                  {aLaVista.entregable && <span><i className="estructura-ventana-revision" />Revisión</span>}
-                </span>
-                <span className="gantt-legend-group gantt-legend-state" aria-label="Estados del trabajo">
-                  {aLaVista.en_curso && <span><i className="estado-en_curso" />En curso</span>}
-                  <span><i className="estado-pendiente" />Pendiente</span>
-                  {aLaVista.hecha && <span><i className="estado-hecha" />Hecha</span>}
-                  {proyectosConLineaBase > 0 && <span><i className="linea-base" />Plan aprobado</span>}
-                  {probables.size > 0 && <span><i className="fecha-probable" />Fecha probable</span>}
-                  {mostrarRutaCritica && <><span><i className="ruta-critica" />Sin margen</span><span><i className="ruta-ajustada" />Margen ≤ 3 días</span></>}
-                </span>
-                {aLaVista.versiones && <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
-                  <span><i className="gantt-ciclo-tramo" data-tipo="revision" />{vistaDelEquipo ? 'En revisión de coordinación' : 'En tu revisión'}</span>
-                  <span><i className="gantt-ciclo-tramo" data-tipo="correccion" />En subsanación</span>
-                  <span><i className="gantt-ciclo-marca" data-tipo="envio">1</i>Versión entregada</span>
-                  <span><i className="gantt-ciclo-marca" data-tipo="plazo" />Nueva fecha</span>
-                  <span><i className="gantt-ciclo-marca" data-tipo="visto_bueno" />Visto bueno</span>
-                </span>}
-                {/* Tres gestos, tres piezas: sin oraciones con punto (dueño, 3 oct). */}
-                <span className="gantt-toolbar-hint">
-                  {conDedo ? (<>
-                    <span>Toca para ver el detalle</span>
-                    <span>Mantén y arrastra para mover</span>
-                  </>) : (<>
-                    <span>Clic abre el detalle</span>
-                    <span>Arrastra para mover</span>
-                    <span>Alt y flechas ajustan fechas</span>
-                  </>)}
-                </span>
-              </section>
-              </div>
-            )}
-          >
-            <button type="button" className={`btn-ghost gantt-filtros-disparador ${cantidadFiltros ? 'is-active' : ''}`.trim()}
-              aria-label={cantidadFiltros ? `Filtros: ${cantidadFiltros} ${cantidadFiltros === 1 ? 'activo' : 'activos'}` : 'Filtros'}>
-              <IconFiltros aria-hidden="true" /> <span className="gantt-filtros-texto">Filtros</span>
-              {cantidadFiltros > 0 && <span className="gantt-focus-count tnum" aria-hidden="true">{cantidadFiltros}</span>}
-              <IconDesplegar aria-hidden="true" />
-            </button>
-          </Popover>
-        </div>
-
-        {/* Grupo derecho: baja entero y pegado al borde si no cabe en la fila. */}
-        <div className="gantt-barra-derecha" role="group" aria-label="Fechas, escala y acciones">
-
-        {proyecto && cronogramaFlexible(proyecto) && (
-          <span className="gantt-flexible" title={TIPO_CRONOGRAMA_DETALLE.flexible}>
-            <b>Cronograma flexible</b>
-            {ajustesFlexibles > 0 && <span className="tnum">{contar(ajustesFlexibles, 'ajuste', 'ajustes')} al plan original</span>}
-          </span>
-        )}
-
-        {!readOnly && mostrarControlLineaBase && cambiosPendientesControl > 0 && (
-          <button className="btn-cta gantt-confirm-changes" onClick={fijarLineaBase}
-            title={confirmacionCartera
-              ? `Aceptar ${contar(cambiosPendientesCartera, 'cambio', 'cambios')} en ${contar(proyectosConCambiosPlan.length, 'proyecto activo', 'proyectos activos')}`
-              : 'Aceptar las fechas actuales y retirar los avisos de variación'}>
-            <IconHistorial aria-hidden="true" /> Confirmar cambios
-            <span className="gantt-change-count tnum" aria-label={`${cambiosPendientesControl} cambios pendientes`}>{cambiosPendientesControl}</span>
-          </button>
-        )}
-
-        {puedeConstruir && (
-          <button type="button" className={`${construyendo ? 'btn-cta' : 'btn-ghost'} gantt-construir`} aria-pressed={construyendo}
-            onClick={alternarConstruir}
-            title={construyendo ? 'Terminar de construir: el cronograma vuelve a ser de lectura' : 'Crear fases, macros y micros escribiendo o dibujando sobre los días'}
-            aria-label={construyendo ? 'Listo' : 'Construir'}>
-            <IconEditar aria-hidden="true" /> <span className="gantt-construir-texto">{construyendo ? 'Listo' : 'Construir'}</span>
-          </button>
-        )}
-
-        <button type="button" className="btn-ghost gantt-hoy" onClick={irAHoy} aria-label="Ir a hoy"
-          disabled={!modelo || idxHoy === null}
-          title={!modelo || idxHoy === null ? 'Hoy queda fuera de las fechas visibles' : 'Llevar el cronograma a hoy'}>
-          <IconHoy aria-hidden="true" /> <span className="gantt-barra-texto-opcional">Hoy</span>
-        </button>
-
-        {modelo && (
-          <Popover
-            isOpen={editandoVentana}
-            onOpenChange={(abierto) => (abierto ? abrirEdicionVentana() : cancelarEdicionVentana())}
-            placement="below"
-            alignment="center"
-            label="Fechas visibles del cronograma"
-            closeButtonLabel="Cerrar ajuste de fechas"
-            content={(
-              <form className="gantt-date-window is-editing" aria-label="Definir fechas visibles del cronograma" onSubmit={aplicarVentana}>
-                <label><span>Inicio</span><SelectorFecha refDisparador={ventanaInicioRef} etiqueta="Inicio visible" valor={ventanaBorrador.inicio || null}
-                  max={ventanaBorrador.fin || undefined} invalido={!!ventanaError}
-                  onCambio={(value) => setVentanaBorrador((actual) => ({ ...actual, inicio: value ?? '' }))} /></label>
-                <label><span>Fin</span><SelectorFecha etiqueta="Fin visible" valor={ventanaBorrador.fin || null}
-                  min={ventanaBorrador.inicio || undefined} invalido={!!ventanaError}
-                  onCambio={(value) => setVentanaBorrador((actual) => ({ ...actual, fin: value ?? '' }))} /></label>
-                {ventanaError && <span className="gantt-date-window-error" role="alert">{ventanaError}</span>}
-                <div className="gantt-date-window-acciones">
-                  <button type="button" className="gantt-date-reset" onClick={restablecerVentana}
-                    disabled={ventanaBorrador.inicio === rangoNatural?.inicio && ventanaBorrador.fin === rangoNatural?.fin
-                      && modelo.desdeReal === rangoNatural?.inicio && modelo.hastaReal === rangoNatural?.fin}>Todo el plan</button>
-                  <span />
-                  <button type="button" className="gantt-date-cancel" onClick={cancelarEdicionVentana}>Cancelar</button>
-                  <button type="submit" className="gantt-date-apply" disabled={!!ventanaError}>Aplicar</button>
-                </div>
-              </form>
-            )}
-          >
-            <button ref={ventanaTriggerRef} type="button" className="btn-ghost gantt-ventana"
-              title={`${ventanaManual ? 'Fechas elegidas' : ventanaPredeterminada ? 'Año en curso' : 'Todo el plan'}: ${modelo.dias.length} ${modelo.dias.length === 1 ? 'día visible' : 'días visibles'}${hoyFueraDeVentana ? '. Hoy queda fuera de estas fechas' : ''}`}>
-              <IconCronograma aria-hidden="true" />
-              <span className="tnum">{fmtCorto(modelo.desdeReal)} al {fmtCorto(modelo.hastaReal)}</span>
-              {hoyFueraDeVentana && <IconBandera aria-label="Hoy queda fuera de las fechas visibles" className="gantt-ventana-aviso" />}
-              <IconDesplegar aria-hidden="true" />
-            </button>
-          </Popover>
-        )}
-
-        <ViewSwitch
-          className="gantt-escala"
-          label="Escala"
-          value={String(escalaElegida)}
-          onChange={(valor) => cambiarEscala(Number(valor))}
-          options={ESCALAS.map((escala) => ({ id: String(escala.zoom), label: escala.label }))}
-        />
-
-        {!readOnly && (
-          <Popover
-            placement="below"
-            alignment="end"
-            label="Acciones del cronograma"
-            closeButtonLabel="Cerrar acciones"
-            isOpen={accionesAbiertas}
-            onOpenChange={setAccionesAbiertas}
-            content={(
-              <div className="gantt-opciones gantt-acciones-panel">
-              {/* En el teléfono construir vive aquí: la barra cabe en una fila. */}
-              {puedeConstruir && !construyendo && (
-                <section className="gantt-acciones-construir" aria-label="Plan">
-                  <button type="button" className="btn-ghost" onClick={() => { setAccionesAbiertas(false); alternarConstruir(); }}>
-                    <IconEditar aria-hidden="true" /> Construir
-                  </button>
-                </section>
-              )}
-              {alcanceControlado === 'proyecto' && proyecto && !enTelefono && !esVentanaCronograma() && (
-                <section aria-label="Ventana">
-                  <button type="button" className="btn-ghost" onClick={() => {
-                    setAccionesAbiertas(false);
-                    if (!abrirCronograma(proyecto.id)) toast({ body: AVISO_SIN_VENTANA, uniqueID: 'ventana-cronograma' });
-                  }}>
-                    <IconVentana aria-hidden="true" /> Abrir en otra ventana
-                  </button>
-                </section>
-              )}
-              {!readOnly && mostrarControlLineaBase && cambiosPendientesControl === 0 && (
-                <section aria-label={confirmacionCartera ? 'Planes aprobados de los proyectos' : 'Plan aprobado del proyecto'}>
-                  <span className="gantt-opciones-titulo">Control</span>
-                  <button className="btn-ghost" onClick={fijarLineaBase}
-                    disabled={confirmacionCartera ? true : Boolean(proyecto?.cronogramaBaseline)}
-                    title={confirmacionCartera
-                      ? 'Los planes aprobados ya coinciden con los cronogramas actuales'
-                      : !proyecto?.cronogramaBaseline
-                        ? 'Guardar las fechas actuales como referencia de control'
-                        : 'Las fechas actuales ya coinciden con el plan confirmado'}>
-                    <IconHistorial aria-hidden="true" />
-                    {confirmacionCartera ? 'Planes confirmados' : !proyecto?.cronogramaBaseline ? 'Fijar plan aprobado' : 'Plan confirmado'}
-                  </button>
-                </section>
-              )}
-              {!readOnly && (
-                <section aria-label="Importar y exportar cronograma">
-                  <span className="gantt-opciones-titulo">Archivo</span>
-                  <button className="btn-ghost" onClick={() => setImportarCronograma(true)} title="Importar un cronograma de Excel y revisar los cambios antes de aplicarlos">
-                    <IconImportar aria-hidden="true" /> Importar Excel
-                  </button>
-                  {puedeRevertirImportacion && <button className="btn-ghost" onClick={() => setConfirmarReversionImportacion(true)} title="Restaurar el cronograma anterior a la última importación">
-                    <IconHistorial aria-hidden="true" /> Revertir última importación
-                  </button>}
-                  <button className="btn-ghost" onClick={() => setDescargando(true)} title="Una hoja por proyecto, para el equipo o para el cliente">
-                    <IconExportar aria-hidden="true" /> Descargar PDF
-                  </button>
-                </section>
-              )}
-              </div>
-            )}
-          >
-            <button type="button" className="btn-ghost gantt-acciones-disparador" aria-label="Acciones del cronograma" title="Acciones: plan aprobado, importar y exportar">
-              <IconMasAcciones aria-hidden="true" />
-            </button>
-          </Popover>
-        )}
-
-        </div>
-
-        <span className="gantt-status-live sr-only" role="status">{mensajeLineaBase}</span>
-        <span className="sr-only" id="gantt-keyboard-help">Flechas arriba y abajo recorren las actividades. Derecha e izquierda expanden y contraen. Enter abre el detalle.{readOnly ? '' : ' Alt y flechas ajustan fechas.'}</span>
-      </section>
+      {enCabecera ? createPortal(barra, enCabecera) : barra}
 
       {construyendo ? (
         <section className="gantt-construir-guia" id="gantt-construir-ayuda" aria-label="Pasos para armar el cronograma" aria-live="polite">
@@ -2133,6 +2172,7 @@ export default function Gantt({
             <span><kbd>Enter</kbd> crea</span>
             <span><kbd>Tab</kbd> la vuelve micro</span>
             <span><kbd>↑</kbd><kbd>↓</kbd> eligen la macro o la fase en paralelo</span>
+            <span><kbd>18 a 22 ene</kbd> fechas</span>
             <span><kbd>3d</kbd><kbd>2 sem</kbd> duración</span>
             <span><kbd>@nombre</kbd> responsable</span>
             <span><kbd>Esc</kbd> borra</span>
@@ -2414,7 +2454,7 @@ export default function Gantt({
               // Mientras se explica un cambio, el contorno es el de donde estaba.
               const clave = claveActividadCronograma(f.kind, f.id);
               const posible = enDrag ? null : porMoverse.get(clave);
-              const estaba = enDrag ? cambio.estaban.get(clave) ?? f : posible ?? cambio.estaban.get(clave);
+              const estaba = enDrag ? cambio.estaban.get(clave) ?? f : posible ?? cambio.estaban.get(clave) ?? (comparando ? cambiosDesde.get(clave)?.antes : null);
               const previa = estaba ?? (mostrarLineaBase ? baseItem : null);
               const basePos = previa ? recortarAPeriodo(previa.inicio, previa.fin) : null;
               const probable = !drag && pos ? probables.get(clave) ?? null : null;
@@ -2699,7 +2739,8 @@ export default function Gantt({
           />
         ) : <GanttInspector
           readOnly={readOnly}
-          paraElEquipo={vistaDelEquipo} personaId={personaEquipo}
+          paraElEquipo={vistaDelEquipo} personaId={personaEquipo} conDedo={conDedo} conProyecto={alcance !== 'proyecto'}
+          cambioReciente={comparando && claveDetalle ? cambiosDesde.get(claveDetalle) : null}
           tuTarea={vistaDelEquipo && accionDelEquipo && claveDetalle ? tareaDelEquipo(data, personaEquipo, claveDetalle, hoy) : null}
           avisos={claveDetalle && (probables.has(claveDetalle) || choques.has(claveDetalle)) ? (
             <AvisosDeActividad probable={probables.get(claveDetalle)} choque={choques.get(claveDetalle)}

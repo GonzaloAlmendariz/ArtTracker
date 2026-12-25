@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aplicarPlantilla, conPersonaElegida, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar,
+  aplicarPlantilla, conPersonaElegida, crearEnCronograma, crearLectorDeEntrada, fechasConLoEscrito, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar,
   finHabil, interpretarEntrada, motivoVinculoInvalido, moverAContinuacion, moverFase, planDePlantilla, quitarVinculo,
   siguienteHabil, vincularEnCronograma, vinculoEnConflicto,
 } from './constructor-cronograma.js';
@@ -203,4 +203,18 @@ test('al mover una fase, la micro que pasa al lunes sigue dentro de su macro', (
   const x = moverFase('p', 'e', 1)(d);
   assert.deepEqual([x.micros[0].fecha, x.macros[0].fin, x.proyectos[0].etapas[0].fin], ['2026-11-16', '2026-11-16', '2026-11-16']);
   assert.equal(moverFase('p', 'e', 7)(d).macros[0].fin, '2026-11-20');
+});
+
+test('al construir se entienden las fechas escritas, y lo demás queda en el nombre', () => {
+  const datos = { responsables, proyectos: [{ id: 'p', responsableIds: ['r1', 'r2'], etapas: [] }], macros: [], micros: [], eventos: [], ajustes: {} };
+  const leer = crearLectorDeEntrada(datos, 'p', '2026-12-28', responsables);
+  const fechas = (texto) => {
+    const e = leer(texto);
+    return [e.nombre, fechasConLoEscrito(e.escrita, null, (dibujo) => fechasNuevaMacro({ etapa: { inicio: '2027-01-04' }, duracion: e.duracion, dibujo, hoy: '2026-12-28', feriados: new Set() }))];
+  };
+  assert.deepEqual(fechas('Informe final, 18 a 22 ene, Kamila'), ['Informe final', { inicio: '2027-01-18', fin: '2027-01-22' }]);
+  assert.equal(leer('Informe final, 18 a 22 ene, Kamila').responsable.id, 'r2');
+  assert.deepEqual(fechas('Piloto 12 ene 3 días'), ['Piloto', { inicio: '2027-01-12', fin: '2027-01-14' }]);
+  assert.deepEqual(fechas('Taller hasta el 22 ene'), ['Taller', { inicio: '2027-01-04', fin: '2027-01-22' }]);
+  assert.deepEqual(fechas('Encuesta 2027'), ['Encuesta 2027', { inicio: '2027-01-04', fin: '2027-01-08' }]);
 });

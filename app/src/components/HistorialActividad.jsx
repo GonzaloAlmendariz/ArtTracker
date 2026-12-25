@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { ESTADO_LABEL, fmtCorto, fmtFechaHora } from '../lib/domain.js';
 import { lineasDeHistorial } from '../lib/historial-actividad.js';
-import { IconBitacora, IconCita, IconHistorial, IconPasaA, IconSecReuniones } from '../lib/icons.js';
+import { IconBitacora, IconCita, IconDesplegar, IconHistorial, IconPasaA, IconSecReuniones } from '../lib/icons.js';
 import './historial-actividad.css';
 
 // «Cambios recientes» de una macro o micro (U31): lectura, sin editar. Una
@@ -10,7 +11,8 @@ const VISIBLES = 5;
 
 // `sinVacio`: sin cambios no se muestra nada (en el detalle, «Sin cambios
 // registrados» era una caja que no decía nada).
-export default function HistorialActividad({ data, actividad, className = '', sinVacio = false }) {
+export default function HistorialActividad({ data, actividad, className = '', sinVacio = false, contraido = false }) {
+  const [abierto, setAbierto] = useState(!contraido);
   const nombrePersona = (id) => (data.responsables ?? []).find((persona) => persona.id === id)?.nombre ?? 'alguien';
   const lineas = lineasDeHistorial(actividad, {
     nombrePersona,
@@ -29,14 +31,18 @@ export default function HistorialActividad({ data, actividad, className = '', si
   };
   return (
     <section className={`historial-actividad ${className}`.trim()} aria-label={`Cambios recientes de ${actividad.nombre}`}>
-      <header>
+      {contraido ? (
+        <button type="button" className="historial-actividad-abrir" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+          <IconHistorial aria-hidden="true" /><span>Cambios recientes</span><span className="tnum">{lineas.length}</span><IconDesplegar aria-hidden="true" />
+        </button>
+      ) : <header>
         <IconHistorial aria-hidden="true" />
         <span>
           <small>Cambios recientes</small>
           <strong>{lineas.length === 0 ? 'Sin cambios registrados' : lineas.length === 1 ? '1 cambio' : `${lineas.length} cambios`}</strong>
         </span>
-      </header>
-      {lineas.length > 0 && (
+      </header>}
+      {abierto && lineas.length > 0 && (
         <ol className="historial-actividad-linea">
           {lineas.slice(0, VISIBLES).map((linea, indice) => (
             <li key={`${linea.cuando}-${indice}`}>
@@ -70,7 +76,7 @@ export default function HistorialActividad({ data, actividad, className = '', si
           ))}
         </ol>
       )}
-      {restantes > 0 && <p className="historial-actividad-mas">Y {restantes} {restantes === 1 ? 'cambio anterior' : 'cambios anteriores'}</p>}
+      {abierto && restantes > 0 && <p className="historial-actividad-mas">Y {restantes} {restantes === 1 ? 'cambio anterior' : 'cambios anteriores'}</p>}
     </section>
   );
 }

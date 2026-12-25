@@ -2,13 +2,13 @@
 // dibujando sobre los días, y unirlas arrastrando de una barra a otra. Toda la
 // edición pasa por mutadores con aviso y Deshacer; fuera de este modo el
 // cronograma sigue siendo de lectura y arrastre de fechas.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { feriadosSet, fmtCorto } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import {
-  conPersonaElegida, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar, interpretarEntrada,
+  conPersonaElegida, crearEnCronograma, crearLectorDeEntrada, diasHabiles, fechasConLoEscrito, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar,
   motivoVinculoInvalido, moverAContinuacion, quitarVinculo, vincularEnCronograma, vinculoEnConflicto,
 } from '../../lib/constructor-cronograma.js';
 import { responsablePorFuncion } from '../../lib/funciones-plan.js';
@@ -72,7 +72,8 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
   }, []);
 
   // ---------- contexto de cada destino ----------
-  const personas = responsablesActivos(data);
+  const personas = useMemo(() => responsablesActivos(data), [data]);
+  const leerEntrada = useMemo(() => (activo && proyecto ? crearLectorDeEntrada(data, proyecto.id, hoy, personas) : null), [activo, data, proyecto?.id, hoy, personas]); // eslint-disable-line react-hooks/exhaustive-deps
   const macrosDeEtapa = (etapaId, d = data) => d.macros.filter((m) => m.proyectoId === proyecto?.id && m.etapaId === etapaId);
 
   // Lo que se crearía con lo escrito y lo dibujado: nombre, responsable y fechas.
@@ -80,8 +81,8 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
   // `datos`: el plan con lo que se agregó justo antes, al agregar varias juntas.
   const vistaPrevia = (destino, texto, dibujo, datos = data) => {
     const suyo = datos.proyectos.find((p) => p.id === proyecto?.id);
-    if (!destino || !suyo) return null;
-    const entrada = interpretarEntrada(texto, personas);
+    if (!destino || !suyo || !leerEntrada) return null;
+    const entrada = leerEntrada(texto);
     let fechas = null;
     let responsable = entrada.responsable;
     // Sin @nombre, quien tiene en el proyecto la función que dice el nombre; un
@@ -90,16 +91,17 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     let alarga = null;
     let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado "${entrada.mencionSinPersona}"` : '';
     if (destino.tipo === 'fase') {
-      fechas = fechasNuevaFase({ etapas: suyo.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null, feriados });
-      const companera = destino.paralelaA && !dibujo ? suyo.etapas.find((etapa) => etapa.id === destino.paralelaA) : null;
+      fechas = fechasConLoEscrito(entrada.escrita, dibujo, (dicho) => fechasNuevaFase({ etapas: suyo.etapas, duracion: entrada.duracion, dibujo: dicho, hoy, paralelaA: destino.paralelaA ?? null, feriados }));
+      const companera = destino.paralelaA && !dibujo && !entrada.escrita ? suyo.etapas.find((etapa) => etapa.id === destino.paralelaA) : null;
       if (companera) aviso = `En paralelo con "${companera.nombre}"`;
     } else if (destino.tipo === 'macro') {
       const etapa = suyo.etapas.find((item) => item.id === destino.etapaId);
-      fechas = fechasNuevaMacro({ etapa, macrosEtapa: macrosDeEtapa(destino.etapaId, datos), duracion: entrada.duracion, dibujo, hoy, feriados });
+      fechas = fechasConLoEscrito(entrada.escrita, dibujo, (dicho) => fechasNuevaMacro({ etapa, macrosEtapa: macrosDeEtapa(destino.etapaId, datos), duracion: entrada.duracion, dibujo: dicho, hoy, feriados }));
     } else {
       const macro = datos.macros.find((item) => item.id === destino.macroId);
       if (macro) {
-        fechas = fechasNuevaMicro({ macro, microsMacro: datos.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo, hoy, feriados });
+        const escrita = entrada.escrita?.hasta ? { inicio: entrada.escrita.hasta } : entrada.escrita;
+        fechas = fechasConLoEscrito(escrita, dibujo, (dicho) => fechasNuevaMicro({ macro, microsMacro: datos.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo: dicho, hoy, feriados }));
         responsable ??= data.responsables.find((r) => r.id === (macro.responsableIds?.[0] ?? macro.responsableId)) ?? null;
         if (fechas?.fin > macro.fin) {
           const entregas = (suyo.entregables ?? []).filter((item) => item.macroId === macro.id && !item.noAplica).length;

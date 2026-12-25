@@ -3,6 +3,7 @@
 // mutadores. Sin React: fechas, lectura de lo escrito, plantillas y vínculos.
 import { addDays, diffDays, esDiaHabil, feriadosSet, primerDiaHabil, rangoMicro, MAX_DIAS_MICRO } from './domain.js';
 import { fechaParaNuevaMicro } from './sugerencias-plan.js';
+import { crearLectorDeMicro } from './linea-de-micro.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 import {
   addEntregable, addEtapa, addMacro, addMicro, fijarCarpetaActividad, fijarCarpetaEntregable, fijarEsperaAprobacion,
@@ -76,6 +77,32 @@ export function interpretarEntrada(texto, responsables = []) {
     }
   }
   return { nombre: resto, duracion, responsable, mencionSinPersona };
+}
+
+// La misma línea con fechas y personas dichas como en Notas (dueño, 25 dic 2026):
+// "Informe final, 18 a 22 ene, Andrés". Lo que no se entiende queda en el nombre.
+export function crearLectorDeEntrada(data, proyectoId, hoy, responsables) {
+  const leer = crearLectorDeMicro(data, proyectoId, hoy);
+  return (texto) => {
+    const entrada = interpretarEntrada(texto, responsables);
+    const leida = leer(entrada.nombre);
+    const responsable = entrada.responsable ?? responsables.find((r) => leida.responsableIds.includes(r.id)) ?? null;
+    if (!leida.fecha && !leida.responsableIds.length) return { ...entrada, escrita: null };
+    const dicho = entrada.nombre.slice(leida.nombre.length);
+    const escrita = !leida.fecha ? null
+      : leida.dias > 1 ? { inicio: leida.fecha, fin: finHabil(leida.fecha, leida.dias, null) }
+        : /\bhasta\b/i.test(dicho) ? { hasta: leida.fecha } : { inicio: leida.fecha };
+    return { ...entrada, nombre: leida.nombre, responsable, escrita };
+  };
+}
+
+// Las fechas de lo nuevo con lo que se escribió: manda sobre lo dibujado. "Hasta
+// el 22" fija el final y deja el inicio sugerido, si cabe.
+export function fechasConLoEscrito(escrita, dibujo, calcular) {
+  if (!escrita) return calcular(dibujo);
+  if (!escrita.hasta) return calcular(escrita);
+  const sugeridas = calcular(null);
+  return calcular({ inicio: sugeridas && sugeridas.inicio <= escrita.hasta ? sugeridas.inicio : escrita.hasta, fin: escrita.hasta });
 }
 
 // El texto con la persona elegida en lugar de la mención que no se reconoció.

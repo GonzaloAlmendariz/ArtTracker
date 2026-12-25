@@ -63,3 +63,13 @@
   background: var(--surface-mist); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600;
 }
 .historial-actividad-mas { margin: var(--space-3) 0 0; padding-left: var(--space-5); color: var(--text-faint); font-size: var(--text-micro); }
+
+/* Contraído: una línea que se abre, para lo que se consulta de vez en cuando. */
+.historial-actividad-abrir {
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--row-compact);
+  padding: 0; border: 0; background: none; color: var(--text-soft); font: inherit; font-size: var(--text-caption); cursor: pointer;
+}
+.historial-actividad-abrir svg { width: var(--icon-micro); height: var(--icon-micro); }
+.historial-actividad-abrir svg:last-child { margin-left: auto; transition: transform var(--dur-panel) var(--ease-asienta); }
+.historial-actividad-abrir[aria-expanded="true"] svg:last-child { transform: rotate(180deg); }
+.historial-actividad:has(> .historial-actividad-abrir) { padding: var(--space-2) var(--space-4); border: 0; background: none; }
