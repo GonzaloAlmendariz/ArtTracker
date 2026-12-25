@@ -32,6 +32,25 @@
   .lec dl { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* A qué proyectos en curso les sirve. */
+.lec-sirve { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-2); font-size: var(--text-note); }
+.lec-sirve > span { color: var(--text-soft); font-size: var(--text-caption); }
+.lec-sirve > button { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; min-height: var(--h-control-compact); padding: 0 var(--space-2); border-radius: var(--radius-control); background: color-mix(in srgb, var(--p-color) 9%, var(--surface)); color: var(--text); font: inherit; font-weight: var(--control-weight); text-align: left; transition: background var(--dur-fast) var(--ease-std); }
+@media (hover: hover) { .lec-sirve > button:hover { background: color-mix(in srgb, var(--p-color) 16%, var(--surface)); } }
+@media (pointer: coarse) { .lec-sirve > button { min-height: var(--toque-minimo); } }
+
+/* En el Resumen del proyecto: las de otros estudios para la etapa que empieza. */
+.lec-de-otros ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.lec-de-otros li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-1) var(--space-4); padding: var(--space-3) 0; }
+.lec-de-otros li:first-child { padding-top: 0; }
+.lec-de-otros li + li { border-top: 1px solid var(--border); }
+.lec-de-otros li > div { display: grid; gap: var(--space-1); min-width: 0; }
+.lec-de-otros strong { font-size: var(--text-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.lec-de-otros p { margin: 0; font-size: var(--text-note); line-height: 1.5; overflow-wrap: anywhere; }
+.lec-de-otros small { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
+.lec-de-otros small > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+.lec-de-otros .lec-tipo[data-tipo="repetir"] { background: var(--success-bg); color: var(--success-fg); }
+
 /* minmax(0, 1fr): sin esto el ejemplo del título ensanchaba la hoja en el iPhone. */
 .leccion-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .leccion-form-proyecto { flex: 2 1 calc(var(--field-min-wide)); min-width: 0; }

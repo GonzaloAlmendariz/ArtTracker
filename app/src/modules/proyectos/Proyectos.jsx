@@ -72,6 +72,7 @@ import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
 import { detectarProyecto, esEvento, feriadoDe, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
+import LeccionesDeOtros from '../bitacora/LeccionesDeOtros.jsx';
 import { cambioDeEtapa, estadoQueSigueALaEtapa } from '../../lib/estado-sigue-etapa.js';
 import { fechaFinalConEntrega } from '../../lib/fecha-final.js';
 import { revisarLista } from '../../lib/lo-que-entregamos.js';
@@ -1595,6 +1596,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         <div className="ficha-col-main">
           {/* Vistas por rol (16 dic, E3): el equipo abre en lo suyo. */}
           {vistaDelEquipo && !enTelefono && <TuParteProyecto data={data} proyecto={proyecto} />}
+          {!vistaDelEquipo && !esLectura && <LeccionesDeOtros data={data} proyecto={proyecto} mutate={mutate} />}
           {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
           {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
           {!esFrente(proyecto) && <PlanEnFicha key={`plan-${proyecto.id}`} data={data} proyecto={proyecto} mutate={mutate} esLectura={esLectura || vistaDelEquipo} onNavegar={onNavegar} alEnsayar={setEnsayado} />}
