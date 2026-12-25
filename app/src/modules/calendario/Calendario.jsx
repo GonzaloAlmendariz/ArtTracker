@@ -1394,9 +1394,13 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     toast({ body: texto ? 'Nota guardada' : 'Nota quitada', uniqueID: 'nota-evento' });
   };
   const realizacion = accionesRealizacion({ toast, mutate, data });
-  const agregarPuntoPropuesto = (evento, punto) => aplicarConDeshacer({
-    toast, mutate, cambio: mut.updEvento(evento.id, conPunto(evento, punto.texto)), colecciones: ['eventos'], mensaje: 'Punto agregado a la agenda', uniqueID: 'punto-propuesto',
-  });
+  const agregarPuntoPropuesto = (evento, punto) => {
+    // La fila se va y los botones de abajo suben a su lugar.
+    ignorarSegundoClic();
+    aplicarConDeshacer({
+      toast, mutate, cambio: mut.updEvento(evento.id, conPunto(evento, punto.texto)), colecciones: ['eventos'], mensaje: 'Punto agregado a la agenda', uniqueID: 'punto-propuesto',
+    });
+  };
   const seccion = ['conflictos', 'cruces-agenda'].includes(calendarioSeccion) ? 'conflictos' : 'principal';
   const irA = useIrA();
   const eventoInicial = calendarioEventoId
