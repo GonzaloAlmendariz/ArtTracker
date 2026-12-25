@@ -59,6 +59,32 @@
 @media (hover: hover) { .dia-de-cual button:hover { background: var(--boton-tono-encima); } }
 @media (pointer: coarse) { .dia-de-cual button { min-height: var(--toque-minimo); } }
 
+.dia-de-cual button > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.dia-de-cual kbd { margin-left: auto; padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-micro) / calc(var(--space-4) + 1px) var(--font-ui); }
+@media (pointer: coarse) { .dia-de-cual kbd { display: none; } }
+
+/* Lo que termina hoy: qué es y sus respuestas, en un renglón si caben. */
+.dia-termina { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-panel); background: var(--surface-2); animation: np-sube var(--dur-panel) var(--ease-out); }
+.dia-termina p { display: flex; flex: 1 1 calc(var(--space-9) * 4); align-items: center; gap: var(--space-2); min-width: 0; margin: 0; font-size: var(--text-note); line-height: 1.35; }
+.dia-termina p > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.dia-termina p b { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.dia-termina > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.dia-termina button {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--h-control-standard); padding: 0 var(--space-3);
+  border-radius: var(--radius-control); background: var(--boton-tono); font-size: var(--text-note); font-weight: var(--control-weight);
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+.dia-termina button svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.dia-termina button:active { transform: scale(var(--press-control)); }
+@media (hover: hover) { .dia-termina button:hover { background: var(--boton-tono-encima); } }
+@media (pointer: coarse) { .dia-termina button { min-height: var(--toque-minimo); } }
+/* En una hoja angosta, las respuestas se reparten el renglón por igual. */
+@container page-frame (max-width: 560px) {
+  .dia-termina > div { display: grid; flex: 1 1 100%; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .dia-termina button { justify-content: center; padding-inline: var(--space-1); }
+  .dia-termina button svg { display: none; }
+}
+
 /* ── Lo guardado ──────────────────────────────────────────────────────────── */
 .dia-guardado .np-notas-titulo .btn-ghost { margin-left: auto; }
 .dia-guardado h3 .icon-btn { margin: calc(var(--space-2) * -1) 0 calc(var(--space-2) * -1) auto; }

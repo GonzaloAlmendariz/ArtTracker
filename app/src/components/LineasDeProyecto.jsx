@@ -16,7 +16,7 @@ const dia = (iso) => conDia(deIso(iso));
 const ICONO_DE_AVANCE = { terminada: IconHecha, trabada: IconEstadoEspera, reprogramada: IconSecCalendario };
 const TONO_DE_AVANCE = { terminada: 'listo', trabada: 'aviso', reprogramada: 'aviso' };
 // Los cambios del plan que son un estado y no una fecha o una persona.
-const TONO_DE_CAMBIO = { hecha: 'listo', llego: 'listo', sin_riesgo: 'listo', en_espera: 'aviso', riesgo: 'aviso', empezo: 'curso' };
+const TONO_DE_CAMBIO = { hecha: 'listo', llego: 'listo', visto_bueno: 'listo', sin_riesgo: 'listo', en_espera: 'aviso', riesgo: 'aviso', empezo: 'curso' };
 
 // Un estado: el icono de la línea, su fondo y la palabra.
 const Estado = ({ tono = 'curso', children }) => <span className="lin-estado" data-tono={tono}>{children}</span>;

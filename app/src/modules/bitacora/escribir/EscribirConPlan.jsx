@@ -23,6 +23,9 @@ import { CLAVE_NOTA, borrarBorrador, diaDelBorrador, guardarBorrador, leerBorrad
 import { colorPintado } from '../../../lib/colorProyecto.js';
 import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { hoyISO } from '../../../lib/domain.js';
+import { fraseDeEspera } from '../../../lib/espera-de-respuesta.js';
+import { proyectosProbables } from '../../../lib/de-que-proyecto.js';
+import { dejadasIgual, dejarIgual, lineaDeOtroDia, lineaDeTermino, terminaHoy, yaSeConto } from '../../../lib/termina-hoy.js';
 import { conAlgoEscrito, conEncabezados, encabezadoDe, loSuelto } from '../../../lib/reporte-del-dia.js';
 import { extrasEnTexto, registrarExtras } from '../../../lib/registro-reporte.js';
 import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconProyecto, IconRiesgo, IconSecCalendario, IconSecEsperas, IconTeclaPersona, IconSeparador } from '../../../lib/icons.js';
@@ -51,7 +54,7 @@ import PlanVivo from './PlanVivo.jsx';
 import PorConfirmar from './PorConfirmar.jsx';
 import PuntosDeReunion from './PuntosDeReunion.jsx';
 import PasoYViene from './PasoYViene.jsx';
-import { DeQueProyecto, ProyectosDelDia, pasoALaVista, ReporteGuardado } from './DiaEntero.jsx';
+import { DeQueProyecto, ProyectosDelDia, pasoALaVista, ReporteGuardado, TerminaHoy } from './DiaEntero.jsx';
 import { ListaDeCambios, rotulosDeLectura, tonoDe } from './rotulos.jsx';
 import { aceptarLoQueSigue, agregarAlFinal, asentar, cajaDe, conAnclas, decirDeCual, escribirEnSuParte, irAFrase, lecturaDe, ponerLinea, reemplazar } from './lectura-en-editor.js';
 import LoDeEsaSemana from './LoDeEsaSemana.jsx';
@@ -333,6 +336,13 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     else contestar(activa, op);
     return true;
   } : null;
+  // Lo escrito sin decir de qué proyecto: primero los más probables, y Tab elige
+  // el que saca clara ventaja.
+  const suelto = reporte && nota && hayTexto && !tecleando ? loSuelto(nota) : null;
+  const deCual = useMemo(() => (suelto?.frase ? proyectosProbables(suelto.frase, taller) : null), [suelto?.frase, taller]);
+  const decirProyecto = (p) => { decirDeCual(editor.view, { ...suelto, titulo: encabezadoDe(p) }); setError(null); enfocar(); };
+  const probable = !activa && conTab ? proyectos.find((p) => p.id === deCual?.probable)?.proyecto ?? null : null;
+  if (probable) puente.confirmar = () => { decirProyecto(probable); return true; };
   puente.descartar = activa ? () => { contestar(activa, null); return true; } : null;
   puente.elegirOtra = activa && activa.opciones.length > 1 && leido && !nota.texto.slice(leido.cursor).trim()
     ? (paso) => {
@@ -442,7 +452,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Con teclado, la siguiente lleva "Tab": lo gris y las preguntas van primero, y
   // una frase a medias se termina antes.
   const enLaLinea = !hayTexto || !leido ? '' : nota.texto.slice(nota.texto.lastIndexOf('\n', leido.cursor - 1) + 1, leido.cursor);
-  const puedeTab = Boolean(reporte && editor && conTab && !activa && conTeclado() && (!hayTexto || (leido && !nota.texto.slice(leido.cursor).split('\n')[0].trim() && (!enLaLinea.trim() || /[.!?:]\s*$/.test(enLaLinea)))));
+  const puedeTab = Boolean(reporte && editor && conTab && !activa && !probable && conTeclado() && (!hayTexto || (leido && !nota.texto.slice(leido.cursor).split('\n')[0].trim() && (!enLaLinea.trim() || /[.!?:]\s*$/.test(enLaLinea)))));
   const siguienteLinea = (() => {
     if (!puedeTab) return null;
     for (const [id, suyas] of pid ? [[pid, lineas.get(pid) ?? new Map()]] : lineas) {
@@ -460,6 +470,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (!linea) return null;
     return { escrita: linea.escrita, conTab: siguienteLinea?.c === c, alTocar: linea.escrita && !linea.enHoja ? null : (nombre) => poner(linea, nombre) };
   };
+
+  // ── Lo que termina hoy y nadie contó ────────────────────────────────────
+  const [iguales, setIguales] = useState(() => (reporte ? dejadasIgual(reporte.fecha) : []));
+  const terminan = useMemo(() => (reporte?.esHoy ? terminaHoy({ filas: reporte.filas, fecha: reporte.fecha, taller }) : []), [reporte, taller]);
+  const porTerminar = !tecleando && !activa && !suelto && !solo
+    ? terminan.find((x) => (!pid || x.pid === pid) && !iguales.includes(x.id) && !yaSeConto(x, { nota, guardadas: reporte.guardadas, filas: reporte.filas })) ?? null : null;
 
   const completar = (id, que, boton) => {
     const x = faltantes.get(id)?.lectura;
@@ -720,10 +736,10 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Con puntos por conversar, las frases de ejemplo repetirían lo mismo.
   const parteVacia = edicion ? false : reporte ? !nota || !conAlgoEscrito(nota, pid) : !hayTexto;
   const rapidas = !parteVacia || !obra || puntos.length ? [] : obra.completar.rapidas(obra.plan);
-  const suelto = reporte && nota && hayTexto && !tecleando ? loSuelto(nota) : null;
   // Ya se dijo algo de un punto si está escrito o si la nota cambia su actividad.
   const dichas = activas.flatMap((x) => [x.op.t, x.op.id]).filter(Boolean);
-  const tratado = (p) => Boolean(nota && (nota.texto.includes(p.texto) || dichas.some((id) => p.id.split(':').at(-1) === String(id).split(':').at(-1))));
+  const esperaYaEscrita = (p) => { const frase = p.que === 'respuesta' && fraseDeEspera(taller, pid, p.texto); return Boolean(frase) && nota.texto.includes(frase); };
+  const tratado = (p) => Boolean(nota && (nota.texto.includes(p.texto) || esperaYaEscrita(p) || dichas.some((id) => p.id.split(':').at(-1) === String(id).split(':').at(-1))));
   // Lo que se espera ya está en "Por conversar": en el plan sale al hablar de eso.
   const ultima = (id) => String(id).split(':').at(-1);
   const yaDicho = new Set(puntos.filter((p) => p.que === 'espera' && !tratado(p)).map((p) => ultima(p.id)));
@@ -821,8 +837,13 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                 </div>
               )}
               {suelto && (
-                <DeQueProyecto suelto={suelto} conFrase={nota.partes.some((p) => p.pid)} proyectos={proyectos.map((p) => p.proyecto)}
-                  alElegir={(p) => { decirDeCual(editor.view, { ...suelto, titulo: encabezadoDe(p) }); setError(null); enfocar(); }} />
+                <DeQueProyecto suelto={suelto} conFrase={nota.partes.some((p) => p.pid)} proyectos={deCual.orden.map((id) => proyectos.find((p) => p.id === id).proyecto)}
+                  probable={deCual.probable} conTab={Boolean(probable) && conTeclado()} alElegir={decirProyecto} />
+              )}
+              {porTerminar && (
+                <TerminaHoy key={porTerminar.id} x={porTerminar} proyecto={taller.proyectos.find((p) => p.id === porTerminar.pid).proyecto}
+                  alTerminar={() => poner(lineaDeTermino(porTerminar, taller))} alDejar={() => setIguales(dejarIgual(reporte.fecha, porTerminar.id))}
+                  alPasar={(boton) => abrirMenu({ pid: porTerminar.pid, caja: boton.getBoundingClientRect(), clase: 'fecha', capsula: null, alElegirDia: (dia) => poner(lineaDeOtroDia(porTerminar, dia, taller)) })} />
               )}
               {error && <p className="np-aviso" role="alert"><IconRiesgo aria-hidden="true" /><span>{error}</span></p>}
               {fuera.length > 0 && (
@@ -851,7 +872,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                 </button>
               </footer>
             </section>
-            {puntos.length > 0 && <PuntosDeReunion key={`p${pid}`} puntos={puntos} porId={porId} tratado={tratado} alTocar={tratar} alResponder={responderAcuerdo} />}
+            {puntos.length > 0 && <PuntosDeReunion key={`p${pid}`} puntos={puntos} porId={porId} tratado={tratado} alTocar={tratar} alResponder={responderAcuerdo} esperaDe={(p) => fraseDeEspera(taller, pid, p.texto)} alEsperar={(p) => { escribir(fraseDeEspera(taller, pid, p.texto)); enfocar(); }} />}
             {filaElegida
               ? <DetrasDeLaFecha key={filaElegida.id} data={data} fila={filaElegida} hoy={hoy} porId={porId} alCerrar={() => setElegida(null)} />
               : reporte && !pid ? <ReporteGuardado notas={reporte.guardadas} proyectos={data.proyectos} texto={reporte.enTexto} alCorregir={reporte.alCorregir} />

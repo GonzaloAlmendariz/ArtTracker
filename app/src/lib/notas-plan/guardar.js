@@ -180,7 +180,23 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
       const que = enUnaLinea(op.q, 160);
       pide('actividad.dejar_abierta', { tipo: t.kind, id: t.ref, hastaQue: que }, t.n);
       anota('abierta', t, n, { a: que });
-    } else if (op.o === 'dec') anota('decision', { n: op.q }, n);
+    } else if (op.o === 'ent') {
+      // Un entregable por su nombre: su fecha o su visto bueno (R35, 25 dic).
+      const e = base.ent.find((y) => y.id === op.id);
+      if (!e) return;
+      const suyo = { proyectoId: pid, entregableId: e.ref };
+      if (op.que === 'fecha') {
+        pide('entregable.mover_fecha', { ...suyo, fecha: aIso(op.v), motivo: porqueDe(x) }, e.n);
+        anota('fecha', { n: e.n }, n, { ...(e.v ? { de: aIso(e.v) } : {}), a: aIso(op.v) });
+      } else {
+        pide(op.que === 'visto' ? 'entregable.visto_bueno' : 'entregable.registrar_conformidad', { ...suyo, ...(op.que === 'visto' ? {} : { nota: porqueDe(x) }) }, e.n);
+        anota('visto_bueno', { n: e.n }, n, op.que === 'visto' ? {} : { de: 'cliente' });
+      }
+    } else if (op.o === 'cita') {
+      const nuevo = pide('evento.crear', { titulo: enUnaLinea(op.q, 160), fecha: aIso(op.v), tipo: 'reunion', proyectoId: pid, ...(op.hora ? { horaInicio: op.hora, horaFin: op.hasta } : {}) }, op.q);
+      anota('cita', { n: op.q }, n, { nuevo, a: aIso(op.v), ...conHora(op) });
+    } else if (op.o === 'tema') anota('tema', { n: op.q }, n);
+    else if (op.o === 'dec') anota('decision', { n: op.q }, n);
     else if (op.o === 'riesgo' && t) anota('riesgo', t, n);
     else if (op.o === 'sinriesgo' && t) anota('sin_riesgo', t, n);
     else if (op.o === 'quiza' && t) anota('quizas', t, n, t.quiza ? { a: aIso(t.quiza) } : {});
@@ -257,7 +273,7 @@ export function pedidosDeNota({ data, taller, doc, documento, nota, hoy, reunion
       && ({ hecha: 'actividad.marcar_hecha', fecha: 'actividad.mover', inicio: 'actividad.mover', responsable: 'actividad.asignar', empezo: 'actividad.cambiar_estado' })[c.que] === f.op);
     // Lo que la nota crea queda unido a ella por su id, que todavía no existe.
     const conSuId = ({ nuevo, ...c }) => (nuevo?.indice == null ? c
-      : { ...c, kind: nuevo.op === 'micro.crear' ? 'micro' : 'insumo', id: { $creado: nuevo.indice } });
+      : { ...c, kind: { 'micro.crear': 'micro', 'evento.crear': 'evento' }[nuevo.op] ?? 'insumo', id: { $creado: nuevo.indice } });
     const plan = cambios.map((c) => conSuId(noEntraron(c) ? { ...c, que: 'nombrada' } : c)).slice(0, MAX_CAMBIOS_DE_NOTA);
     grupos.push(...suGrupo.map((g) => ({
       cambio: conSuId(noEntraron(g.cambio) ? { ...g.cambio, que: 'nombrada' } : g.cambio),

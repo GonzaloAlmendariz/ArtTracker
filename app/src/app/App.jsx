@@ -41,7 +41,7 @@ import {
   IconSecTuEspacio, IconSecTrabajoEquipo, IconSecPruebaEquipo, IconChat, IconNovedades,
 } from '../lib/icons.js';
 import { useAvisoDeEntregas } from '../components/useAvisoDeEntregas.jsx';
-import { useNovedadesSinLeer } from '../lib/novedades-sin-leer.js';
+import { useNovedadesPorAtender } from '../lib/novedades-sin-leer.js';
 import {
   NAVIGATION_MODULES,
   canonicalizeNavigationLocation,
@@ -532,8 +532,8 @@ function contextoDePathname(pathname) {
 
 function Shell({ tema, onCambiarTema }) {
   const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades, vistaDelEquipo = false, alChocar } = useStore();
-  // Novedades sin leer: el número junto a «Novedades» en la C del riel.
-  const novedadesSinLeer = useNovedadesSinLeer(novedades, useAvisoDeEntregas({ data, navegar: useIrA() }));
+  // Lo que hay por atender: el número junto a «Novedades» en la C del riel.
+  const novedadesPorAtender = useNovedadesPorAtender(novedades, data, useAvisoDeEntregas({ data, navegar: useIrA() }));
   useSincronizarReporte(data, mutate);
   // El servidor ya no acepta guardados de esta copia de la app (426): un solo
   // aviso fijo que pide recargar, en lugar del de «no se pudo guardar».
@@ -691,7 +691,7 @@ function Shell({ tema, onCambiarTema }) {
         : '/proyectos')
       : navigationPath(modulo.id, sectionId);
     return { ...modulo, path };
-  }), [ajustes, contextoNavegacion.secciones, proyectoContextoId, novedadesSinLeer]);
+  }), [ajustes, contextoNavegacion.secciones, proyectoContextoId, novedadesPorAtender]);
 
   // Destinos del menú: cada uno abre su última pestaña visitada (o la
   // primera). Los del proyecto necesitan un proyecto elegido.
@@ -722,8 +722,8 @@ function Shell({ tema, onCambiarTema }) {
       titulo: s.titulo,
       Icon: ICONO_SECCION[s.clave],
       conAviso: s.clave === 'panorama:estado-alertas',
-      ...(s.clave === 'equipo:novedades' && novedadesSinLeer > 0
-        ? { conteo: { total: novedadesSinLeer, tono: 'revision', texto: `${novedadesSinLeer} sin leer` } } : {}),
+      ...(s.clave === 'equipo:novedades' && novedadesPorAtender > 0
+        ? { conteo: { total: novedadesPorAtender, tono: 'revision', texto: `${novedadesPorAtender} por atender` } } : {}),
       to: s.deProyecto
         ? (proyectoContextoId ? navigationPath(s.moduleId, s.sectionId, { projectId: proyectoContextoId }) : null)
         : navigationPath(s.moduleId, s.sectionId),

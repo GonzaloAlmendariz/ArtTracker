@@ -200,6 +200,7 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, aclarar 
   const elegirEnMenu = (que, valor) => {
     const { capsula, completa, frase, deLaPregunta } = menu;
     const { view } = editor;
+    if (menu.alElegirDia) { menu.alElegirDia(valor); return; }
     if (deLaPregunta) { contestar(deLaPregunta, { ...(deLaPregunta.sinEntender ? { o: 'fin', t: deLaPregunta.op.t } : deLaPregunta.op.c), ...(que === 'fecha' ? { v: valor } : { t: valor.id }) }); return; }
     const { nota: actual, anclas } = lecturaDe(editor);
     if (menu.deLugar) {

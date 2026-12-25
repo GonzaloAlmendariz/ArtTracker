@@ -12,6 +12,7 @@ import { calendarioDe } from './notas-plan/desde-datos.js';
 import { aIso, conDia, crearCalendario, deIso, enDias } from './notas-plan/dias.js';
 import { cambiosDesdeReunion, decisionesDeNota, planEntonces, reunionEnCurso, sinMotivoRepetido } from './notas-plan/reunion.js';
 import { SALUD_SEMANAL } from './estado-semanal.js';
+import { horaDicha } from './notas-plan/horas.js';
 import { momentoLima, RESPUESTA_SEMANA_LABEL, respuestasParaReunion, semanasConAviso, textoSemanasSeguidas } from './pregunta-semanal.js';
 import { saludDeProyectos } from './resumen-operativo.js';
 import { equipoDeLaReunion, temasDeNotas } from './reunion-estatus.js';
@@ -449,6 +450,9 @@ export function cambioEnTexto(c, { persona = () => null } = {}) {
     case 'abierta': return `${c.nombre}${c.a ? `: sigue hasta ${c.a}` : ''}`;
     case 'quizas': return `${c.nombre}${c.a ? `: puede pasar al ${dia(c.a)}` : ''}`;
     case 'sin_cambios': return `${c.nombre ?? 'Todo'}: sin cambios`;
+    case 'visto_bueno': return `${c.nombre}: visto bueno${c.de ? ' del cliente' : ''}`;
+    case 'cita': return `${c.nombre}: ${dia(c.a)}${c.hora ? `, ${horaDicha(c.hora)}` : ''}`;
+    case 'tema': return `Para la siguiente reunión: ${c.nombre}`;
     case 'espera': return `En espera de ${c.nombre}${c.de ? `, de ${c.de}` : ''}${c.a ? `, para el ${dia(c.a)}` : ''}`;
     default: return c.nombre ?? c.texto ?? '';
   }

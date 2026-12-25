@@ -15,10 +15,11 @@
 // reemplaza). `semana` es el lunes de la semana de la pregunta (AAAA-MM-DD).
 //
 // Lógica pura: corre igual en la app y en el servidor.
-import { addDays, feriadosSet, responsablesDeActividad } from './domain.js';
+import { addDays, feriadosSet, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
 import { proximaReunionDe } from './dia-de-reunion.js';
 import { leerEspacio } from './espacio.js';
 import { participaEn } from './operaciones/equipo.js';
+import { cicloDe } from './revision.js';
 import { miDia, proyectosEnMarcha } from './que-te-toca.js';
 import { diaEnZona, ZONA_NEGOCIO } from './operaciones/reloj.js';
 
@@ -137,6 +138,8 @@ export function respuestaDe(data, semana, proyectoId, personaId) {
 
 // Lo que ve una persona en Tu espacio: la pregunta vigente con sus proyectos
 // y lo que ya respondió, o cuándo sale la próxima.
+const enMinuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const queEspera = (x) => `${x.nombre}, ${/^en espera/i.test(x.texto) ? '' : 'en espera '}${enMinuscula(x.texto)}`;
 export function preguntaParaPersona(data, personaId, ahora = new Date()) {
   if (!ajustesPreguntaSemanal(data).activa) return null;
   const proyectos = proyectosDePregunta(data, personaId);
@@ -148,8 +151,7 @@ export function preguntaParaPersona(data, personaId, ahora = new Date()) {
   // Con algo en espera de otra persona, «Trabada» llega propuesta.
   const trabada = new Map([...miDia(data, personaId, hoy).grupos.espera].reverse()
     .map((x) => {
-      const espera = x.texto.charAt(0).toLowerCase() + x.texto.slice(1);
-      const porque = `${x.nombre}, ${espera.startsWith('en espera') ? espera : `en espera ${espera}`}`;
+      const porque = queEspera(x);
       return [x.proyectoId, { estado: 'trabada', nota: porque.slice(0, MAX_NOTA_SEMANA), porque }];
     }));
   return {
@@ -160,8 +162,28 @@ export function preguntaParaPersona(data, personaId, ahora = new Date()) {
       // En qué trabajó esa semana: con nada, el proyecto va al final, plegado.
       actividades: trabajo.get(p.id) ?? [],
       propuesta: trabada.get(p.id) ?? null,
+      motivos: motivosDe(data, personaId, p.id, { hoy, desde: vigente.semana }),
     })).sort((x, y) => Number(!x.actividades.length) - Number(!y.actividades.length)),
   };
+}
+
+// Hasta tres motivos que la app ya conoce, para no escribirlos otra vez (S6, 25
+// dic): lo que espera, lo que reportó "En espera", lo suyo devuelto con
+// observaciones y lo que ya venció. Solo lo de esa persona en ese proyecto.
+const MAX_MOTIVOS = 3;
+function motivosDe(data, personaId, proyectoId, { hoy, desde }) {
+  const { grupos } = miDia(data, personaId, hoy);
+  const suyas = (items, decir) => items.filter((x) => x.proyectoId === proyectoId && x.texto).map(decir);
+  const reportadas = lista(data?.reportesDia)
+    .filter((r) => r.responsableId === personaId && r.fecha >= desde && r.fecha <= hoy)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+    .flatMap((r) => lista(r.tareas)).filter((t) => t.proyectoId === proyectoId && t.avance === 'trabada' && t.nota?.trim())
+    .map((t) => t.nota.replace(/\s+/g, ' ').trim());
+  const devueltos = lista(lista(data?.proyectos).find((p) => p.id === proyectoId)?.entregables)
+    .filter((e) => responsablesDeEntregable(e).includes(personaId) && cicloDe(e).fase === 'comentarios')
+    .map((e) => `${e.nombre}, con observaciones por corregir`);
+  return [...new Set([...suyas(grupos.espera, queEspera), ...reportadas, ...devueltos, ...suyas(grupos.atrasado, (x) => `${x.nombre}, ${enMinuscula(x.texto)}`).filter((t) => !devueltos.some((d) => d.split(', con')[0] === t.split(', ')[0]))])]
+    .slice(0, MAX_MOTIVOS).map((t) => t.slice(0, MAX_NOTA_SEMANA));
 }
 
 // Lo de la persona en la semana, por proyecto: lo abierto hasta el viernes y lo
