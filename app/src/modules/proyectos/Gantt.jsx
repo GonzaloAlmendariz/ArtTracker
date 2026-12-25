@@ -1392,7 +1392,7 @@ export default function Gantt({
     let temporizador = 0;
     // La fase se corre por días, con todo lo suyo; una barra va con el puntero.
     const pieza = fila.kind === 'etapa' ? null : trigger.closest('.gantt-pieza');
-    const base = pieza && recortarAPeriodo(fila.inicio, fila.fin);
+    const base = pieza && enteraEnPantalla(fila);
     const tope = fila.kind === 'micro' && modo === 'der'
       ? recortarAPeriodo(fila.fecha, rangoMicro({ fecha: fila.fecha, dias: MAX_DIAS_MICRO }).fin)?.fin ?? null : null;
     const avance = () => x - inicioX + (zona?.scrollLeft ?? 0) - inicioScroll;
@@ -1600,6 +1600,13 @@ export default function Gantt({
       : tramoDe(fila.kind, { ...fila, dias: fila.dias ?? 1, ...ahora });
   };
 
+  // La barra que se arrastra, desde su primer día aunque quede antes de las fechas
+  // que se ven: esa parte va bajo la columna de nombres y asoma al traerla.
+  const enteraEnPantalla = (fila) => {
+    const base = recortarAPeriodo(fila.inicio, fila.fin);
+    return base && { ...base, ini: diffDays(modelo.desdeReal, fila.inicio), sigue: fila.fin > modelo.hastaReal };
+  };
+
   // Posición efectiva de una fila considerando la ventana y el drag en curso
   const posicion = (fila) => {
     const base = recortarAPeriodo(fila.inicio, fila.fin);
@@ -1609,7 +1616,8 @@ export default function Gantt({
       const etapaId = fila.kind === 'macro' ? fila.etapaId : data.macros.find((m) => m.id === fila.macroId)?.etapaId;
       return etapaId === drag.id ? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
     }
-    const queda = drag?.id === fila.id ? null : porMoverse.get(claveActividadCronograma(fila.kind, fila.id))?.ahora;
+    if (drag?.id === fila.id) return enteraEnPantalla(fila);
+    const queda = porMoverse.get(claveActividadCronograma(fila.kind, fila.id))?.ahora;
     return queda ? recortarAPeriodo(queda.inicio, queda.fin) ?? base : base;
   };
   // "3 días hábiles después" de donde estaba.
@@ -2882,7 +2890,7 @@ export default function Gantt({
         />
       )}
       {cambio.hay && (
-        <ExplicarCambio borrador={cambio.borrador} data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa} llama={llamaDecision}
+        <ExplicarCambio key={cambio.borrador.vez} borrador={cambio.borrador} data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa} llama={llamaDecision}
           anclaDe={cajaDeBarra} porTecla={porTeclaRef} alTapar={destapar}
           alProponer={cambio.proponer} alVer={cambio.setVisto} alCerrar={terminarCambio} />
       )}

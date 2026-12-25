@@ -45,8 +45,11 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast, donde = null }) {
   const movidas = puestas.clave === clave ? puestas.lista : NINGUNA;
   const setMovidas = (lista) => setPuestas({ clave, lista });
   const [recuperado, setRecuperado] = useState(null);
-  const textoRef = useRef('');
+  const escritoRef = useRef(null); // { texto, anclas }: las anclas son lo que ya se contestó
   const decididoRef = useRef(false);
+  // Mover algo mientras la ventana se va abre otra: lo ya decidido no cuenta.
+  const [vez, setVez] = useState(0);
+  const pendientes = () => (decididoRef.current ? NINGUNA : movidas);
   const [visto, setVisto] = useState(null); // el plan que se dibuja mientras se escribe
   const [seVa, setSeVa] = useState(false);
   const hay = movidas.length > 0;
@@ -60,24 +63,30 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast, donde = null }) {
 
   const guardar = () => {
     if (!clave || decididoRef.current || !movidas.length) return;
-    guardarBorrador(clave, { movidas: movidas.map(({ kind, id, pedido }) => ({ kind, id, ahora: pedido })), texto: textoRef.current });
+    guardarBorrador(clave, { movidas: movidas.map(({ kind, id, nombre, antes, pedido }) => ({ kind, id, nombre, antes, ahora: pedido })), ...escritoRef.current });
   };
-  const alEscribir = (texto) => { textoRef.current = texto; guardar(); };
+  const alEscribir = (escrito) => { escritoRef.current = escrito; guardar(); };
   // Se guardó o se dejó como estaba: ya no hay nada que recuperar.
-  const olvidar = () => { decididoRef.current = true; textoRef.current = ''; setRecuperado(null); if (clave) borrarBorrador(clave); };
+  const olvidar = () => { decididoRef.current = true; escritoRef.current = null; setRecuperado(null); if (clave) borrarBorrador(clave); };
   useLayoutEffect(() => {
     decididoRef.current = false;
-    textoRef.current = '';
+    escritoRef.current = null;
     setVisto(null);
     setSeVa(false);
     setRecuperado(null);
     const previo = clave && leerBorrador(clave);
     if (!previo) return;
-    // Lo que ya no se puede mover así (se hizo, se borró o ya quedó en esa fecha) no vuelve.
-    const siguen = (previo.movidas ?? []).map((que) => loMovido(data, que, taller()))
-      .filter((m) => m && frasesDe(m, { data, taller: taller(), hoy, cuantas: 1 }).length);
-    if (!siguen.length) { borrarBorrador(clave); return; }
-    textoRef.current = previo.texto ?? '';
+    // Si mientras tanto cambió desde otra pantalla o la cambió otra persona, manda lo guardado.
+    const siguen = (previo.movidas ?? []).map((que) => {
+      const m = loMovido(data, que, taller());
+      return m && JSON.stringify(m.antes) === JSON.stringify(que.antes) && frasesDe(m, { data, taller: taller(), hoy, cuantas: 1 }).length ? m : null;
+    }).filter(Boolean);
+    if (!siguen.length) {
+      borrarBorrador(clave);
+      if (previo.texto) toast({ body: `"${previo.movidas?.[0]?.nombre}" ya cambió: el movimiento sin guardar se descartó`, uniqueID: 'gantt-arrastre' });
+      return;
+    }
+    escritoRef.current = { texto: previo.texto ?? '', anclas: previo.anclas ?? [] };
     setRecuperado(previo);
     setMovidas(siguen);
   }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -86,7 +95,7 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast, donde = null }) {
   // `ahora` trae las fechas, los días o las personas con que quedó.
   // Se suma a lo que ya se había movido de lo mismo.
   const sumado = ({ kind, id, ahora }) => {
-    const previa = movidas.find((x) => x.clave === claveActividadCronograma(kind, id));
+    const previa = pendientes().find((x) => x.clave === claveActividadCronograma(kind, id));
     return loMovido(data, { kind, id, ahora: { ...(previa ? pedidoDe(previa) : {}), ...ahora } }, taller());
   };
   // Del día en que empieza al día en que termina si se suelta ahí.
@@ -100,16 +109,17 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast, donde = null }) {
   const ensayar = (que) => {
     const m = sumado(que);
     if (!m) return VACIAS;
-    const { datos } = efectoDe([...movidas.filter((x) => x.clave !== m.clave && x.proyectoId === m.proyectoId), m], { data, taller: taller(), hoy });
+    const { datos } = efectoDe([...pendientes().filter((x) => x.clave !== m.clave && x.proyectoId === m.proyectoId), m], { data, taller: taller(), hoy });
     return dondeEstaban(data, datos);
   };
   const proponer = ({ kind, id, ahora }) => {
-    const clave = claveActividadCronograma(kind, id);
+    const suya = claveActividadCronograma(kind, id);
     const m = sumado({ kind, id, ahora });
-    const otras = movidas.filter((x) => x.clave !== clave);
+    const vivas = pendientes();
+    const otras = vivas.filter((x) => x.clave !== suya);
     if (!m) {
       if (otras.length) setMovidas(otras);
-      else if (hay) setSeVa(true);
+      else if (vivas.length) { setVisto(data); setSeVa(true); } // la barra vuelve ya, sin esperar a la ventana
       return;
     }
     if (otras.some((x) => x.proyectoId !== m.proyectoId)) {
@@ -120,9 +130,9 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast, donde = null }) {
       toast({ body: porQueNo(data, m), uniqueID: 'gantt-arrastre' });
       return;
     }
+    if (decididoRef.current) { decididoRef.current = false; setVisto(null); setVez((n) => n + 1); }
     setSeVa(false);
-    decididoRef.current = false;
-    setMovidas(movidas.some((x) => x.clave === clave) ? movidas.map((x) => (x.clave === clave ? m : x)) : [...movidas, m]);
+    setMovidas(vivas.some((x) => x.clave === suya) ? vivas.map((x) => (x.clave === suya ? m : x)) : [...vivas, m]);
   };
   const cerrar = () => { setMovidas([]); setVisto(null); setSeVa(false); };
 
@@ -139,5 +149,5 @@ export function useCambioPropuesto({ data, hoy: hoyIso, toast, donde = null }) {
   // Dónde estaba cada barra que ahora está en otro sitio.
   const estaban = useMemo(() => dondeEstaban(data, dibujo), [dibujo, data]);
 
-  return { borrador: { recuperado, alEscribir, olvidar }, hoy, movidas, hay, seVa, proponer, comoQueda, ensayar, cerrar, dibujo, estaban, setVisto, taller: hay ? taller() : null };
+  return { borrador: { vez, recuperado, alEscribir, olvidar }, hoy, movidas, hay, seVa, proponer, comoQueda, ensayar, cerrar, dibujo, estaban, setVisto, taller: hay ? taller() : null };
 }

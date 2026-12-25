@@ -18,6 +18,12 @@ test('la barra se queda en el borde de las fechas que se ven', () => {
   assert.deepEqual(correrBarra({ ...barra, modo: 'mover', avance: 9000 }), { izq: 3120, der: 3120 });
 });
 
+test('una barra que empieza antes o termina después de lo que se ve también va con el puntero', () => {
+  const barra = { modo: 'mover', totalDias: 90, diaW: 40 };
+  assert.deepEqual(correrBarra({ ...barra, ini: -9, fin: 10, avance: -200 }), { izq: -200, der: -200 });
+  assert.deepEqual(correrBarra({ ...barra, ini: 70, fin: 89, sigue: true, avance: 200 }), { izq: 200, der: 200 });
+});
+
 test('al ajustar un lado no baja de un día ni pasa de su tope', () => {
   const barra = { ini: 10, fin: 12, totalDias: 90, diaW: 40 };
   assert.deepEqual(correrBarra({ ...barra, modo: 'izq', avance: 500 }), { izq: 80, der: 0 });

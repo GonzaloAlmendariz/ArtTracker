@@ -3059,7 +3059,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
         </ConfirmActionDialog>
       )}
       {cambio.hay && (
-        <ExplicarCambio borrador={cambio.borrador} data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
+        <ExplicarCambio key={cambio.borrador.vez} borrador={cambio.borrador} data={guardada} mutate={mutate} taller={cambio.taller} movidas={cambio.movidas} hoy={cambio.hoy} reunion={reunion} seVa={cambio.seVa}
           anclaDe={(clave) => { const r = filaDe(clave)?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, columna: r.left, dias: 0 } : null; }}
           alTapar={(clave, borde) => dejarALaVista(filaDe(clave), borde)}
           alProponer={cambio.proponer} alVer={cambio.setVisto}

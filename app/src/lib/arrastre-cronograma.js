@@ -14,15 +14,16 @@ export function diasDeArrastre(fila, modo, avance, diaW) {
 
 // Cuánto se corre cada lado de la barra, en píxeles. No sale de las fechas que se
 // ven ni se achica a menos de un día. `ini` y `fin`: sus columnas; `tope`: la
-// última a la que puede llegar su final.
-export function correrBarra({ modo, avance, ini, fin, tope = null, totalDias, diaW }) {
+// última a la que puede llegar su final. La que ya empieza antes de esas fechas, o
+// `sigue` después, puede salirse mientras quede un día a la vista.
+export function correrBarra({ modo, avance, ini, fin, sigue = false, tope = null, totalDias, diaW }) {
   const entre = (minimo, maximo) => Math.max(minimo, Math.min(maximo, avance));
-  const alInicio = -ini * diaW;
+  const alInicio = -(ini < 0 ? fin : ini) * diaW;
   const alFinal = (totalDias - 1 - fin) * diaW;
   const ancho = (fin - ini) * diaW;
   if (modo === 'izq') return { izq: entre(alInicio, ancho), der: 0 };
   if (modo === 'der') return { izq: 0, der: entre(-ancho, tope === null ? alFinal : Math.min(alFinal, (tope - fin) * diaW)) };
-  const los2 = entre(alInicio, alFinal);
+  const los2 = entre(alInicio, sigue ? (totalDias - 1 - ini) * diaW : alFinal);
   return { izq: los2, der: los2 };
 }
 

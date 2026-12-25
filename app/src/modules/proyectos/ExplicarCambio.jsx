@@ -123,7 +123,7 @@ export default function ExplicarCambio(entradas) {
   };
 
   const { puente, editor, setEditor, extensiones, leido, enfocar, marcada, setMarcada, contestar, menu, alCerrarMenu, verOtras, elegirEnMenu } = useNotaViva({
-    taller, base: pid,
+    taller, base: pid, anclasIniciales: borrador.recuperado?.anclas ?? [],
     sigue: (linea, id, tras) => {
       const { view } = puente;
       if (!view) return '';
@@ -144,6 +144,8 @@ export default function ExplicarCambio(entradas) {
     releer(editor.view);
     puente.mostrarYa?.();
   }, [movidas, editor, puente]);
+  const anclasEscritas = leido ? leido.estado.anclas : borrador.recuperado?.anclas;
+  useEffect(() => { if (!saliendo) borrador.alEscribir({ texto, anclas: anclasEscritas ?? [] }); }, [texto, anclasEscritas]); // eslint-disable-line react-hooks/exhaustive-deps
   const gris = useLoGris({ editor, leido, hoja });
   const { fantasma } = gris;
   const loGris = useRef(gris);
@@ -209,6 +211,7 @@ export default function ExplicarCambio(entradas) {
   // ── Guardar o dejar como estaba ─────────────────────────────────────────
   const cerrado = useRef(0);
   const cerrar = () => { window.clearTimeout(cerrado.current); alCerrar(); };
+  useEffect(() => () => window.clearTimeout(cerrado.current), []);
   const irse = () => { borrador.olvidar(); setSaliendo(true); window.clearTimeout(cerrado.current); cerrado.current = window.setTimeout(alCerrar, quieto() ? 0 : SALIDA); };
   const salir = () => { alVer(data); irse(); };
   // ⌘Z antes de guardar devuelve la barra a su sitio, como "No mover". Con algo
@@ -390,7 +393,7 @@ export default function ExplicarCambio(entradas) {
           <div ref={hoja} className="np-lienzo" onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editor?.commands.focus('end'); } }}>
             <EditorRico
               value={texto}
-              onChange={(valor) => { setTexto(valor); setError(null); if (!saliendo) borrador.alEscribir(valor); }}
+              onChange={(valor) => { setTexto(valor); setError(null); }}
               limite={LIMITE}
               sinBarra
               alListo={setEditor}
