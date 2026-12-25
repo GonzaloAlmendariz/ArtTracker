@@ -2,10 +2,10 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import { contar, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { contar, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
 import { FASES_IMPORTACION, analizarLibroCronograma, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, personaDelExcel, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
-import CambiosDelExcel from './CambiosDelExcel.jsx';
+import CambiosDelExcel, { FechaFinalDelExcel } from './CambiosDelExcel.jsx';
 import { conciliarConElExcel, conLoLeido } from '../../lib/schedule-import-conciliar.js';
 import VistaPreviaDelPlan from './VistaPreviaDelPlan.jsx';
 import { fechasSinTrabajo, personasPorElegir } from '../../lib/plan-del-excel.js';
@@ -182,7 +182,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     }
   }, [data, projectId, reviewedPlan, existingCount, elecciones]);
   // Un Excel que termina antes no adelanta solo la fecha final del proyecto.
-  const terminaAntes = existingCount > 0 && Boolean(project?.deadline && finImportado && finImportado < project.deadline);
+  const terminaAntes = Boolean(project?.deadline && finImportado && finImportado < project.deadline);
   useEffect(() => { setUpdateDeadline(!terminaAntes); }, [terminaAntes, projectId]);
   const [cerrarDesaparecidas, setCerrarDesaparecidas] = useState(false);
 
@@ -294,6 +294,8 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
 
         {actualiza && conciliacion && <CambiosDelExcel conciliacion={conciliacion} responsables={data.responsables} elecciones={elecciones} onElegir={setElecciones} />}
 
+        {project.deadline && finImportado && finImportado !== project.deadline && <FechaFinalDelExcel actual={project.deadline} delExcel={finImportado} usar={updateDeadline} alElegir={setUpdateDeadline} />}
+
         <VistaPreviaDelPlan activities={plan.activities} reviewed={(actualiza && conciliacion ? conciliacion.plan : reviewedPlan).activities} responsables={data.responsables} bloqueadas={bloqueadas} phaseOptions={phaseOptions}
           onChange={(activities) => setPlan((current) => ({ ...current, activities }))} nuevas={actualiza ? new Set(conciliacion?.cambios.filter((c) => c.nueva).map((c) => c.clave)) : null} edicion={edicion} incluir={(key) => editActivity(key, { include: true })} />
         {plan.unresolved.length > 0 && <p className="excel-nota"><IconAlerta aria-hidden="true" />{plan.unresolved.length === 1 ? '1 fila del Excel no tiene fecha y queda fuera' : `${plan.unresolved.length} filas del Excel no tienen fecha y quedan fuera`}</p>}
@@ -309,7 +311,6 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
               }} />
             </label>
             {existingCount > 0 && <Switch label="Reemplazar todo el plan" description="Quita las fases, macros y micros actuales antes de crear las del Excel. Se puede deshacer." value={mode === 'replace'} onChange={(valor) => setMode(valor ? 'replace' : 'integrate')} />}
-            <Switch label="Actualizar la fecha final del proyecto" description={project.deadline && finImportado && project.deadline !== finImportado ? `Pasa del ${fmtLargo(project.deadline)} al ${fmtLargo(finImportado)}.` : undefined} value={updateDeadline} onChange={setUpdateDeadline} />
             {existingCount > 0 && <Switch label="Guardar el plan actual como referencia" description="Solo si todavía no hay un plan aprobado." value={preserveBaseline} onChange={setPreserveBaseline} />}
             {feriadosPropuestos.nuevos.length > 0 && <Switch
               label={feriadosPropuestos.nuevos.length === 1 ? 'Registrar el feriado de esas fechas' : `Registrar los ${feriadosPropuestos.nuevos.length} feriados de esas fechas`}

@@ -18,6 +18,21 @@ function Eleccion({ etiqueta, valor, opciones, alElegir }) {
   );
 }
 
+// La fecha final es un compromiso: si el Excel trae otra, se ve y se elige.
+export function FechaFinalDelExcel({ actual, delExcel, usar, alElegir }) {
+  return (
+    <section className="cambios-excel" aria-label="Fecha final del proyecto">
+      <ul><li>
+        <span className="cambios-excel-que"><b>Fecha final del proyecto</b><small>Distinta en ArtTracker y en el Excel</small></span>
+        <span className="cambios-excel-dato"><div className="cambios-excel-linea" data-pregunta>
+          <Eleccion etiqueta="Fecha final del proyecto" valor={usar ? 'excel' : 'app'} alElegir={(v) => alElegir(v === 'excel')}
+            opciones={[{ id: 'app', texto: `Dejar ${fmtCorto(actual)}` }, { id: 'excel', texto: `Usar ${fmtCorto(delExcel)}` }]} />
+        </div></span>
+      </li></ul>
+    </section>
+  );
+}
+
 export default function CambiosDelExcel({ conciliacion, responsables, elecciones, onElegir }) {
   const { cambios, conservadas } = conciliacion;
   const nombreDe = (id) => responsables.find((r) => r.id === id)?.nombre ?? 'Sin responsable';
