@@ -292,15 +292,19 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-3); padding-inline: va
 
 /* La agenda en líneas, solo cuando hay algo. */
 .hoy-lectura .hoy-agenda-lineas { margin: 0 var(--space-3) var(--space-2); }
-.hoy-agenda-lineas button {
+.hoy-agenda-lineas li > button:first-child {
   display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--size-control-compact); padding: var(--space-1) var(--space-2);
   border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; font-size: var(--text-note); text-align: left; cursor: pointer;
 }
-.hoy-agenda-lineas button:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-.hoy-agenda-lineas button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
-.hoy-agenda-lineas svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.hoy-agenda-lineas li > button:first-child:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.hoy-agenda-lineas li > button:first-child:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.hoy-agenda-lineas li > button:first-child svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
 .hoy-agenda-texto { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-width: 0; }
 .hoy-agenda-lineas strong { font-weight: 600; }
+.hoy-agenda-reunion { display: flex; align-items: center; gap: var(--space-2); padding-right: var(--space-2); }
+.hoy-agenda-reunion > button:first-child { flex: 1; width: auto; min-width: 0; }
+.hoy-agenda-reunion .hoy-agenda-proyecto { white-space: nowrap; }
+.hoy-agenda-reunion > .btn-ghost { flex: none; }
 .hoy-agenda-proyecto { color: var(--text-soft); font-size: var(--text-caption); }
 /* Lo que vuelve con «Deshacer» entra por donde salió. */
 [data-regresa] { animation: fila-regresa var(--dur-pop) var(--ease-arrive) backwards; }
