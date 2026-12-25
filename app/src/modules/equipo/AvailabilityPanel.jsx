@@ -14,6 +14,7 @@ import {
 import { sinGuardar } from '../../lib/sin-guardar.js';
 import { useSinGuardar } from '../../components/SinGuardar.jsx';
 import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
+import HorarioEnFrase from './HorarioEnFrase.jsx';
 import { iconoDeAusencia, QuienEs } from './piezas-equipo.jsx';
 import './availability-panel.css';
 
@@ -281,6 +282,8 @@ export default function AvailabilityPanel({ data, mutate, responsables = [] }) {
             </button>
           </>
         )}>
+        <HorarioEnFrase data={data} mutate={mutate} personas={responsables}
+          alGuardar={(semana) => { setElegida(null); if (semana && !semanas.includes(semana)) mover(semana); }} />
         <Pliegue abierto={editando === NUEVA}>
           <div className="disp-abierto">
             <EditorSemana personas={responsables} habitualDe={habitualDe} libresDe={libresDe} feriados={feriados} guardar={guardar} onGuardar={guardarSemanas} onCancelar={cerrar} />

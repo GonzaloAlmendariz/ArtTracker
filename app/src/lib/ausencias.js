@@ -41,7 +41,8 @@ export function problemaDeAusencia(data, personaId, { desde, hasta }, hoy) {
 }
 
 // Una semana distinta por cada una que toca, sobre lo que ya decía Horarios.
-export function semanasDeAusencia(data, { responsableId, desde, hasta, motivo = '' }) {
+// `horasPorDia`: lo que sí trabaja esos días: 0, 'media' o un número.
+export function semanasDeAusencia(data, { responsableId, desde, hasta, motivo = '', horasPorDia: alDia = 0 }) {
   const feriados = feriadosSet(data);
   const semanas = [];
   for (let lunes = lunesDe(desde); lunes <= hasta; lunes = addDays(lunes, 7)) semanas.push(lunes);
@@ -50,8 +51,9 @@ export function semanasDeAusencia(data, { responsableId, desde, hasta, motivo = 
     const fuera = diasDeSemana(semana).filter((d) => d >= desde && d <= hasta && jornada.get(d) > 0);
     if (!fuera.length) return [];
     const { responsableId: _r, semana: _s, dias: _d, ...previo } = leerDisponibilidadSemanal(data.disponibilidades, responsableId, semana) ?? {};
-    const horas = Math.round([...jornada].reduce((n, [d, h]) => n + (fuera.includes(d) ? 0 : h), 0) * 100) / 100;
-    const dias = diasDeSemana(semana).filter((d) => fuera.includes(d) || diasSinVenir(data, responsableId, semana).has(d));
+    const queda = (h) => (alDia === 'media' ? h / 2 : Math.min(h, alDia));
+    const horas = Math.round([...jornada].reduce((n, [d, h]) => n + (fuera.includes(d) ? queda(h) : h), 0) * 100) / 100;
+    const dias = diasDeSemana(semana).filter((d) => (alDia === 0 && fuera.includes(d)) || diasSinVenir(data, responsableId, semana).has(d));
     return [{ ...previo, responsableId, semana, horasDisponibles: horas, motivo: motivo.trim() || previo.motivo || '', ...(horas > 0 ? { dias } : {}) }];
   });
 }

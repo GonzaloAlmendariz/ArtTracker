@@ -1,0 +1,23 @@
+/* Un horario distinto en una línea (HorarioEnFrase.jsx). */
+.hfr { --hfr-letra: var(--text-body); display: grid; padding: 0 var(--space-4) var(--space-3); }
+.hfr-linea { position: relative; display: grid; min-width: 0; }
+.app-shell .app-main .hfr-linea > .input { width: 100%; height: var(--h-cta); padding-inline: var(--space-3); font-size: var(--hfr-letra); }
+@media (pointer: coarse) { .hfr { --hfr-letra: 16px; } }
+/* El gris va encima de lo escrito, con la misma letra y el mismo sitio. */
+.hfr-gris { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; padding-inline: calc(var(--space-3) + 1px); font-size: var(--hfr-letra); white-space: pre; pointer-events: none; }
+.hfr-gris > span { visibility: hidden; }
+.app-shell .app-main .hfr-gris > button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text-soft); font: inherit; pointer-events: auto; cursor: pointer; }
+.hfr-gris kbd { padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-caption) / 1.7 var(--font-ui); }
+@media (pointer: coarse) { .hfr-gris kbd { display: none; } }
+.hfr-leido { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 240ms var(--ease-asienta), opacity 200ms var(--ease-std); }
+.hfr-leido > div { min-width: 0; min-height: 0; overflow: hidden; }
+.hfr-leido[data-sale] { grid-template-rows: 0fr; opacity: 0; }
+@starting-style { .hfr-leido { grid-template-rows: 0fr; opacity: 0; } }
+.hfr-datos, .hfr-pregunta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-top: var(--space-3); }
+.hfr-datos > .btn-cta { justify-content: center; margin-left: auto; }
+.hfr-pregunta { padding-bottom: 2px; animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
+.hfr-pregunta > p { margin: 0 var(--space-1) 0 0; font-size: var(--text-note); }
+.hfr-problema { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 0; color: var(--warn-fg); font-size: var(--text-note); }
+.hfr-problema > svg { flex: none; width: 15px; height: 15px; }
+@media (max-width: 767px) { .hfr-pregunta > p, .hfr-datos > .btn-cta { flex: 1 0 100%; } }
+@media (prefers-reduced-motion: reduce) { .hfr-leido { transition: none; } .hfr-pregunta { animation: none; } }

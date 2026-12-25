@@ -86,6 +86,7 @@ import { formalizarCierreProyecto } from '../../lib/project-closure.js';
 import { esFrente, NATURALEZA_FRENTE, resumenDeFrente, seccionAplica, textoResumenFrente } from '../../lib/frentes.js';
 import { quienHariaLaActividad } from '../../lib/funciones-a-cargo.js';
 import { funcionesNecesarias, personaConFuncion } from '../../lib/funciones-plan.js';
+import AusenciaDe, { conAusencias } from '../../components/AusenciaDe.jsx';
 import DosPersonas from './DosPersonas.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { findNavigationModule } from '../../app/navigation.js';
@@ -155,8 +156,9 @@ import { colorPintado } from '../../lib/colorProyecto.js';
 // Opciones de responsable para los selectores de Astryx (D6). El MultiSelector
 // guarda `responsableIds`: varias personas pueden hacer juntas una actividad y
 // cada asignada carga el esfuerzo completo (regla del dominio).
-const opcionesResponsables = (data) =>
-  responsablesActivos(data).map((r) => opcionPersona(r));
+const opcionesResponsables = (data, desde, hasta) =>
+  conAusencias(data, responsablesActivos(data).map((r) => opcionPersona(r)), desde, hasta);
+const finDeMicro = (form) => (form.fecha ? rangoMicro({ fecha: form.fecha, dias: form.dias ?? 1 }).fin : null);
 
 // Esfuerzo declarado de la actividad, del 1 al 10: la duración dice cuántos
 // días ocupa la ventana; el esfuerzo dice cuán pesada es cada jornada. El 5 es
@@ -835,10 +837,11 @@ export default function Proyectos({
                 <MultiSelector label="Quién (opcional)" placeholder="Nadie en particular"
                   triggerDisplay="badges"
                   description={ayudaDeQuien(formMacro)}
-                  options={opcionesResponsables(data)}
+                  options={opcionesResponsables(data, formMacro.inicio, formMacro.fin)}
                   renderOption={renderOpcionTarjeta}
                   value={formMacro.responsableIds ?? []}
                   onChange={(ids) => setFormMacro(conQuien(formMacro, ids))} />
+                <AusenciaDe ids={formMacro.responsableIds} desde={formMacro.inicio} hasta={formMacro.fin} />
                 <DosPersonas dudas={formMacro.dudas} onElegir={(id) => setFormMacro(conQuien(formMacro, [id]))} />
               </div>}
             </div>
@@ -963,10 +966,11 @@ export default function Proyectos({
                 <MultiSelector label="Quién (opcional)" placeholder="Nadie en particular"
                   triggerDisplay="badges"
                   description={ayudaDeQuien(formMicro)}
-                  options={opcionesResponsables(data)}
+                  options={opcionesResponsables(data, formMicro.fecha, finDeMicro(formMicro))}
                   renderOption={renderOpcionTarjeta}
                   value={formMicro.responsableIds ?? []}
                   onChange={(ids) => setFormMicro(conQuien(formMicro, ids))} />
+                <AusenciaDe ids={formMicro.responsableIds} desde={formMicro.fecha} hasta={finDeMicro(formMicro)} />
                 <DosPersonas dudas={formMicro.dudas} onElegir={(id) => setFormMicro(conQuien(formMicro, [id]))} />
               </div>}
             </div>

@@ -4,6 +4,7 @@
 // su detalle. Reemplaza las etiquetas unidas con «—» o «·» (pedido del dueño,
 // 27 sep 2026). El botón de la lista muestra solo el nombre.
 import IconoProyecto from './IconoProyecto.jsx';
+import { MarcaAusencia } from './AusenciaDe.jsx';
 import { Avatar } from './ui.jsx';
 import { ROL_LABEL } from '../lib/domain.js';
 import { tramosDeCoincidencia } from '../lib/buscar.js';
@@ -43,6 +44,7 @@ export function OpcionTarjeta({ opcion, consulta = '' }) {
           ? tramosDeCoincidencia(nombre, consulta).map((t, i) => (t.marca ? <mark key={i}>{t.texto}</mark> : t.texto))
           : nombre}</span>
         {opcion.detalle && <span className="opcion-tarjeta-detalle">{opcion.detalle}</span>}
+        {opcion.ausencia && <MarcaAusencia>{opcion.ausencia}</MarcaAusencia>}
       </span>
     </span>
   );
