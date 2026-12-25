@@ -359,3 +359,10 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
+| En Carga, la semana en que alguien no está dice su ausencia ("Vacaciones") y cuántas actividades tiene. Al tocarla se elige quién la ve o se pasa al día en que vuelve. Tocar un ajuste sugerido lo muestra en el gráfico antes de aplicarlo, sin ventana de confirmación (criterio de Claude, personas y carga CH6 y CH7) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| En Horarios, los días y las ausencias se escriben en una frase ("vacaciones del 4 al 15 ene") y se ve cómo quedó leída antes de guardar. Al elegir responsable se avisa si esa persona no está en esas fechas, sin impedirlo. Solo lo ve quien asigna (criterio de Claude, carga CH8 y CH9) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Chat: nombrar a alguien con @ le deja un aviso en Novedades que lleva al mensaje. Es solo en la app, sin correo (opción recomendada). No sale por un nombre escrito a mano ni en un mensaje directo de dos, y no queda pendiente si ya se leyó en el chat (chat CH3) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Chat: los pasos de una entrega en el mismo día van en una sola línea por conversación, con su versión y su estado. Al tocarla se ven todos con quién y a qué hora. La entrega se sigue avisando también en General (chat CH4) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Chat: una pregunta propia a alguien que en un día hábil no contestó, no reaccionó ni escribió después ahí se recuerda arriba de la conversación. Solo la ve quien preguntó, por 14 días, y se quita con un toque (criterio de Claude, chat CH8) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Chat: en un proyecto, @ empieza por su gente y # por sus tres entregas más próximas. Nadie sale de la lista (chat CH19) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Chat: una conversación ya vista se muestra enseguida al volver y lo nuevo se suma debajo. Se guarda solo mientras la pestaña está abierta (chat CH14) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
