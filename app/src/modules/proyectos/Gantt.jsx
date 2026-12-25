@@ -52,6 +52,7 @@ import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import IconoPaso from './IconoPaso.jsx';
 import { MarcaFuera, useFueraDeVista } from './GanttFuera.jsx';
 import ScheduleImportDialog from './ScheduleImportDialog.jsx';
+import { useAtrasCierra } from '../../components/useAtrasCierra.js';
 import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
 import { abrirCronograma, AVISO_SIN_VENTANA, esVentanaCronograma, useReunionAbierta } from '../../lib/entre-ventanas.js';
 import ExplicarCambio from './ExplicarCambio.jsx';
@@ -1380,6 +1381,7 @@ export default function Gantt({
   // Panorama), el Gantt abre su diálogo temporal equivalente con los mismos
   // mutadores. Nunca se edita estructura ni responsables desde aquí.
   const abrirFormTemporal = (campos) => setFormTemporal({ ...campos, antes: campos });
+  useAtrasCierra(Boolean(detalleVivo), cerrarInspector);
   const editarEtapa = onEditarEtapa ?? ((etapa) => abrirFormTemporal({
     kind: 'etapa', id: etapa.id, proyectoId: etapa.proyectoId,
     nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin,

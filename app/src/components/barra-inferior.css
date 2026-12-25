@@ -300,7 +300,9 @@
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
     overflow: hidden; white-space: normal; hyphens: none;
     font-size: var(--text-caption); line-height: 1.25;
-    max-height: 3.75em; padding-block: 0;
+    /* Sin alto máximo: en em no crece con el texto ampliado del teléfono y
+       cortaba el tercer renglón. Ya limita la cuenta de renglones. */
+    overflow-wrap: anywhere; max-height: none; padding-block: 0;
   }
   /* El mínimo táctil de 44 px estiraba el rombo del entregable en una
      diagonal y destapaba una tercera línea del nombre: aquí no aplica (la

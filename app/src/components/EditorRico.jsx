@@ -19,7 +19,7 @@ import {
   ACCIONES_POR_DEFECTO, CIERRES_DE_LA_APP, CIERRES_EN_LINEA, accionesDeNota, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, SECCIONES_DE_NOTA, seccionDeEncabezado, TIPOS_DE_LINEA,
 } from '../lib/bitacora-format.js';
 import { useToast } from '@astryxdesign/core/Toast';
-import { avisoDeCorte } from '../lib/avisos.js';
+import { AVISO_SIN_IMAGENES, avisoDeCorte, soloTraeImagenes } from '../lib/avisos.js';
 import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
 import { normalizar as normalizarPieza, piezaDeFecha, piezaPorNombre, restoDeEtiqueta } from '../lib/piezas-de-corrido.js';
@@ -758,11 +758,19 @@ export default function EditorRico({
         role: 'textbox',
         'aria-multiline': 'true',
       },
+      // Sin esto, el navegador abre la imagen y se va de la app.
+      handleDrop(view, event) {
+        if (!soloTraeImagenes(event.dataTransfer)) return false;
+        event.preventDefault();
+        toast(AVISO_SIN_IMAGENES);
+        return true;
+      },
       // Lo pegado como texto plano («- Revisar…», «Proyecto:») toma su forma
       // al instante, como al salir del campo: viñetas como viñetas, no
       // párrafos con guion (U8 del loop del reporte del día).
       handlePaste(view, event) {
         const datos = event.clipboardData;
+        if (soloTraeImagenes(datos)) { toast(AVISO_SIN_IMAGENES); return true; }
         let plano = datos?.getData('text/plain');
         const html = datos?.types.includes('text/html') ? datos.getData('text/html') : '';
         // Word arma sus viñetas con un «·» o «•» suelto, no con una lista: se

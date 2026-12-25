@@ -8,6 +8,7 @@ import { Dialog as DialogAstryx } from '@astryxdesign/core/Dialog';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import { aplicarAtajoGuardar, botonPrincipal, esAtajoGuardar, textoAtajo } from '../lib/formulario-atajo.js';
 import { ignorarToqueRepetido } from '../lib/toque.js';
+import { useAtrasCierra } from './useAtrasCierra.js';
 import './dialogo-formulario.css';
 
 // Astryx corta a tres cuartos de la ventana: varios formularios quedaban con una
@@ -64,6 +65,7 @@ export function Dialog({ isOpen, onOpenChange, purpose, conserva = false, childr
     }
     onOpenChange?.(abierto);
   };
+  useAtrasCierra(Boolean(isOpen), () => alCambiarApertura(false));
 
   return (
     <>
