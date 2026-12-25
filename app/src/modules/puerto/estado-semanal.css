@@ -51,7 +51,7 @@
 /* La entrega: su día, qué es y quién la lleva. Tocarla la abre. */
 .semanal-bloque .semanal-entregas { gap: 0; }
 .semanal-entregas button {
-  display: grid; grid-template-columns: calc(9 * var(--space-2)) minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-2);
+  display: grid; grid-template-columns: minmax(calc(9 * var(--space-2)), max-content) minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-2);
   width: 100%; padding: var(--space-1) 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 .semanal-entregas button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; border-radius: var(--radius-compact); }
@@ -107,3 +107,5 @@
 .view-region.semanal { align-self: start; max-height: 100%; }
 
 @media (max-width: 559px) { .semanal-equipo { background: none; padding: 0; } }
+/* Con el texto ampliado en el teléfono, los botones pasan al renglón siguiente. */
+@media (max-width: 767px) { .app-shell .semanal > .view-region-head > .view-region-actions { flex-wrap: wrap; max-width: 100%; } }
