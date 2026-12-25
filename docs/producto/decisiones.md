@@ -368,6 +368,12 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Un documento interno termina con el visto bueno: no se pregunta si se envió, y sus pasos del plan quedan hechos. Si nadie marcó para quién es, con el visto bueno se pregunta si va al cliente | 24 dic 2026 | «Luego me pregunta si lo envió pero eso no se envía, es un documento interno» |
 | El historial y los tiempos de un entregable se abren en una ventana, desde su detalle en Entregables y en el Cronograma. Las observaciones se leen ahí como en Por revisar | 24 dic 2026 | «esto se ve mal, aquixas seria meor una ventana emerjgente» |
 | Los periodos especiales ("Baja carga") se quitan del Calendario, el Cronograma y la Vista de árbol: ningún día se pinta por eso ni se puede marcar. Los feriados siguen. Los periodos ya guardados no se borran, solo dejan de verse (lectura de Claude) | 24 dic 2026 | «que los das esten pintados de moradod lo hace confusi [...] no lo pintemos, croe que es mejor no inckuir ese feutra» |
+| La lista de proyectos dice qué venció y cuándo, en lugar de un motivo general. Una respuesta "Trabada" del equipo sube el proyecto a "Necesitan atención" sin cambiar el estado que calcula la app, y vale hasta la siguiente pregunta semanal (opciones recomendadas por Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Una entrega o un paso vencido se pregunta en su fila: "Sí" con su fecha, "Otro día" o "Todavía no". Una entrega antigua se pregunta solo si el trabajo que seguía ya está hecho y tiene su visto bueno | 25 dic 2026 | Ídem |
+| El Resumen tiene una sola lista de fechas, el plan. "Fechas clave" se retira: las entregas se abren desde su fila, y lo que no pertenece a una actividad tiene fila propia | 25 dic 2026 | Ídem |
+| El Resumen marca los feriados, propone el día de trabajo anterior o, si ya pasó, el siguiente, y cuenta los plazos en días de trabajo | 25 dic 2026 | Ídem |
+| El plan del Resumen muestra lo que cambió desde la última reunión registrada o, si no hay, desde hace siete días | 25 dic 2026 | Ídem |
+| En el Resumen, quien es del equipo ve primero lo suyo y lo demás en segundo plano | 25 dic 2026 | Ídem |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

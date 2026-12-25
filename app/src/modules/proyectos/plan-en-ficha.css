@@ -16,6 +16,17 @@ button.plan-ficha-fila:focus-visible { outline: 2px solid var(--brand-primary); 
 .plan-ficha-cabeza { min-height: 0; padding-block: var(--space-1) 0; color: var(--text-soft); font-size: var(--text-caption); }
 .plan-ficha-nombre { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .plan-ficha-texto { flex: 1; min-width: 0; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; text-wrap: pretty; }
+.plan-ficha-texto small { display: block; color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; line-height: 1.4; }
+.plan-ficha-chev { display: inline-block; width: var(--space-3); height: var(--space-3); margin-left: var(--space-1); vertical-align: middle; transition: transform var(--dur-panel) var(--ease-asienta); }
+[aria-expanded="true"] .plan-ficha-chev { transform: rotate(180deg); }
+.ficha-plan .plan-ficha-entregas { padding: 0; }
+.plan-ficha-entregas .plan-ficha-texto { padding-left: var(--space-4); font-weight: 400; }
+.plan-ficha-texto .plan-ficha-motivo { color: var(--text); }
+/* Hacia una persona del equipo, lo de otros baja de tono sin dejar de leerse. */
+.ficha-plan li[data-ajena] .plan-ficha-texto { color: var(--text-soft); font-weight: 400; }
+.ficha-plan li[data-ajena] :is(.linea-tramo, .linea-entrega, .avatar) { opacity: .6; }
+.ficha-plan .pregunta-cierre { padding: 0 var(--space-4) var(--space-3); }
+.plan-ficha-sin-actividades { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-4); color: var(--text-soft); font-size: var(--text-note); }
 .plan-ficha-quien { flex: none; display: inline-flex; }
 .plan-ficha-quien .avatar { width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); }
 .plan-ficha-quien .avatar + .avatar { margin-left: calc(-1 * var(--space-1)); box-shadow: 0 0 0 2px var(--surface); }
@@ -25,11 +36,15 @@ button.plan-ficha-fila:focus-visible { outline: 2px solid var(--brand-primary); 
 .plan-ficha-fin b { color: var(--text); font-weight: 600; }
 .plan-ficha-fin s { margin-right: var(--space-1); color: var(--text-soft); font-weight: 400; }
 .ficha-plan :is(.linea-tramo, .linea-entrega) { transition: left var(--dur-panel) var(--ease-out), width var(--dur-panel) var(--ease-out); }
-@media (prefers-reduced-motion: reduce) { .ficha-plan :is(.linea-tramo, .linea-entrega) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ficha-plan :is(.linea-tramo, .linea-entrega, .plan-ficha-chev) { transition: none; } }
 .ficha-plan .linea { min-height: var(--space-6); }
 @container page-frame (max-width: 560px) {
   .plan-ficha-fila { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-1); --linea-aire: 0px; }
   .plan-ficha-fila > :is(.linea, .linea-eje) { grid-column: 1 / -1; grid-row: 2; }
   .plan-ficha-cabeza > :not(.linea-eje) { display: none; }
   .plan-ficha-cabeza > .linea-eje { grid-row: 1; }
+  /* Los dos botones no caben junto al título: el de cambios baja a su línea. */
+  .ficha .ficha-plan.ficha-plan > .view-region-head { flex-wrap: wrap; }
+  .ficha .ficha-plan.ficha-plan .view-region-actions { display: contents; }
+  .ficha .ficha-plan.ficha-plan .view-region-actions > :first-child:not(:last-child) { order: 1; }
 }
