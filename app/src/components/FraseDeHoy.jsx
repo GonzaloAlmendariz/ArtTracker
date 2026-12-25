@@ -9,6 +9,7 @@ import IconoProyecto from './IconoProyecto.jsx';
 import { IconButton } from './ui.jsx';
 import { useBorrador } from './useBorrador.js';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
+import { avisoDeCorte } from '../lib/avisos.js';
 import { diaDelBorrador } from '../lib/borrador.js';
 import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { IconCerrar, IconEditar } from '../lib/icons.js';
@@ -22,6 +23,7 @@ import './frase-de-hoy.css';
 
 const CTX = { canal: 'interfaz' };
 const VACIO = Object.freeze({ elegidos: {}, anclas: [] });
+const LARGO = 600;
 const SIN_ESCRIBIR = Object.freeze({ texto: '', dicho: VACIO });
 
 export default function FraseDeHoy({ data, hoy, grupos, mutate, onResponden }) {
@@ -49,6 +51,13 @@ export default function FraseDeHoy({ data, hoy, grupos, mutate, onResponden }) {
   }, [texto]);
 
   const cambiar = (v) => { setTexto(v); setError(''); setPreguntado(false); };
+  // El campo corta solo lo pegado que no cabe.
+  const avisarCorte = (e) => {
+    const { value, selectionStart, selectionEnd } = e.currentTarget;
+    const pegado = e.clipboardData.getData('text').replace(/\r\n?/g, '\n');
+    const fuera = value.length - (selectionEnd - selectionStart) + pegado.length - LARGO;
+    if (fuera > 0) toast(avisoDeCorte(fuera, LARGO));
+  };
   const limpiar = () => { descartar(); setError(''); setPreguntado(false); };
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id);
   const obraDe = (pid) => taller.de(pid);
@@ -82,7 +91,7 @@ export default function FraseDeHoy({ data, hoy, grupos, mutate, onResponden }) {
     <form className="frase-de-hoy" onSubmit={guardar} onKeyDown={(e) => { if (e.key === 'Escape' && texto) { e.stopPropagation(); limpiar(); } }}>
       <div className="frase-de-hoy-linea">
         <IconEditar aria-hidden="true" />
-        <textarea ref={campoRef} aria-label="Avances del día" rows={1} value={texto} maxLength={600} placeholder="El informe pasa al jueves" onChange={(e) => cambiar(e.target.value)}
+        <textarea ref={campoRef} aria-label="Avances del día" rows={1} value={texto} maxLength={LARGO} onPaste={avisarCorte} placeholder="El informe pasa al jueves" onChange={(e) => cambiar(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) guardar(e); }} />
         {texto && <IconButton label="Borrar lo escrito" Icon={IconCerrar} onClick={limpiar} />}
         {texto.trim() && <Button label="Guardar" type="submit" variant="primary" size="sm" />}

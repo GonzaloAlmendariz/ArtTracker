@@ -18,6 +18,8 @@ import { celdasALineas, esTablaPegada } from '../lib/pegar-tabla.js';
 import {
   ACCIONES_POR_DEFECTO, CIERRES_DE_LA_APP, CIERRES_EN_LINEA, accionesDeNota, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, SECCIONES_DE_NOTA, seccionDeEncabezado, TIPOS_DE_LINEA,
 } from '../lib/bitacora-format.js';
+import { useToast } from '@astryxdesign/core/Toast';
+import { avisoDeCorte } from '../lib/avisos.js';
 import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
 import { normalizar as normalizarPieza, piezaDeFecha, piezaPorNombre, restoDeEtiqueta } from '../lib/piezas-de-corrido.js';
@@ -46,22 +48,63 @@ function siguienteEnfocable(dom) {
 
 // El límite es del texto guardado, no del documento en pantalla: los marcadores
 // (`- `, `**`) también ocupan. Se mide sobre la transacción antes de aplicarla.
+// Lo pegado entra hasta donde cabe y se avisa cuánto quedó fuera: rechazarlo
+// entero parecía que pegar no funcionaba (25 dic 2026).
+const claveLimite = new PluginKey('limiteDeTexto');
+const largoDe = (doc) => documentoATexto(doc.toJSON()).length;
+const esPegado = (transaccion) => ['paste', 'drop'].includes(transaccion.getMeta('uiEvent'));
+
+// Dónde termina lo que puso la transacción, y dónde empieza.
+function tramoPuesto(transacciones) {
+  let desde = Infinity;
+  let hasta = -1;
+  for (const transaccion of transacciones) {
+    transaccion.mapping.maps.forEach((mapa) => {
+      if (hasta >= 0) { desde = mapa.map(desde, -1); hasta = mapa.map(hasta, 1); }
+      mapa.forEach((_a, _b, inicio, fin) => { desde = Math.min(desde, inicio); hasta = Math.max(hasta, fin); });
+    });
+  }
+  return hasta > desde ? { desde, hasta } : null;
+}
+
 const LimiteDeTexto = Extension.create({
   name: 'limiteDeTexto',
   addOptions() {
-    return { limite: 3000 };
+    return { limite: 3000, alCortar: null };
   },
   addProseMirrorPlugins() {
-    const { limite } = this.options;
+    const { limite, alCortar } = this.options;
     return [new Plugin({
-      key: new PluginKey('limiteDeTexto'),
+      key: claveLimite,
+      state: { init: () => 0, apply: (transaccion) => transaccion.getMeta(claveLimite) ?? 0 },
       filterTransaction(transaccion, estado) {
-        if (!transaccion.docChanged) return true;
+        if (!transaccion.docChanged || esPegado(transaccion)) return true;
         // Borrar siempre se permite: una nota heredada que ya exceda el límite
         // quedaría congelada y sin manera de recortarla.
         if (transaccion.doc.content.size <= estado.doc.content.size) return true;
-        return documentoATexto(transaccion.doc.toJSON()).length <= limite;
+        return largoDe(transaccion.doc) <= limite;
       },
+      appendTransaction(transacciones, _antes, estado) {
+        if (!transacciones.some(esPegado)) return null;
+        const largo = largoDe(estado.doc);
+        const tramo = largo > limite ? tramoPuesto(transacciones) : null;
+        if (!tramo) return null;
+        const sinDesde = (corte) => estado.tr.delete(corte, tramo.hasta);
+        let cabe = tramo.desde;
+        let noCabe = tramo.hasta;
+        while (noCabe - cabe > 1) {
+          const medio = Math.floor((cabe + noCabe) / 2);
+          if (largoDe(sinDesde(medio).doc) <= limite) cabe = medio; else noCabe = medio;
+        }
+        const recorte = sinDesde(cabe);
+        return recorte.setMeta(claveLimite, largo - largoDe(recorte.doc));
+      },
+      view: () => ({
+        update(vista, previo) {
+          const fuera = claveLimite.getState(vista.state);
+          if (fuera && vista.state !== previo) alCortar?.(fuera);
+        },
+      }),
     })];
   },
 });
@@ -524,6 +567,7 @@ export default function EditorRico({
   // Extensiones propias de quien lo usa; se leen una vez, al crear el editor.
   extensiones = [],
 }) {
+  const toast = useToast();
   // El menú del «@» vive en React pero lo maneja un plugin de ProseMirror, que
   // se crea una sola vez: todo lo que el plugin necesita leer va por refs.
   const [menu, setMenu] = useState(null);
@@ -677,7 +721,7 @@ export default function EditorRico({
         },
       }),
       Placeholder.configure({ placeholder }),
-      LimiteDeTexto.configure({ limite }),
+      LimiteDeTexto.configure({ limite, alCortar: (fuera) => toast(avisoDeCorte(fuera, limite)) }),
       AtajosDeArtTracker.configure({ captura }),
       EscrituraDeCorrido.configure({ resto: () => restoRef }),
       // Cada tecla es su propia extensión: TipTap exige nombres únicos.
@@ -736,13 +780,13 @@ export default function EditorRico({
         // Una frase suelta se pega dentro de la línea, como siempre.
         if (!/\n/.test(plano.trim())) {
           if (!tabla) return false;
-          view.dispatch(view.state.tr.insertText(plano).scrollIntoView());
+          view.dispatch(view.state.tr.insertText(plano).setMeta('uiEvent', 'paste').scrollIntoView());
           return true;
         }
         // Se lee como el texto ligero de siempre: las viñetas seguidas quedan
         // en una sola lista, igual que escritas a mano (U17).
         const nodo = view.state.schema.nodeFromJSON(textoADocumento((alPegarRef.current ?? ((t) => t))(plano.replace(/\r\n?/g, '\n'))));
-        view.dispatch(view.state.tr.replaceSelection(new Slice(nodo.content, 0, 0)).scrollIntoView());
+        view.dispatch(view.state.tr.replaceSelection(new Slice(nodo.content, 0, 0)).setMeta('uiEvent', 'paste').scrollIntoView());
         return true;
       },
     },
