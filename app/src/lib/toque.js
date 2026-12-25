@@ -36,3 +36,26 @@ export function ignorarSegundoClic(ventana = window) {
   for (const tipo of tipos) ventana.addEventListener(tipo, parar, opciones);
   ventana.setTimeout(() => { for (const tipo of tipos) ventana.removeEventListener(tipo, parar, opciones); }, DOBLE_CLIC);
 }
+
+// Lo mismo al abrir una ventana: el segundo toque de un doble toque caía en lo que
+// quedó debajo del dedo. Solo se ignora el que repite el lugar, así que tocar rápido
+// otro botón de la ventana sigue funcionando.
+const MISMO_LUGAR = 24; // px
+let ultimoClic = null;
+const recordarClic = (evento) => {
+  ultimoClic = evento.detail === 0 ? null : { x: evento.clientX, y: evento.clientY, t: evento.timeStamp };
+};
+if (typeof window !== 'undefined') window.addEventListener('click', recordarClic, { capture: true, passive: true });
+
+export function ignorarToqueRepetido(ventana = window, abrio = ultimoClic, ahora = performance.now()) {
+  if (!abrio || ahora - abrio.t > DOBLE_CLIC) return;
+  const parar = (evento) => {
+    if (Math.hypot(evento.clientX - abrio.x, evento.clientY - abrio.y) > MISMO_LUGAR) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+  };
+  const opciones = { capture: true };
+  const tipos = ['pointerdown', 'mousedown', 'click', 'dblclick'];
+  for (const tipo of tipos) ventana.addEventListener(tipo, parar, opciones);
+  ventana.setTimeout(() => { for (const tipo of tipos) ventana.removeEventListener(tipo, parar, opciones); }, DOBLE_CLIC);
+}
