@@ -10,7 +10,7 @@ const lista = (v) => (Array.isArray(v) ? v : []);
 const CTX = { canal: 'interfaz' };
 const COLECCION = { macro: 'macros', micro: 'micros' };
 // Lo que se dijo y no cambia el plan.
-const SOLO_DICHO = new Set(['nombrada', 'riesgo', 'sin_riesgo', 'quizas', 'decision', 'sin_cambios']);
+const SOLO_DICHO = new Set(['nombrada', 'riesgo', 'sin_riesgo', 'quizas', 'decision', 'sin_cambios', 'tema']);
 const CAMPOS_DEL_PLAN = new Set(['inicio', 'fin', 'fecha', 'dias', 'responsableIds']);
 const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const plano = (t) => nor(String(t ?? '').replace(/[*_~`]/g, '')).replace(/\s+/g, ' ').trim();
@@ -23,7 +23,7 @@ export function datosAntesDeNota(data, nota) {
   const movidas = new Set();
   const suyos = lista(nota.plan);
   const de = (que, id) => suyos.some((c) => c.id === id && c.que === que);
-  const creadas = new Set(suyos.filter((c) => c.que === 'pendiente' || c.que === 'espera').map((c) => c.id).filter(Boolean));
+  const creadas = new Set(suyos.filter((c) => ['pendiente', 'espera', 'cita'].includes(c.que)).map((c) => c.id).filter(Boolean));
   const volver = (kind) => (item) => {
     if (creadas.has(item.id)) {
       const terminada = item.estado === 'hecha' && !de('hecha', item.id);
@@ -49,6 +49,7 @@ export function datosAntesDeNota(data, nota) {
     bitacora: lista(data.bitacora).filter((n) => n.id !== nota.id),
     macros: lista(data.macros).flatMap(volver('macro')),
     micros: lista(data.micros).flatMap(volver('micro')),
+    eventos: lista(data.eventos).filter((e) => !creadas.has(e.id)),
     proyectos: lista(data.proyectos).map((p) => (p.id !== nota.proyectoId ? p : {
       ...p,
       insumos: lista(p.insumos).flatMap((i) => {
@@ -94,7 +95,7 @@ const fechaDicha = (t) => (/^\d{4}-\d{2}-\d{2}$/.test(t ?? '') ? corta(deIso(t))
 
 const actual = (data, c, pid) => (c.kind === 'insumo'
   ? lista(data.proyectos).find((p) => p.id === pid)?.insumos?.find((i) => i.id === c.id)
-  : lista(data[COLECCION[c.kind]]).find((x) => x.id === c.id));
+  : lista(data[c.kind === 'evento' ? 'eventos' : COLECCION[c.kind]]).find((x) => x.id === c.id));
 const fechasDe = (kind, x) => (kind === 'macro' ? { inicio: x.inicio, fin: x.fin } : { fecha: x.fecha, dias: x.dias });
 
 // Lo que deja el plan como si la frase no se hubiera escrito.
@@ -104,6 +105,7 @@ function pedidosDeVuelta(c, { data, antes, pid, motivo = 'Se corrigió la nota' 
   const previo = actual(antes, c, pid);
   if (c.que === 'pendiente') return c.kind === 'micro' ? [{ op: 'actividad.eliminar', args: { tipo: 'micro', id: c.id } }] : [];
   if (c.que === 'espera') return c.kind === 'insumo' ? [{ op: 'insumo.eliminar', args: { proyectoId: pid, insumoId: c.id } }] : [];
+  if (c.que === 'cita') return [{ op: 'evento.eliminar', args: { id: c.id } }];
   if (claseDe(c.que) === 'fecha' && previo) {
     return c.kind === 'insumo' ? [{ op: 'insumo.reprogramar', args: { proyectoId: pid, insumoId: c.id, esperadoPara: previo.esperadoPara } }]
       : [{ op: 'actividad.mover', args: { tipo: c.kind, id: c.id, ...fechasDe(c.kind, previo), motivo } }];
@@ -122,6 +124,7 @@ function pedidosDeVuelta(c, { data, antes, pid, motivo = 'Se corrigió la nota' 
 // Un pendiente o una espera que la nota creó: su fecha y quién.
 function sobreLoCreado(c, args, { data, pid }) {
   const x = actual(data, c, pid);
+  if (c.kind === 'evento') return args.fecha && (args.fecha !== x.fecha || (args.horaInicio ?? '') !== (x.horaInicio ?? '')) ? [{ op: 'evento.reprogramar', args: { id: c.id, fecha: args.fecha, ...(args.horaInicio ? { horaInicio: args.horaInicio, horaFin: args.horaFin } : {}) } }] : [];
   if (c.kind === 'insumo') return args.esperadoPara && args.esperadoPara !== x.esperadoPara ? [{ op: 'insumo.reprogramar', args: { proyectoId: pid, insumoId: c.id, esperadoPara: args.esperadoPara } }] : [];
   return [
     ...(args.fecha && args.fecha !== x.fecha ? [{ op: 'actividad.mover', args: { tipo: 'micro', id: c.id, fecha: args.fecha, origen: {} } }] : []),
@@ -130,10 +133,10 @@ function sobreLoCreado(c, args, { data, pid }) {
 }
 const VUELTA = {
   hecha: ['Volver a abrirla', 'Dejarla terminada'], empezo: ['Dejarla sin empezar', 'Dejarla en curso'], pendiente: ['Quitarlo del plan', 'Dejarlo en el plan'],
-  espera: ['Dejar de esperarlo', 'Seguir esperándolo'],
+  espera: ['Dejar de esperarlo', 'Seguir esperándolo'], cita: ['Quitarla del calendario', 'Dejarla en el calendario'],
   en_espera: ['Cerrar la espera', 'Dejarla en espera'], abierta: ['Cerrar la espera', 'Dejarla abierta'],
 };
-const QUE_ES = { hecha: 'Terminada', empezo: 'En curso', pendiente: 'Pendiente nuevo', espera: 'En espera de otros', llego: 'Recibido', en_espera: 'En espera', abierta: 'Sin fecha de cierre' };
+const QUE_ES = { hecha: 'Terminada', empezo: 'En curso', pendiente: 'Pendiente nuevo', espera: 'En espera de otros', llego: 'Recibido', en_espera: 'En espera', cita: 'Reunión agendada', visto_bueno: 'Visto bueno', abierta: 'Sin fecha de cierre' };
 
 // `leida`: lo que da `pedidosDeNota` con el plan de antes y `solo: proyectoId`.
 // Devuelve { filas, pedidosCon(elecciones) }. Cada fila es una decisión:
@@ -152,6 +155,9 @@ export function cambiosAlCorregir({ data, antes, nota, texto, leida, movidas = n
   for (const { cambio, pedidos: suyos } of leida.grupos) {
     let [c, pedidos] = [cambio, suyos];
     if (SOLO_DICHO.has(c.que)) { fijos.push({ c }); continue; }
+    // Un encargo sin día al que después se le puso uno sigue en el plan.
+    const conDiaLuego = c.que === 'pendiente' && !c.a && viejos.find((x) => !usados.has(x) && x.que === 'pendiente' && x.id && x.a && plano(x.nombre) === plano(c.nombre));
+    if (conDiaLuego) { usados.add(conDiaLuego); fijos.push({ c: conDiaLuego }); continue; }
     // Lo que la nota ya había creado se cambia; no se crea otra vez.
     const creado = typeof c.id === 'object' && viejos.find((x) => !usados.has(x) && x.id && x.que === c.que && plano(x.nombre) === plano(c.nombre) && actual(data, x, pid));
     if (creado) { pedidos = sobreLoCreado(creado, pedidos[0]?.args ?? {}, { data, pid }); c = { ...c, kind: creado.kind, id: creado.id }; }

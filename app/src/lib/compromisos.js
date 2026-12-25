@@ -6,7 +6,7 @@
 // escrito en la nota. La nota sigue siendo la única fuente de verdad.
 //
 // Lectura pura: no muta datos y no conoce el calendario ni la carga.
-import { bloquesBitacora, fragmentosInline, grupoDeAccion, leerCierre, textoPlano } from './bitacora-format.js';
+import { CIERRES_DE_LA_APP, bloquesBitacora, fragmentosInline, grupoDeAccion, leerCierre, textoPlano } from './bitacora-format.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { fechasDeTexto } from './transcripcion.js';
 import { momentoDeTexto } from './momento-dia.js';
@@ -142,9 +142,9 @@ export function compromisosDeEntrada(entrada) {
         completada: item.completada || Boolean(cierre?.cierra),
         cierre: cierre ? { valor: cierre.valor, fecha: cierre.fecha } : null,
         estado: estadoDeCompromiso({ completada: item.completada, cierre }),
-        // Se pasó a una reunión posterior: ya no está abierto aquí, pero
-        // tampoco se cumplió. La copia nueva es la que cuenta.
-        arrastrado: cierre?.valor === 'arrastrado',
+        // Se pasó a una reunión posterior (la copia nueva es la que cuenta) o se
+        // decidió que ya no va: no está abierto aquí, pero tampoco se cumplió.
+        arrastrado: CIERRES_DE_LA_APP.has(cierre?.valor),
         // Si alguien escribió dos fechas en la misma línea, la primera manda:
         // es la que se leyó al redactarla. Sin día, «esta semana» se ancla al
         // viernes; los demás plazos sin día no se inventan una fecha.

@@ -6,6 +6,7 @@
 // La reunión no es una entrada de bitácora: lo que queda en cada proyecto son
 // sus notas, y aquí se lee la sesión completa.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
@@ -21,17 +22,20 @@ import { FormularioEntrada } from '../bitacora/FormularioEntrada.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {
-  IconAgregar, IconCalendario, IconCopiar, IconDesplegar, IconEditar, IconNuevoEvento, IconSecReuniones, IconVideollamada,
+  IconAgregar, IconCalendario, IconCopiar, IconDesplegar, IconEditar, IconEntidad, IconNuevoEvento, IconSecReuniones, IconVideollamada,
 } from '../../lib/icons.js';
 import AvisoDiaDeReunion from '../../components/AvisoDiaDeReunion.jsx';
 import { eventoEstatusSemanal } from '../../lib/reunion-estatus.js';
-import { acuerdosDeSesion, cifrasDeSesion, insumoDeReunion } from '../../lib/insumo-reunion.js';
+import { acuerdosDeSesion, cambioEnTexto, cifrasDeSesion, insumoDeReunion } from '../../lib/insumo-reunion.js';
 import { cambiarReunion, reunionSinNotas } from '../../lib/reunion-semanal.js';
 import { conDia, deIso } from '../../lib/notas-plan/dias.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { GrupoDeLineas, LineaDeCambio, seDice } from '../../components/LineasDeProyecto.jsx';
 import Plegable from '../../components/Plegable.jsx';
+import { actaDelCliente, proyectosDelActa } from '../../lib/acta-del-cliente.js';
+import ActaDelCliente from './ActaDelCliente.jsx';
 import Insumo from './Insumo.jsx';
+import ResumenDeReunion from './ResumenDeReunion.jsx';
 import ReunionConPlan from './ReunionConPlan.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import { rutaRevisarReunion } from '../../lib/modos-bitacora.js';
@@ -114,11 +118,12 @@ function TextoDeLaNota({ plegado, children }) {
   );
 }
 
-function Sesion({ sesion, data, abierta, alAbrir, hoy, proyecto, persona, alCopiar, alSeguir, alEditar, alAlternar }) {
+function Sesion({ sesion, data, abierta, alAbrir, hoy, proyecto, persona, alCopiar, alActa, alSeguir, alEditar, alAlternar }) {
   const particular = sesion.tipo === 'particular';
   const contraparte = particular ? eventoDeSesion(data, sesion.id)?.reunionParticular.contraparte : null;
   const cifras = cifrasDeSesion(data, sesion);
   const porId = (id) => (id ? persona(id) : null) ?? null;
+  const conActa = abierta && proyectosDelActa(data, sesion).some((p) => actaDelCliente(data, sesion, p.id, { hoy }).length);
   return (
     <article className="reu-sesion" data-abierta={abierta || undefined}>
       <button type="button" className="reu-sesion-cabeza" aria-expanded={abierta} onClick={alAbrir}>
@@ -141,7 +146,7 @@ function Sesion({ sesion, data, abierta, alAbrir, hoy, proyecto, persona, alCopi
         <div className="reu-sesion-cuerpo">
           {sesion.proyectoIds.map((pid) => {
             const p = proyecto(pid);
-            const acuerdos = acuerdosDeSesion(sesion, pid).filter((c) => c.que !== 'nota' && seDice(c));
+            const acuerdos = acuerdosDeSesion(data, sesion, pid).filter((c) => c.que !== 'nota' && seDice(c));
             return (
               <section key={pid} className="reu-nota" style={conColor(p)} aria-label={`Notas de ${p?.nombre ?? 'proyecto'}`}>
                 <h3>{p && <IconoProyecto proyecto={p} size="compacto" />}<span>{p?.nombre ?? 'Proyecto no disponible'}</span></h3>
@@ -168,6 +173,7 @@ function Sesion({ sesion, data, abierta, alAbrir, hoy, proyecto, persona, alCopi
           <footer>
             <button type="button" className="btn-quiet" onClick={alSeguir}><IconAgregar aria-hidden="true" />Agregar notas</button>
             <button type="button" className="btn-quiet" onClick={alCopiar}><IconCopiar aria-hidden="true" />Copiar acta</button>
+            {conActa && <button type="button" className="btn-quiet" onClick={(e) => alActa(e.currentTarget)}><IconEntidad aria-hidden="true" />Acta para el cliente</button>}
           </footer>
         </div>
       </Plegable>
@@ -183,8 +189,11 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   // Una reunión abierta en el panel aparte se vuelve a mostrar, no se abre otra.
   const { flotante, desplegar, enVentana, abrirEnVentana } = useAnotadorFlotante();
   const [abierta, setAbierta] = useState(null);
+  const [terminada] = useSearchParams()[0].getAll('terminada');
   // Editar una nota ya registrada (dueño, 29 sep: «por si se me olvidó algo»).
   const [editandoNota, setEditandoNota] = useState(null);
+  const [actaDe, setActaDe] = useState(null); // la reunión cuya acta se prepara para el cliente
+  const actaRef = useRef(null);
   const lapizRef = useRef(null);
   const empezarRef = useRef(null);
   // Las otras reuniones salen de un menú: sus diálogos devuelven el foco ahí.
@@ -238,7 +247,9 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
   };
   const copiarActa = async (sesion) => {
     try {
-      await navigator.clipboard.writeText(actaComoTexto(sesion, data));
+      await navigator.clipboard.writeText(actaComoTexto(sesion, data, {
+        acuerdosDe: (pid) => acuerdosDeSesion(data, sesion, pid).filter((c) => c.que !== 'nota').map((c) => cambioEnTexto(c, { persona })),
+      }));
       toast({ body: 'Acta copiada al portapapeles', uniqueID: 'acta-copiada' });
     } catch {
       toast({ body: 'No se pudo copiar el acta. Selecciona el texto y cópialo a mano.', uniqueID: 'acta-copiada' });
@@ -257,7 +268,8 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
     if (evento && evento.estado !== 'completada' && data.bitacora.some((n) => n.reunionId === id)) {
       mutate(mut.updEvento(evento.id, { estado: 'completada', reunionParticular: { ...evento.reunionParticular, reunionId: id } }));
     }
-    navegar('/gestion-area/reuniones');
+    // Con el resumen de lo que se lleva cada persona; sigue ahí al recargar.
+    navegar(`/gestion-area/reuniones?terminada=${encodeURIComponent(id)}`);
     // Ya guardado todo, el equipo recibe lo que cambió, en un solo aviso.
     Promise.resolve(guardarAhora?.()).then(() => novedades?.reunionTerminada?.(id)).catch(() => {});
   }, [navegar, guardarAhora, novedades, data, mutate]);
@@ -309,6 +321,7 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
       />
 
       <div className="page-frame-body es-workbench reu-cuerpo">
+        {terminada && <ResumenDeReunion data={data} mutate={mutate} sesion={sesiones.find((s) => s.id === terminada)} alCerrar={() => cambiarParametro?.('terminada', null)} />}
         <AvisoDiaDeReunion reunion={deHoy ? null : insumo.toca} />
         {(cerca.length > 0 || sinNotas) && (
           <section className="panel reu-panel reu-avisos" aria-label="Reuniones de hoy y mañana">
@@ -343,13 +356,14 @@ export default function Reuniones({ navegar, reunion = null, proyectoId = null, 
             {buscado.trim() && encontradas.length === 0 && <p className="reu-vacio">Sin resultados</p>}
             {encontradas.map((sesion) => (
               <Sesion key={sesion.id} data={data} sesion={sesion} hoy={hoy} abierta={abierta === sesion.id} alAbrir={() => setAbierta(abierta === sesion.id ? null : sesion.id)}
-                proyecto={proyecto} persona={persona} alCopiar={() => copiarActa(sesion)} alSeguir={() => abrirReunion(sesion.id)}
+                proyecto={proyecto} persona={persona} alCopiar={() => copiarActa(sesion)} alActa={(boton) => { actaRef.current = boton; setActaDe(sesion); }} alSeguir={() => abrirReunion(sesion.id)}
                 alEditar={(nota, boton) => { lapizRef.current = boton; setEditandoNota(nota); }} alAlternar={alternarTarea} />
             ))}
           </section>
         </div>
       </div>
 
+      {actaDe && <ActaDelCliente data={data} sesion={actaDe} hoy={hoy} restoreFocusRef={actaRef} alCerrar={() => setActaDe(null)} />}
       {programando && (
         <ProgramarEstatusSemanal
           data={data}

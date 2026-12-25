@@ -5,6 +5,7 @@ import { compromisosDelArea } from './compromisos.js';
 import { fmtCorto, fmtLargo, rangoMicro } from './domain.js';
 import { registroDeDecisiones } from './decisiones.js';
 import { loQueEsperoDeOtros } from './esperas.js';
+import { pendientesSinDia } from './plan-de-nota.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -105,7 +106,7 @@ const LARGO_DE_ASUNTO = 180;
 // De qué se trata una nota que quedó por atender: los pendientes sin fecha que
 // dejó o, si no los hay, lo que dice (sus casillas ya salen en "Por hacer").
 function asuntoDe(nota) {
-  const sinFecha = lista(nota.plan).filter((c) => c.que === 'pendiente' && !c.a && !c.id && c.nombre);
+  const sinFecha = pendientesSinDia(nota);
   if (sinFecha.length) return sinFecha.map((c) => c.nombre);
   const texto = textoPlano(String(nota.texto ?? '').split('\n').filter((linea) => !/^\s*[-*]\s+\[[ xX]\]/.test(linea)).join('\n'), { unaLinea: true })
     || textoPlano(nota.texto, { unaLinea: true });
@@ -114,7 +115,7 @@ function asuntoDe(nota) {
 }
 
 // "Envía la base corregida el 25 dic 2026": la fecha se dice aparte.
-function sinSuFecha(texto, fecha) {
+export function sinSuFecha(texto, fecha) {
   const dicha = fecha && [fmtLargo(fecha), fmtCorto(fecha)].find((f) => texto.endsWith(f));
   if (!dicha) return texto;
   return texto.slice(0, -dicha.length).replace(/[\s,]+(?:(?:para|hasta|antes)\s+)?(?:del?|el)?\s*$/i, '').trim() || texto;

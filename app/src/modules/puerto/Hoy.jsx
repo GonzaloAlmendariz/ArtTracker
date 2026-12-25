@@ -23,6 +23,7 @@ import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { Avatar } from '../../components/ui.jsx';
+import MenuMas from '../../components/MenuMas.jsx';
 import { nombreCorto } from '../../lib/team-management.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
@@ -31,9 +32,10 @@ import {
 } from '../../lib/hoy.js';
 import { addDays, feriadosSet, fmtCorto, nombresDeFeriados, primerDiaHabil } from '../../lib/domain.js';
 import { gruposDeCelda, tiraDeDias } from '../../lib/tira-dias.js';
+import { cambiarReunion, reunionDeHoy } from '../../lib/reunion-semanal.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import {
-  IconActividades, IconCalendario, IconDesplegar, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconSecReporte, IconUbicacion,
+  IconActividades, IconCalendario, IconDesplegar, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconSecReporte, IconSecReuniones, IconUbicacion,
 } from '../../lib/icons.js';
 import QueTeToca from '../equipo/QueTeToca.jsx';
 import { GRUPOS_QUE_TE_TOCA, queTeToca } from '../../lib/que-te-toca.js';
@@ -147,6 +149,19 @@ export default function Hoy({ data, hoy, navegar }) {
   const faltaReporte = Boolean(reportePorEscribir(data));
   const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
 
+  // La reunión de la semana va en la agenda a su hora; si está en el calendario,
+  // en lugar de su evento.
+  const reunion = useMemo(() => reunionDeHoy(data, hoy), [data, hoy]);
+  const agenda = useMemo(() => {
+    if (!reunion) return r.agenda;
+    const otras = r.agenda.filter((e) => !reunion.serieId || e.eventoId !== reunion.serieId);
+    return [...otras, { id: 'reunion', hora: reunion.hora, reunion }].sort((a, b) => String(a.hora ?? '').localeCompare(String(b.hora ?? '')));
+  }, [r.agenda, reunion]);
+  const saltarReunion = () => aplicarConDeshacer({
+    toast, mutate, mensaje: 'Esta semana no hay reunión', uniqueID: 'reunion-semanal', colecciones: ['eventos', 'ajustes'],
+    cambio: cambiarReunion({ original: reunion.original, fecha: null }),
+  });
+
   // Escribir en Hoy: qué le pasa a cada fila según la frase (FraseDeHoy.jsx).
   const [responden, setResponden] = useState(null);
   const respondeA = (item) => [item.lote?.id, item.entrega?.microId, item.espera?.id].map((id) => id && responden?.get(id)).find(Boolean) ?? null;
@@ -224,9 +239,26 @@ export default function Hoy({ data, hoy, navegar }) {
         </header>
         {/* La agenda, solo cuando hay algo (dueño, 23 dic): una línea por evento
             sobre la lista. Vacía ocupaba una columna todo el día. */}
-        {r.agenda.length > 0 && (
+        {agenda.length > 0 && (
           <ul className="hoy-agenda-lineas" aria-label="Agenda de hoy">
-            {r.agenda.map((e) => (
+            {agenda.map((e) => (e.reunion ? (
+              <li key="reunion" className="hoy-agenda-reunion">
+                <button type="button" onClick={() => irA('/gestion-area/reuniones')}>
+                  <IconSecReuniones aria-hidden="true" />
+                  {e.hora && <span className="hoy-agenda-hora tnum">{e.hora}</span>}
+                  <span className="hoy-agenda-texto">
+                    <strong>Reunión de la semana</strong>
+                    {e.reunion.porConversar > 0 && <span className="hoy-agenda-proyecto tnum">Por conversar {e.reunion.porConversar}</span>}
+                  </span>
+                </button>
+                {!soloLectura && (
+                  <>
+                    <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reuniones?reunion=nueva')}>Empezar</button>
+                    <MenuMas label="Más acciones de la reunión" items={[{ label: 'Saltar esta semana', icon: <IconCalendario aria-hidden="true" />, onClick: saltarReunion }]} />
+                  </>
+                )}
+              </li>
+            ) : (
               <li key={e.id}>
                 <button type="button" onClick={() => irA('/calendario/calendario')}>
                   <IconCalendario aria-hidden="true" />
@@ -237,7 +269,7 @@ export default function Hoy({ data, hoy, navegar }) {
                   </span>
                 </button>
               </li>
-            ))}
+            )))}
           </ul>
         )}
         <ReportesDelEquipo data={data} hoy={hoy} desde={addDays(hoy, -4)} navegar={irA} />

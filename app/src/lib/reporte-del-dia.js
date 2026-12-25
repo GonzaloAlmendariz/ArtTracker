@@ -13,7 +13,6 @@ import { esAparte } from './notas-plan/lector.js';
 import { nor } from './notas-plan/palabras.js';
 import { cambiosDelPlan, decisionesDeNota, planEntonces, sinMotivoRepetido } from './notas-plan/reunion.js';
 import { AVANCE_LABEL } from './reporte-equipo.js';
-import { nombreCorto, responsablesActivos } from './team-management.js';
 import { proyectoParecido } from './transcripcion.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -89,10 +88,7 @@ const DE_LA_REUNION = [
 ];
 function reunionDelDia(data, proyectoId, fecha) {
   const notas = lista(data.bitacora).filter((n) => n.tipo === 'reunion' && n.fecha === fecha);
-  const equipo = responsablesActivos(data);
-  // La nota guarda el nombre corto de quien quedó a cargo.
-  const conCara = (c) => (c.quienes || c.que !== 'pendiente' ? c : { ...c, quienes: equipo.filter((r) => String(c.de ?? '').split(', ').includes(nombreCorto(r, equipo))).map((r) => r.id) });
-  const acuerdos = notas.length ? acuerdosDeSesion({ notas }, proyectoId).map(conCara) : [];
+  const acuerdos = notas.length ? acuerdosDeSesion(data, { notas }, proyectoId) : [];
   const grupos = DE_LA_REUNION.map(([que, uno, varios]) => ({ uno, varios, items: acuerdos.filter((c) => que.includes(c.que)) })).filter((g) => g.items.length);
   if (!grupos.length) return [];
   const items = grupos.flatMap((g) => g.items);

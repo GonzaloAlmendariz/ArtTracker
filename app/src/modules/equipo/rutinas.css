@@ -129,3 +129,14 @@
 @media (hover: hover) { .rutina-igual:hover { background: var(--surface-2); } }
 @media (pointer: coarse) { .rutina-igual, .rutina-fecha .rutina-otro-dia.sf-disparador { min-height: var(--toque-minimo); } }
 .rutina-guardado { align-self: center; }
+/* Los motivos que la app ya conoce: se elige uno y pasa al campo de abajo. */
+.rutina-motivos { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.rutina-motivos button {
+  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--h-control); padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-control); background: var(--boton-tono); color: var(--text); font: inherit; font-size: var(--text-note); line-height: 1.35; text-align: start; cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+.rutina-motivos button:active { transform: scale(var(--press-control)); }
+.rutina-motivos svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }
+@media (hover: hover) { .rutina-motivos button:hover { background: var(--boton-tono-encima); } }
+@media (pointer: coarse) { .rutina-motivos button { min-height: var(--toque-minimo); } }

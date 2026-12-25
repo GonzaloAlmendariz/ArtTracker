@@ -11,6 +11,7 @@ import { apodosDe, deOtros } from './otros-proyectos.js';
 import { nombresPorDecir, preguntarQuienEs } from './quien-es.js';
 import { mueveElProyecto } from './todo-el-proyecto.js';
 import { candidatas, diaDicho, mueveLejos, pideMover, preguntaDe, seLlaman, sinNombrar } from './por-confirmar.js';
+import { dichoEnReunion } from './frases-de-reunion.js';
 import { horasEn } from './horas.js';
 import { conCondicion, corregida, diasCercanos, rangosDelFinal, soloUnaParte } from './matices.js';
 import { conLoDeAntes, leerPremisas } from './premisas.js';
@@ -28,7 +29,7 @@ import { proyectoOperativo } from '../project-lifecycle.js';
 import { corrige, literal, may, min, nor } from './palabras.js';
 import { aIso, deFecha, deIso, dia } from './dias.js';
 import { VB } from './verbos.js';
-import { preguntarSiYaSeDijo, siYaEstaAnotado } from './ya-se-dijo.js';
+import { preguntarSiEsElMismo, preguntarSiYaSeDijo, siYaEstaAnotado } from './ya-se-dijo.js';
 
 const VACIO = [];
 
@@ -269,16 +270,24 @@ function leer(taller, texto, { base, tecleando = null, anclas: dichas = VACIO, t
     const conHora = (x, _, lista) => { const h = horas.find((y) => y.i >= x.ini && y.i < x.fin && !lista.some((z) => z !== x && z.ini > x.ini && z.ini <= y.i)); return h ? ponHora(x, h.v, plan) : x; };
     const arma = (x) => ({ ...x, pid: g.pid, clave: `${gi}_s${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: x.fin < texto.trimEnd().length });
     const visible = texto.slice(0, g.i) + sinHoras;
+    const conParecido = (x) => (aclarar && !ajena ? preguntarSiEsElMismo(x, { plan, anclas }) : x);
     const delPlan = conPreguntas(suyas, { taller, texto, visto: sinHoras, g, plan, anclas, revisiones, capsulas: deAqui, arma })
-      .map((x) => siYaEstaAnotado(preguntarSiYaSeDijo(x, { plan, texto, anclas, taller }), { plan })).map(conHora);
+      .map((x) => conParecido(siYaEstaAnotado(preguntarSiYaSeDijo(x, { plan, texto, anclas, taller }), { plan }))).map(conHora);
     const propias = conTodoElProyecto(delPlan, visible, { g, taller, plan, capsulas: deAqui, anclas, arma });
     // `ajena`: ya se está leyendo una frase en el plan de otro. Buscar ahí de quién
     // es volvería al primero, y así sin fin.
-    const leidas = ajena ? propias : conLoDeOtro(propias, visible, { g, taller, anclas, arma });
+    const antesDeLaReunion = ajena ? propias : conLoDeOtro(propias, visible, { g, taller, anclas, arma });
     const deLaFrase = (x) => ({ ...x, pid: g.pid, clave: `${gi}_f${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?]$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
     const enFrases = { ini: g.i, fin: g.i + g.t.length, anclas };
+    // Un entregable, la próxima reunión, un envío del cliente: lo que no está en el plan.
+    const dicho = !aclarar ? { lecturas: VACIO, quita: new Set(), cubre: VACIO }
+      : dichoEnReunion(texto.slice(0, g.i) + g.t, { ...enFrases, capsulas: deAqui, lecturas: antesDeLaReunion, plan, hoy: taller.hoy });
+    const enElEntregable = (c) => c.k === 'act' && c.pid === g.pid && dicho.cubre.some(([a, b]) => c.i < b && a < c.i + c.l);
+    for (let k = capsulas.length - 1; dicho.cubre.length && k >= 0; k -= 1) if (enElEntregable(capsulas[k])) capsulas.splice(k, 1);
+    const leidas = !dicho.lecturas.length && !dicho.quita.size ? antesDeLaReunion
+      : [...antesDeLaReunion.filter((x) => !dicho.quita.has(x)), ...dicho.lecturas.map((x) => ({ ...deLaFrase(x), clave: `${gi}_r${x.ini}` }))].sort((a, b) => a.ini - b.ini);
     const cierran = loQueCierra(visible, { ...enFrases, lecturas: leidas, notas: plan.notas ?? VACIO, hoy: taller.hoy });
-    const dudosas = !aclarar ? VACIO : loQueNoSeEntendio(visible, { ...enFrases, lecturas: [...leidas, ...cierran], capsulas: deAqui, plan, hoy: taller.hoy });
+    const dudosas = !aclarar ? VACIO : loQueNoSeEntendio(visible, { ...enFrases, lecturas: [...leidas, ...cierran], capsulas: deAqui.filter((c) => !enElEntregable(c)), plan, hoy: taller.hoy });
     const nuevas = [...cierran, ...dudosas].map(deLaFrase);
     // Ya contestada, la frase no solo nombra la actividad. La que cierra un pendiente
     // habla de él: una sola línea hacia el plan.
@@ -290,6 +299,11 @@ function leer(taller, texto, { base, tecleando = null, anclas: dichas = VACIO, t
   lecturas.push(...leccionesPorDecir(texto, partes, anclas));
   for (const x of lecturas) {
     if (x.v && capsulas.every((y) => separadoDe(x.v, y))) capsulas.push({ i: x.v.i, l: x.v.l, k: 'ver', v: loLeido(x).igual ? 'igual' : loLeido(x).o, pid: x.pid, ...(x.op.o === 'duda' ? { duda: true } : {}) });
+  }
+  // En qué macro va un encargo, si se eligió a mano.
+  for (const x of lecturas) {
+    const lugar = x.op.o === 'pend' && anclas.findLast((a) => a.k === 'en' && a.i >= x.ini && a.i < x.fin);
+    if (lugar) x.op = { ...x.op, en: lugar.m };
   }
   // "El 28" puede ser de este mes o del que viene: la cápsula dice el que se leyó.
   for (const x of lecturas) {
@@ -610,7 +624,7 @@ export const anclaDe = (x, op) => {
   if (!op && x.op.c?.o === 'quien') return { k: 'solo', i, o: 'quien', dicho: x.op.c.dicho };
   if (!op) return { k: 'solo', i, o: x.suelta ? 'suelta' : x.leidaComo ?? loLeido(x).o };
   if (op.o === 'otro') return { k: 'de', i: op.i, pid: op.id, o: op.c.o, t: op.c.t };
-  if (op.o === 'cierra') return { k: 'si', i, o: op.o, id: op.id };
+  if (['cierra', 'ent'].includes(op.o)) return { k: 'si', i, o: op.o, id: op.id };
   return { k: 'si', i, o: op.o, t: op.t, ...(op.o === 'pend' || op.porDia ? { v: op.v } : {}), ...(op.f == null ? {} : { f: op.f }), ...(op.ya ? { ya: op.ya } : {}) };
 };
 

@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { hoyISO } from '../lib/domain.js';
 import { conDia, deIso } from '../lib/notas-plan/dias.js';
+import { horaDicha } from '../lib/notas-plan/horas.js';
 import { IconActual, IconAgregar, IconCerrar, IconDesplegar, IconEstadoEspera, IconEstadoVencido, IconHecha, IconNovedadComentario, IconResponder, IconSecCalendario, IconSecEntregables, IconSecEtapa, IconSecReuniones, IconSeleccionar } from '../lib/icons.js';
 import { conSigno, detalleDePunto, ICONO_DE_PUNTO, rotuloDeCambio } from '../modules/bitacora/escribir/rotulos.jsx';
 import Plegable from './Plegable.jsx';
@@ -15,20 +16,29 @@ const dia = (iso) => conDia(deIso(iso));
 const ICONO_DE_AVANCE = { terminada: IconHecha, trabada: IconEstadoEspera, reprogramada: IconSecCalendario };
 const TONO_DE_AVANCE = { terminada: 'listo', trabada: 'aviso', reprogramada: 'aviso' };
 // Los cambios del plan que son un estado y no una fecha o una persona.
-const TONO_DE_CAMBIO = { hecha: 'listo', llego: 'listo', sin_riesgo: 'listo', en_espera: 'aviso', riesgo: 'aviso', empezo: 'curso' };
+const TONO_DE_CAMBIO = { hecha: 'listo', llego: 'listo', visto_bueno: 'listo', sin_riesgo: 'listo', en_espera: 'aviso', riesgo: 'aviso', empezo: 'curso' };
 
 // Un estado: el icono de la línea, su fondo y la palabra.
 const Estado = ({ tono = 'curso', children }) => <span className="lin-estado" data-tono={tono}>{children}</span>;
+
+// Lo que alguien quedó en hacer. Pasado su día dice "Atrasado".
+function rotuloDeEncargo(c, fecha) {
+  const tarde = !c.hecho && Boolean(fecha) && fecha < hoyISO();
+  return {
+    Icono: c.hecho ? IconHecha : IconSeleccionar, que: c.texto,
+    tono: tarde ? 'aviso' : 'listo', estado: c.hecho ? 'Terminado' : tarde ? 'Atrasado' : null,
+    detalle: !c.hecho && fecha ? [`${tarde ? 'Era para' : 'Para'} el ${dia(fecha)}${c.hora ? `, ${horaDicha(c.hora)}` : ''}`] : null,
+  };
+}
 
 // Un icono, qué y el dato nuevo; debajo, su estado y el `detalle`.
 function rotulo(c) {
   switch (c.que) {
     case 'entregado': return { Icono: IconSecEntregables, que: c.nombre, tono: c.dato && !c.hecho ? 'curso' : 'listo', estado: c.dato ?? 'Entregado' };
     case 'vencida': return { Icono: IconEstadoVencido, que: c.nombre, tono: c.fase ? 'curso' : 'aviso', estado: c.fase ?? 'Atrasado', detalle: [`Era para el ${dia(c.fecha)}`] };
-    case 'encargo': return {
-      Icono: c.hecho ? IconHecha : IconSeleccionar, que: c.texto,
-      tono: 'listo', estado: c.hecho ? 'Terminado' : null, detalle: !c.hecho && c.fecha ? [`Para el ${dia(c.fecha)}`] : null,
-    };
+    case 'encargo': return rotuloDeEncargo(c, c.fecha);
+    // El que pasó al plan, con quién lo tiene (dueño, 25 dic).
+    case 'pendiente': return rotuloDeEncargo({ ...c, texto: c.nombre }, c.a);
     // Lo que avisó cada persona de sus tareas.
     case 'reportado': return { Icono: ICONO_DE_AVANCE[c.avance] ?? IconNovedadComentario, que: c.nombre, tono: TONO_DE_AVANCE[c.avance], estado: c.dato, detalle: c.a ? [`Pasa al ${dia(c.a)}`] : null };
     case 'reunion': return { Icono: IconSecReuniones, que: c.nombre };
@@ -127,17 +137,28 @@ export function LineaConFecha({ e, porId, conHoy = true, children = null }) {
   );
 }
 
+// Lo que dijo alguien junto a lo que dice el plan, cuando no coinciden.
+const EstadosDePunto = ({ p, quien }) => (
+  <>
+    {p.segunPlan && <Estado tono="listo">{p.segunPlan}, según el plan</Estado>}
+    {p.estado && <Estado tono="aviso">{p.segunPlan && quien ? `${p.estado}, según ${quien.nombre.split(' ')[0]}` : p.estado}</Estado>}
+  </>
+);
+
 // `alResponder`: escribirle por el chat a quien respondió con dudas o trabado.
-export function LineaDePunto({ p, porId, alQuitar = null, alResponder = null }) {
+// `children`: lo que se responde de un acuerdo abierto.
+export function LineaDePunto({ p, porId, alQuitar = null, alResponder = null, children = null }) {
   const Icono = ICONO_DE_PUNTO[p.que];
   const detalle = detalleDePunto(p);
   const quien = p.quien ? porId(p.quien) : null;
   return (
     <li className="lin" data-que={p.que}>
       {quien ? <Avatar resp={quien} title={quien.nombre} /> : <Icono aria-hidden="true" />}
-      <span className="lin-que">{p.texto}{(p.estado || detalle.length > 0) && <small>{p.estado && <Estado tono="aviso">{p.estado}</Estado>}{detalle.map((d) => <span key={d}>{d}</span>)}</small>}</span>
+      <span className="lin-que">{p.texto}{(p.estado || p.segunPlan || detalle.length > 0) && <small><EstadosDePunto p={p} quien={quien} />{detalle.map((d) => <span key={d}>{d}</span>)}</small>}</span>
+      <Caras quienes={p.quienes} porId={porId} />
       {alResponder && <IconButton label={`Responder a ${quien?.nombre ?? 'la persona'} por el chat`} tooltip="Responder por el chat" Icon={IconResponder} onClick={alResponder} />}
       {alQuitar && <IconButton label={`Quitar ${p.texto}`} tooltip="Quitar" Icon={IconCerrar} onClick={alQuitar} />}
+      {children}
     </li>
   );
 }

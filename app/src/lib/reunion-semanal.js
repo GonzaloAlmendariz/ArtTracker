@@ -3,8 +3,9 @@
 // ahí se guarda. Si hay una serie en el calendario, lleva el mismo cambio, para
 // que se vea en su día nuevo.
 import { addDays } from './domain.js';
-import { conReunionMovida, reunionAnteriorDe } from './dia-de-reunion.js';
+import { conReunionMovida, proximaReunionDe, reunionAnteriorDe } from './dia-de-reunion.js';
 import { actualizarEspacio, leerEspacio } from './espacio.js';
+import { insumoDeReunion } from './insumo-reunion.js';
 import { updEvento } from './mutators.js';
 import { eventoEstatusSemanal } from './reunion-estatus.js';
 import { sesionesDeEstatus } from './reuniones.js';
@@ -21,6 +22,16 @@ export function reunionSinNotas(data, hoy) {
   const r = reunionAnteriorDe(data, hoy);
   if (!r || r.sinTrabajo || r.fecha < addDays(hoy, -DIAS_PARA_ANOTARLA)) return null;
   return sesiones.some((s) => s.fecha >= addDays(r.fecha, -1)) ? null : r;
+}
+
+// La de hoy, si todavía no tiene notas: va en la agenda de Hoy con lo que hay por
+// conversar (R33, 25 dic).
+export function reunionDeHoy(data, hoy) {
+  const r = proximaReunionDe(data, hoy);
+  if (r?.fecha !== hoy || r.sinTrabajo || sesionesDeEstatus(data).some((s) => s.fecha === hoy)) return null;
+  const { proyectos } = insumoDeReunion(data, { hoy });
+  if (!proyectos.length) return null;
+  return { hora: r.hora, original: r.original, serieId: eventoEstatusSemanal(data)?.id ?? null, porConversar: proyectos.reduce((n, p) => n + p.puntos.length, 0) };
 }
 
 const guardar = (data, movidas, excepciones) => {

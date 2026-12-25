@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, diffDays, ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, ETAPAS_ESTUDIO, fechasDeEvento, feriadosSet, fmtCorto, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, diffDays, ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, ETAPAS_ESTUDIO, fechasDeEvento, feriadosSet, fmtCorto, fmtLargo, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { compromisosDeEntrada } from '../compromisos.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
@@ -30,14 +30,15 @@ import { enCorreccion, fechaQueVence, operacionDelPedido, pedidoDe } from '../pe
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { faltaParaEnviar, textoFaltaParaEnviar } from '../antes-de-enviar.js';
-import { alternarCompromiso, casillasDe } from '../bitacora-format.js';
+import { alternarCompromiso, anotarEnCompromiso, cambiarFechaDeCompromiso, casillasDe, referenciaComoTexto } from '../bitacora-format.js';
 import { tareaDelEquipo } from '../que-te-toca.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFinal, requisitoDeActividad } from '../aprobacion-final.js';
 import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
 import { armarReporteEnApp, guardarReporteDia } from '../reporte-equipo.js';
 import { guardarRespuestaSemana, MAX_NOTA_SEMANA, preguntaVigente, proyectosDePregunta, RESPUESTAS_SEMANA } from '../pregunta-semanal.js';
-import { MAX_CAMBIOS_DE_NOTA } from '../plan-de-nota.js';
+import { MAX_CAMBIOS_DE_NOTA, pendientesSinDia, RESPUESTAS_DE_PENDIENTE } from '../plan-de-nota.js';
+import { macroParaEncargo, macrosAbiertas, quienesPorNombre, responderPendiente } from '../encargos-de-nota.js';
 import { acumuladoHasta, agregarRegistroCampo, definirCampo, quitarRegistroCampo, registrosDeCampo } from './campo.js';
 
 export class ErrorOperacion extends Error {
@@ -86,6 +87,14 @@ const actividad = (d, tipo, id) => (d[tipo === 'macro' ? 'macros' : 'micros'] ??
   ?? falla(`No existe la ${tipo} ${id}`, 'no_encontrado');
 const entregable = (d, proyectoId, id) => (proyecto(d, proyectoId).entregables ?? []).find((e) => e.id === id)
   ?? falla(`No existe el entregable ${id} en el proyecto ${proyectoId}`, 'no_encontrado');
+// La nota de una casilla que sigue abierta.
+const compromisoAbierto = (d, { entradaId, indice, nombre }) => {
+  const entrada = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+  const suyo = compromisosDeEntrada(entrada).find((c) => c.indice === indice);
+  if (!suyo || (nombre !== undefined && suyo.titulo !== nombre)) falla('Ese compromiso ya no está en la nota', 'no_encontrado');
+  if (suyo.completada || suyo.arrastrado) falla('Ese compromiso ya no está pendiente', 'conflicto');
+  return { entrada, suyo };
+};
 const insumo = (d, proyectoId, id) => (proyecto(d, proyectoId).insumos ?? []).find((e) => e.id === id)
   ?? falla(`No existe el insumo ${id} en el proyecto ${proyectoId}`, 'no_encontrado');
 const personasValidas = (d, ids = []) => {
@@ -258,6 +267,57 @@ const definiciones = [
       return casilla.hecha ? (x) => x : mut.updEntrada(entradaId, { texto: alternarCompromiso(entrada.texto, indice) });
     },
     resumen: (a, d) => `Compromiso cumplido: "${casillasDe((d.bitacora ?? []).find((e) => e.id === a.entradaId)?.texto)[a.indice]?.texto ?? ''}"`,
+  },
+  {
+    nombre: 'compromiso.cambiar_fecha',
+    grupo: 'notas',
+    titulo: 'Cambiar la fecha de un compromiso',
+    descripcion: 'Pone otra fecha a una casilla abierta de una nota. `indice` es su lugar entre las casillas de la nota, desde 0. Con `nombre` se comprueba que sea esa.',
+    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 }, nombre: TEXTO(1000), fecha: DIA }, ['entradaId', 'indice', 'fecha']),
+    construir: ({ fecha, ...cual }, d) => {
+      const { entrada, suyo } = compromisoAbierto(d, cual);
+      return mut.updEntrada(entrada.id, { texto: cambiarFechaDeCompromiso(entrada.texto, cual.indice, referenciaComoTexto('fecha', fecha, fmtLargo(fecha)), suyo.fechaEscrita) });
+    },
+    resumen: (a) => `Compromiso con otra fecha: ${a.fecha}`,
+  },
+  {
+    nombre: 'compromiso.descartar',
+    grupo: 'notas',
+    titulo: 'Descartar un compromiso',
+    descripcion: 'Anota en una casilla abierta de una nota que ya no va: deja de estar pendiente sin contarse como cumplida. `indice` es su lugar entre las casillas de la nota, desde 0. Con `nombre` se comprueba que sea esa.',
+    esquema: objeto({ entradaId: ID, indice: { type: 'integer', minimum: 0, maximum: 500 }, nombre: TEXTO(1000) }, ['entradaId', 'indice']),
+    construir: (cual, d, ctx) => {
+      const { entrada } = compromisoAbierto(d, cual);
+      return mut.updEntrada(entrada.id, { texto: anotarEnCompromiso(entrada.texto, cual.indice, referenciaComoTexto('estado', `descartado@${ctx.hoy}`, `Ya no va, ${fmtCorto(ctx.hoy)}`)) });
+    },
+    resumen: () => 'Compromiso descartado',
+  },
+  {
+    nombre: 'encargo.responder',
+    grupo: 'notas',
+    titulo: 'Responder un encargo sin fecha',
+    descripcion: 'Un encargo que una nota dejó sin día: se da por terminado, se descarta o, con `fecha`, pasa al plan con ese día. `nombre` es el del encargo. Respondidos todos, la nota queda resuelta.',
+    esquema: objeto({
+      entradaId: ID, nombre: TEXTO(200), respuesta: { type: 'string', enum: [...RESPUESTAS_DE_PENDIENTE] }, fecha: DIA,
+      macroId: ID,
+    }, ['entradaId', 'nombre']),
+    construir: ({ entradaId, nombre, respuesta, fecha, macroId }, d) => {
+      const nota = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+      const suyo = pendientesSinDia(nota).find((c) => c.nombre === nombre) ?? falla('Ese encargo ya no está pendiente', 'conflicto');
+      proyecto(d, nota.proyectoId);
+      if (Boolean(respuesta) === Boolean(fecha)) falla('Indica una respuesta o una fecha');
+      if (!fecha) return responderPendiente(entradaId, nombre, { respuesta });
+      const responsableIds = quienesPorNombre(d, suyo.de);
+      const macros = macrosAbiertas(d, nota.proyectoId);
+      const macro = (macroId ? macros.find((m) => m.id === macroId) : macroParaEncargo(nombre, macros, { dia: fecha, quienes: responsableIds }))
+        ?? falla('No hay una actividad abierta donde ponerlo', 'conflicto');
+      return (x) => {
+        const con = mut.addMicro({ proyectoId: nota.proyectoId, macroId: macro.id, nombre, fecha, dias: 1, responsableIds, origen: { entradaId } })(x);
+        if (con === x) return x;
+        return responderPendiente(entradaId, nombre, { pasa: { kind: 'micro', id: con.micros.at(-1).id, a: fecha } })(con);
+      };
+    },
+    resumen: (a) => `Encargo "${a.nombre}": ${a.fecha ? `para el ${a.fecha}` : a.respuesta === 'terminado' ? 'terminado' : 'ya no va'}`,
   },
 
   // Plan
