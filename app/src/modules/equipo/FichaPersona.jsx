@@ -7,8 +7,11 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { useIrA } from '../../app/ir-a.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { CambioDeDias, Capsula, Destacado, Hueco } from '../../components/Piezas.jsx';
+import PasarAlPlan from '../../components/PasarAlPlan.jsx';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { diasLibresDe, horasHabituales, textoDias } from '../../lib/availability.js';
+import { rutaDeNota } from '../../lib/chat-avisos.js';
 import { cuandoCorto } from '../../lib/chat-panel.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { compromisosPorResponsable } from '../../lib/compromisos.js';
@@ -264,9 +267,22 @@ export default function FichaPersona({ data, persona, activos, carga, perfil, el
             {pendientes.length > 0 && (
               <Bloque titulo="Pendientes de notas">
                 <ul className="fic-pendientes">
-                  {pendientes.map((c) => (
-                    <li key={c.id}>{c.etiqueta}{c.fecha && <small className="tnum" data-vencido={c.fecha < hoy ? '' : undefined}>{c.fecha < hoy ? `Era para el ${fmtCorto(c.fecha)}` : cuandoCorto(c.fecha, hoy)}</small>}</li>
-                  ))}
+                  {pendientes.map((c) => {
+                    const proyecto = data.proyectos.find((p) => p.id === c.proyectoId);
+                    return (
+                      <li key={c.id}>
+                        <button type="button" className="fila-tinte" style={{ '--p-color': colorPintado(proyecto?.color) }} onClick={() => ir(rutaDeNota(`${c.proyectoId}/${c.entradaId}`))}>
+                          <span>{c.titulo || c.etiquetaSinEstado}
+                            <small>
+                              {proyecto && <ProyectoIdentidad proyecto={proyecto} mostrarCodigo={false} />}
+                              {c.fecha && <span className="tnum" data-vencido={c.fecha < hoy ? '' : undefined}>{c.fecha < hoy ? `Era para el ${fmtCorto(c.fecha)}` : cuandoCorto(c.fecha, hoy)}</span>}
+                            </small>
+                          </span>
+                        </button>
+                        {mutate && <PasarAlPlan data={data} mutate={mutate} compromiso={c} />}
+                      </li>
+                    );
+                  })}
                 </ul>
               </Bloque>
             )}

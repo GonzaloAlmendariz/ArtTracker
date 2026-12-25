@@ -29,12 +29,13 @@ test('desde el lunes solo sale lo hecho esta semana', () => {
 });
 
 test('las cifras llevan su gente y la que es cero no sale', () => {
-  const dia = (n, enRevision = 0) => ({ grupos: { atrasado: Array(n).fill({}) }, enRevision, avisadas: [] });
+  const dia = (n, espera = 0, avisadas = []) => ({ grupos: { atrasado: Array(n).fill({}), espera: Array(espera).fill({}) }, avisadas });
   const cifras = cifrasDePersonas(base.responsables.slice(0, 2), {
     cargas: new Map([['a', { dias: 7, capacidad: 5, sinTerminar: 0 }], ['b', { dias: 0, capacidad: 5, sinTerminar: 1 }]]),
-    dias: new Map([['a', dia(0)], ['b', dia(1)]]),
+    // Lo aprobado ayer sigue en la lista, pero ya no está en revisión.
+    dias: new Map([['a', dia(0, 2, [{ tono: 'hecho' }])], ['b', dia(1, 0, [{ tono: 'revision' }])]]),
   });
-  assert.deepEqual(cifras.map((c) => [c.id, ...c.ids]), [['atraso', 'b'], ['demas', 'a']]);
+  assert.deepEqual(cifras.map((c) => [c.id, ...c.ids]), [['atraso', 'b'], ['demas', 'a'], ['revision', 'b'], ['espera', 'a']]);
 });
 
 test('un nombre repetido se reconoce sin tildes ni mayúsculas, también si está retirado', () => {

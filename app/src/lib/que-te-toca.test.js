@@ -193,6 +193,20 @@ test('mi día: la actividad que se llama como un producto del proyecto se ve una
   assert.deepEqual(Object.values(r.grupos).flat().filter((x) => x.nombre === 'Informe').map((x) => x.tipo), ['producto']);
 });
 
+test('mi día: lo entregado dice desde cuándo y quién lo revisa, y lo que espera, para cuándo', () => {
+  const d = datos();
+  d.proyectos[0].asignaciones = [{ responsabilidad: 'coordina', responsableId: 'coord' }];
+  // Enviado de madrugada en UTC: en Lima era el día anterior.
+  d.proyectos[0].entregables[1].rondas[0].enviadoEn = '2026-07-22T03:00:00Z';
+  const [enviado] = miDia(d, 'beto', HOY).avisadas;
+  assert.deepEqual(enviado.revision, { desde: '2026-07-21', quien: 'Coordinación' });
+  d.proyectos[0].asignaciones[0].responsableId = 'beto';
+  assert.equal(miDia(d, 'beto', HOY).avisadas[0].revision.quien, null, 'a uno mismo no se le nombra');
+  d.macros[1].espera = { de: 'Lucía', que: 'la base', desde: '2026-07-15', hasta: '2026-07-24' };
+  const [espera] = miDia(d, 'ana', HOY).grupos.espera;
+  assert.deepEqual([espera.esperaDe, espera.esperaHasta], ['Lucía', '2026-07-24']);
+});
+
 test('mis proyectos: solo donde participa, con lo de hoy o lo que sigue (M9)', () => {
   const d = datos();
   d.proyectos.push({ id: 'p2', nombre: 'Estudio B', estado: 'ejecucion', entregables: [{ id: 'e9', nombre: 'Tablas B', fecha: '2026-08-01', estado: 'pendiente', responsableIds: ['beto'] }] });

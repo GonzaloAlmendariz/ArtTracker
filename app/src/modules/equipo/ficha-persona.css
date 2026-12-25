@@ -55,9 +55,12 @@
 .fic-proyectos button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--row-standard); padding: var(--space-2); border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-note); font-weight: 500; line-height: 1.35; text-align: left; cursor: pointer; }
 .fic-proyectos button > :first-child { flex: none; }
 .fic-proyectos small { display: block; color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
-.fic-pendientes { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--text-note); line-height: 1.4; overflow-wrap: anywhere; }
-.fic-pendientes small { display: block; color: var(--text-soft); font-size: var(--text-caption); }
-.fic-pendientes small[data-vencido] { color: var(--warn-fg); font-weight: 500; }
+.fic-pendientes { display: grid; gap: var(--space-2); margin: 0 calc(-1 * var(--space-2)); padding: 0; list-style: none; font-size: var(--text-note); line-height: 1.4; overflow-wrap: anywhere; }
+.fic-pendientes > li { display: grid; min-width: 0; }
+.fic-pendientes > li > button.fila-tinte { width: 100%; padding: var(--space-2); border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-note); text-align: left; cursor: pointer; }
+.fic-pendientes > li > :not(button.fila-tinte) { margin-inline: var(--space-2); }
+.fic-pendientes small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); }
+.fic-pendientes small > [data-vencido] { color: var(--warn-fg); font-weight: 500; }
 .fic-datos { display: grid; gap: var(--space-3); margin: 0; font-size: var(--text-note); line-height: 1.4; }
 .fic-datos > div { display: grid; gap: 1px; }
 .fic-datos dt { color: var(--text); font-weight: 500; }
