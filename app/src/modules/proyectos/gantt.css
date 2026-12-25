@@ -2075,7 +2075,27 @@
    con el primer deslizamiento. Con el alto de la pantalla como tope, el
    cronograma se desliza dentro y la cabecera de mes, semana y día queda fija. */
 @media (max-height: 500px) and (pointer: coarse) {
-  .gantt-scroll { max-height: 100dvh; }
+  /* Al llegar al final sigue la página; si no, el dedo sobre la tabla no la movía. */
+  .gantt-scroll { max-height: 100dvh; overscroll-behavior-y: auto; }
+}
+/* El encabezado y los botones, en un renglón cada uno, y el cronograma en lo que
+   queda (25 dic 2026): entre los dos ocupaban más de media pantalla. */
+@media (max-height: 500px) and (min-width: 768px) and (pointer: coarse) {
+  .gantt-scroll { max-height: calc(100dvh - var(--space-9) * 2 - var(--space-5)); }
+  .app-shell .page-frame:has(.gantt-marco) > .page-header--objeto { align-items: center; }
+  .app-shell .page-frame:has(.gantt-marco) > .page-header--objeto > .page-header-copy { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+  .app-shell .page-frame:has(.gantt-marco) > .page-header--objeto .page-header-eyebrow { flex: 0 1 auto; min-width: 0; }
+  .app-shell .page-frame:has(.gantt-marco) > .page-header--objeto .page-header-objeto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-shell .page-frame:has(.gantt-marco) > .page-header--objeto .page-header-titulo { flex: none; }
+  .app-shell .page-frame:has(.gantt-marco) > .page-header--objeto :is(.page-header-meta, .page-header-titulo-repetido) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .app-shell .gantt-toolbar.gantt-barra :is(.gantt-ventana > .tnum, .gantt-filtros-texto, .gantt-barra-texto-opcional) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .app-shell .gantt-toolbar.gantt-barra :is(.gantt-filtros-disparador, .gantt-ventana) > svg:last-child { display: none; }
+  .app-shell .gantt-toolbar.gantt-barra > .gantt-barra-derecha { flex: 0 1 auto; margin-inline-start: auto; }
+  .app-shell .gantt-toolbar.gantt-barra .seg-switch button { padding-inline: var(--space-2); }
 }
 
 /* Responsable junto a la barra (18 dic): avatar redondo con su tono y su
