@@ -12,6 +12,7 @@
 // también (lib/servidor-escritorio.js). Sin conectar, todo sigue con el
 // archivo local, como siempre.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { anotarCambioPropio } from './cambio-propio.js';
 import { descargarArchivo } from './descargar-archivo.js';
 import { seedData } from './seed.js';
 import { migrarDatos } from './domain.js';
@@ -412,14 +413,17 @@ export function StoreProvider({ children }) {
   const leerDriveEstable = useCallback((id, opciones) => backendRef.current.drive(id, opciones), []);
   const leerDrive = conServidor && backendRef.current?.drive ? leerDriveEstable : null;
   const subirArchivoEstable = useCallback((archivo, destino, opciones) => backendRef.current.subirArchivo(archivo, destino, opciones), []);
-  const mutate = useCallback((fn) => setData((d) => {
-    const siguiente = fn(d);
-    const generacion = d ? adoptados.current.get(d) : undefined;
-    if (generacion != null && siguiente && typeof siguiente === 'object' && siguiente !== d) {
-      adoptados.current.set(siguiente, generacion);
-    }
-    return siguiente;
-  }), []);
+  const mutate = useCallback((fn) => {
+    anotarCambioPropio();
+    setData((d) => {
+      const siguiente = fn(d);
+      const generacion = d ? adoptados.current.get(d) : undefined;
+      if (generacion != null && siguiente && typeof siguiente === 'object' && siguiente !== d) {
+        adoptados.current.set(siguiente, generacion);
+      }
+      return siguiente;
+    });
+  }, []);
 
   const exportar = useCallback(async () => {
     try {

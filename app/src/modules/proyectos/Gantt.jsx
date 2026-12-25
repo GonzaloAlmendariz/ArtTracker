@@ -173,9 +173,6 @@ function etiquetaAlIzquierda(pos, totalDias, diaW, nombre, inicioVisible = 0) {
 }
 
 const SIN_MOVER = new Map();
-// Cómo queda la fase al soltarla: puede alargarse si algo cae en un día que no se trabaja.
-const faseMovida = (data, fila, dias) => moverFase(fila.proyectoId, fila.id, dias)(data)
-  .proyectos.find((p) => p.id === fila.proyectoId)?.etapas?.find((e) => e.id === fila.id) ?? fila;
 
 // El rótulo de la barra que se arrastra no se corta en los bordes ni queda bajo
 // la columna de nombres; en la primera fila va debajo de la barra, porque encima
@@ -385,6 +382,15 @@ export default function Gantt({
     const x = drag?.tipo === 'micro' ? data.micros.find((item) => item.id === drag.id) : null;
     return x ? diasOcupados(data, responsablesDeActividad(x), [x.id]) : null;
   }, [drag?.tipo, drag?.id, data]);
+  // Cómo queda todo al soltar la fase que se arrastra: lo que cae en un día que no
+  // se trabaja pasa al siguiente, y la fase puede alargarse.
+  const trasFase = useMemo(() => {
+    const suya = (e) => e.id === drag.id;
+    const proyecto = drag?.tipo === 'etapa' ? data.proyectos.find((p) => p.etapas?.some(suya)) : null;
+    if (!proyecto) return null;
+    const queda = moverFase(proyecto.id, drag.id, drag.delta)(data);
+    return { ...queda, fase: queda.proyectos.find((p) => p.id === proyecto.id).etapas.find(suya) };
+  }, [drag?.tipo, drag?.id, drag?.delta, data]); // eslint-disable-line react-hooks/exhaustive-deps
   const moviendo = useMontadoAlSalir(Boolean(drag));
   const destinoCreador = ctor.borrador.destino;
   const previaCreador = construyendo ? ctor.vistaPrevia(destinoCreador, ctor.borrador.texto, ctor.borrador.dibujo) : null;
@@ -1635,7 +1641,10 @@ export default function Gantt({
     // Mientras se arrastra una fase, sus macros y micros la acompañan.
     if (drag?.tipo === 'etapa') {
       const etapaId = fila.kind === 'macro' ? fila.etapaId : data.macros.find((m) => m.id === fila.macroId)?.etapaId;
-      return etapaId === drag.id ? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
+      if (etapaId !== drag.id) return base;
+      const queda = (fila.kind === 'macro' ? trasFase?.macros : trasFase?.micros)?.find((x) => x.id === fila.id);
+      const tramo = queda && tramoDe(fila.kind, queda);
+      return tramo ? recortarAPeriodo(tramo.inicio, tramo.fin) : base;
     }
     if (drag?.id === fila.id) return enteraEnPantalla(fila);
     const queda = porMoverse.get(claveActividadCronograma(fila.kind, fila.id))?.ahora;
@@ -2464,7 +2473,7 @@ export default function Gantt({
                   : (f.inicio ? { inicio: f.inicio, fin: f.fin } : null);
                 const posEtapaBase = rangoBanda ? recortarAPeriodo(rangoBanda.inicio, rangoBanda.fin) : null;
                 const posEtapa = posEtapaBase && drag?.tipo === 'etapa' && drag.id === f.id
-                  ? { ini: posEtapaBase.ini + drag.delta, fin: posEtapaBase.fin + drag.delta } : posEtapaBase;
+                  ? { ini: posEtapaBase.ini + drag.delta, fin: posEtapaBase.fin + (trasFase ? diffDays(f.fin, trasFase.fase.fin) : drag.delta) } : posEtapaBase;
                 const spanEtapa = posEtapa ? posEtapa.fin - posEtapa.ini + 1 : 0;
                 const baseEtapa = lineaBasePorActividad.get(claveCronograma(f.proyectoId, 'etapa', f.id));
                 const baseEtapaPos = baseEtapa ? recortarAPeriodo(baseEtapa.inicio, baseEtapa.fin) : null;
@@ -2516,7 +2525,7 @@ export default function Gantt({
                         </div>
                         {drag?.tipo === 'etapa' && drag.id === f.id && (
                           <span ref={(el) => dejarALaVista(el, posEtapa.ini * diaW)} className="gantt-drag-hint tnum">
-                            {enTramo(faseMovida(data, f, drag.delta))}
+                            {enTramo(trasFase?.fase ?? f)}
                             {drag.delta !== 0 && `, ${contar(Math.abs(drag.delta), 'día', 'días')} ${drag.delta > 0 ? 'después' : 'antes'}`}
                           </span>
                         )}

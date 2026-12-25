@@ -28,6 +28,17 @@ export function hueco(lista, fin, clave) {
   return fin.getBoundingClientRect().top - ancla.getBoundingClientRect().bottom;
 }
 
+// Cuánto falta para llegar al final. Mientras las filas se deslizan, `scrollHeight`
+// cuenta también lo que están corridas: parecía que alguien había subido a leer y
+// los mensajes siguientes quedaban debajo, sin verse (25 dic 2026). `offsetTop` no
+// cuenta el desplazamiento.
+export function faltaParaElFinal(lista, fin) {
+  if (!fin) return lista.scrollHeight - lista.scrollTop - lista.clientHeight;
+  const desde = fin.offsetParent === lista ? 0 : lista.offsetTop + lista.clientTop;
+  const alto = fin.offsetTop - desde + fin.offsetHeight + (parseFloat(globalThis.getComputedStyle?.(lista).paddingBottom) || 0);
+  return Math.max(0, Math.round(alto - lista.scrollTop - lista.clientHeight));
+}
+
 export function deslizar(lista, d) {
   if (!lista || !(d > 0)) return;
   const caja = lista.getBoundingClientRect();
