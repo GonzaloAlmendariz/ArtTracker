@@ -2337,6 +2337,10 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
 .acts-inspector-entrega .subir-archivos-fila { grid-template-columns: auto minmax(0, 1fr) 0 var(--subir-boton); }
 
 /* Lo de hoy, con fondo suave en la lista (dueño, 25 dic 2026). */
-.acts-fila[data-hoy]:not([data-elegida], .is-en-lote) { background: color-mix(in srgb, var(--primary) 7%, transparent); border-radius: var(--radius-control); }
+.acts-fila[data-hoy]:not([data-elegida], .is-en-lote)::before,
+.acts-fila[data-hoy]:not([data-elegida], .is-en-lote):hover::before {
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  clip-path: inset(0 0 0 0 round var(--radius-control));
+}
 .acts-pasos { display: inline-flex; justify-self: start; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
 .acts-pasos svg { width: var(--icon-micro); height: var(--icon-micro); }
