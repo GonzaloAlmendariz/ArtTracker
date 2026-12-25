@@ -3,6 +3,7 @@
 // abrirla, cuatro bloques: cómo va, qué pasó desde la última reunión de
 // estatus, qué viene en dos semanas y qué necesita. Todo sale de los datos
 // ya registrados; con los mismos datos, dice siempre lo mismo.
+import { avisosDelEquipo, causasDeProyecto, textoDeCausas } from './causas-de-proyecto.js';
 import {
   addDays, diffDays, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, fmtCorto, rangoMicro,
 } from './domain.js';
@@ -307,6 +308,8 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
   const nivel = enPausa ? 'pausa' : salud.sinPlan && salud.nivelSalud === 'estable' ? 'sin-plan' : salud.nivelSalud;
   const dicha = { ...salud, nivelSalud: nivel };
   const propias = (atenciones ?? calcularAtenciones(data, hoy)).filter((item) => item.proyectoId === proyecto.id);
+  const causas = enPausa ? [] : causasDeProyecto(data, proyecto, hoy);
+  const avisos = enPausa ? [] : avisosDelEquipo(data, proyecto.id, hoy);
   return {
     proyectoId: proyecto.id,
     nombre: String(proyecto.nombre ?? '').trim() || 'Proyecto sin nombre',
@@ -323,6 +326,7 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
       avance: salud.avance,
       // Lo principal solo cuando no va bien: con «Bien» no hay nada que nombrar.
       principal: conMotivo(nivel) ? salud.principal?.label ?? null : null,
+      factor: conMotivo(nivel) ? salud.principal?.id ?? null : null,
       accionSiguiente: salud.accionSiguiente,
     },
     fechaFinal: fechaFinalFrenteAlPlan(proyecto),
@@ -332,6 +336,11 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
     paso: queHaPasado(data, proyecto, desde, hoy),
     viene: queViene(data, proyecto, hoy),
     necesita: queNecesita(propias, proyecto.id),
+    causas,
+    // Solo lo que nombra a una actividad: "Va por detrás del plan" ya no se dice.
+    causa: textoDeCausas(causas),
+    avisos,
+    trabado: avisos.some((aviso) => aviso.estado === 'trabada'),
   };
 }
 
@@ -347,7 +356,7 @@ export function fechaFinalFrenteAlPlan(proyecto) {
 const porFecha = (a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999');
 // En pausa, al final: no piden atención mientras esperan. Sin plan, antes de
 // los que van bien.
-const lugarPorEstado = (p) => (p.enPausa ? 3 : p.salud.nivel === 'estable' ? 2 : p.salud.nivel === 'sin-plan' ? 1 : 0);
+const lugarPorEstado = (p) => (p.enPausa ? 3 : p.trabado ? 0 : p.salud.nivel === 'estable' ? 2 : p.salud.nivel === 'sin-plan' ? 1 : 0);
 const porAtencion = (a, b) => lugarPorEstado(a) - lugarPorEstado(b) || a.salud.puntaje - b.salud.puntaje || porFecha(a, b);
 const porEtapa = (a, b) => ETAPAS_ESTUDIO.indexOf(a.etapaEstudio) - ETAPAS_ESTUDIO.indexOf(b.etapaEstudio) || porFecha(a, b);
 
@@ -383,7 +392,8 @@ export function gruposDeCartera(proyectos, agrupar = 'atencion') {
   const ordenados = [...proyectos].sort(porAtencion);
   const grupos = agrupar === 'etapa'
     ? ETAPAS_ESTUDIO.map((id) => ({ id, titulo: ETAPA_ESTUDIO_LABEL[id], proyectos: ordenados.filter((p) => p.etapaEstudio === id) }))
-    : GRUPOS_ATENCION.map(({ id, titulo, niveles }) => ({ id, titulo, proyectos: ordenados.filter((p) => niveles.includes(p.salud.nivel)) }));
+    // Quien dijo "Trabada" sube el proyecto; el estado que calcula la app sigue igual.
+    : GRUPOS_ATENCION.map(({ id, titulo, niveles }) => ({ id, titulo, proyectos: ordenados.filter((p) => (p.trabado ? id === 'atencion' : niveles.includes(p.salud.nivel))) }));
   const puestos = new Set(grupos.flatMap((g) => g.proyectos));
   const sueltos = ordenados.filter((p) => !puestos.has(p));
   return [...grupos, { id: 'otros', titulo: agrupar === 'etapa' ? 'Sin etapa' : 'Otros', proyectos: sueltos }].filter((g) => g.proyectos.length);
@@ -458,8 +468,11 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   // Indicadores (dueño, 22 dic): cifra y rótulo, no una frase; un cero no se
   // muestra. `ids`: los proyectos que cuenta cada cifra, para dejarlos
   // en la lista; `hechos` son los movimientos contados de cada uno.
-  const deNivel = (nivel, etiqueta, tono) => (conteo[nivel]
-    ? { valor: conteo[nivel], etiqueta, tono, ids: proyectos.filter((p) => p.salud.nivel === nivel).map((p) => p.proyectoId) } : null);
+  const contar = (sirve, etiqueta, tono) => {
+    const ids = proyectos.filter(sirve).map((p) => p.proyectoId);
+    return ids.length ? { valor: ids.length, etiqueta, tono, ids } : null;
+  };
+  const deNivel = (nivel, etiqueta, tono) => contar((p) => p.salud.nivel === nivel, etiqueta, tono);
   const deHechos = (filtro, etiqueta) => {
     const contados = proyectos.map((p) => [p.proyectoId, p.paso.hechos.filter(filtro)]).filter(([, hechos]) => hechos.length);
     return contados.length ? {
@@ -470,7 +483,9 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   const entregable = (...cambios) => (h) => h.tipo === 'entregable' && cambios.includes(h.cambio);
   const estado = [
     { valor: proyectos.length, etiqueta: 'Proyectos' },
-    deNivel('estable', 'Van bien', 'ok'),
+    // Con una respuesta "Trabada" no se dice a la vez que va bien.
+    contar((p) => p.salud.nivel === 'estable' && !p.trabado, 'Van bien', 'ok'),
+    contar((p) => p.trabado, 'Trabados', 'warn'),
     deNivel('vigilado', 'En observación', 'warn'),
     deNivel('comprometido', 'En riesgo', 'danger'),
     deNivel('critico', 'En situación crítica', 'danger'),

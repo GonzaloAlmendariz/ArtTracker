@@ -38,7 +38,8 @@ function Entregas({ ventana, entregas }) {
 
 // `tramos` y `entregas` se pueden pasar sueltos para dibujar una sola
 // actividad en su fila (Resumen del proyecto).
-export default function LineaProyecto({ linea, ventana, hoy, color, orden = 0 }) {
+// `era`: dónde estaba la barra, para comparar ({ inicio, fin }).
+export default function LineaProyecto({ linea, ventana, hoy, color, orden = 0, era = null }) {
   // Lo atrasado que quedó antes de lo que se ve: una marca en el borde.
   const antes = [
     ...linea.tramos.filter((t) => t.estado === 'atrasada' && t.fin < ventana.desde).map((t) => `${t.nombre}: vencida el ${fmtCorto(t.fin)}`),
@@ -51,6 +52,7 @@ export default function LineaProyecto({ linea, ventana, hoy, color, orden = 0 })
         {ventana.meses.filter((m) => m.empieza).map((m) => <i key={m.dia} className="linea-mes" style={{ left: `${lugarEn(ventana, m.dia)}%` }} />)}
         {linea.inicio && linea.fin && <i className="linea-base" style={caja(ventana, linea.inicio, linea.fin)} />}
         {hoy <= ventana.hasta && <span className="linea-hoy" style={{ left: `${lugarEn(ventana, hoy)}%` }} />}
+        {era && era.fin >= ventana.desde && <i className="linea-era" title={`Antes: ${fmtCorto(era.inicio)} a ${fmtCorto(era.fin)}`} style={caja(ventana, era.inicio, era.fin)} />}
         {[...linea.tramos].sort((a, b) => CAPA[a.estado] - CAPA[b.estado]).map((t) => (
           t.fin < ventana.desde ? null : (
             <i key={t.id} className="linea-tramo" data-estado={t.estado} data-sigue={t.inicio < ventana.desde || undefined}

@@ -90,6 +90,14 @@
 .ficha-dato-nombre:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-compact); }
 .ficha-dato-union { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); color: var(--text-soft); font-size: var(--text-note); font-weight: 400; letter-spacing: 0; }
 .ficha-dato-union[data-tono="aviso"] { color: var(--warn-fg); font-weight: 500; }
+/* Quién tiene la próxima entrega y el feriado en que cae. */
+.ficha-dato-turno { flex: 1 0 100%; display: grid; gap: var(--space-1); margin: var(--space-1) 0 0; padding: 0; list-style: none; font-size: var(--text-note); font-weight: 400; line-height: 1.4; letter-spacing: 0; }
+.ficha-dato-turno li { display: flex; align-items: center; gap: var(--space-2); color: var(--text); }
+.ficha-dato-turno li + li { color: var(--text-soft); }
+.ficha-dato-turno .avatar { flex: none; width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); }
+.ficha-dato-feriado { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); letter-spacing: 0; }
+.ficha-dato-feriado .chip { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ficha-dato-feriado .chip svg { width: var(--icon-compact); height: var(--icon-compact); }
 /* El estado que el plan ya pide: punteado, se acepta o se descarta. */
 .ficha-sugerido { white-space: nowrap; display: inline-flex; align-items: center; border: 1px dashed var(--border-strong); border-radius: var(--radius-pill); color: var(--text-soft); }
 .ficha-sugerido > button:first-child { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control); padding: 0 0 0 var(--space-3); border: 0; border-radius: inherit; background: none; color: inherit; font: inherit; font-size: var(--text-note); font-weight: 500; }
@@ -295,60 +303,6 @@
 .ficha-economica-linea small { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-caption); line-height: 1.3; }
 .ficha-economica-origen { color: var(--text-faint); font-size: var(--text-caption); }
 
-/* Fechas clave (solo lectura): filas de lista como «Qué se viene» de
-   Coordinación. Fecha en su propia columna de ancho fijo para alinear. */
-.ficha-fechas-clave .view-region-body { align-items: stretch; }
-.ficha-fechas-meta-vencida { color: var(--danger-fg); font-weight: 600; }
-.ficha-resumen-card .ficha-fechas-sin-aprobacion { color: var(--text-soft); }
-.ficha-fechas-enlace {
-  padding: 0; border: 0; background: transparent;
-  color: var(--primary); font: inherit; font-weight: 600; cursor: pointer;
-}
-.ficha-fechas-enlace:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent); border-radius: var(--radius-compact); }
-.ficha-fechas-lista { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.ficha-fechas-lista li > button {
-  width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr);
-  align-items: start; gap: var(--space-2);
-  min-height: var(--h-subnav-item); padding: var(--space-1) var(--space-2);
-  border: 0; border-radius: var(--radius-control); background: transparent; text-align: left;
-}
-.ficha-fechas-lista li > button:hover { background: var(--surface-2); }
-.ficha-fechas-lista li > button:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
-.ficha-fechas-icono {
-  width: var(--size-control-compact); height: var(--size-control-compact);
-  display: grid; place-items: center; border-radius: var(--radius-small);
-  background: var(--surface-2); color: var(--text-soft);
-}
-.ficha-fechas-icono svg { width: var(--icon-standard); height: var(--icon-standard); }
-.ficha-fechas-lista li[data-estado="vencida"] .ficha-fechas-icono { background: var(--danger-bg); color: var(--danger-fg); }
-.ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-icono { background: var(--success-bg); color: var(--success-fg); }
-.ficha-fechas-detalle { min-width: 0; display: grid; gap: 1px; }
-/* El título se lee entero aunque la columna sea angosta: envuelve. */
-.ficha-fechas-detalle strong {
-  overflow-wrap: anywhere; color: var(--text);
-  font-size: var(--text-note); font-weight: 600; line-height: 1.35;
-}
-.ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-detalle strong { color: var(--text-soft); }
-/* Segunda línea: fecha (columna fija), plazo y responsables. */
-.ficha-fechas-meta {
-  min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-1);
-  color: var(--text-faint); font-size: var(--text-caption);
-}
-.ficha-fechas-fecha { flex: none; min-width: 2.75rem; color: var(--text-soft); font-weight: 600; white-space: nowrap; }
-.ficha-fechas-resp { min-width: 0; margin-left: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); }
-.ficha-fechas-resp.ficha-fechas-sin { color: var(--text-faint); }
-.ficha-fechas-avatares { display: inline-flex; margin-left: auto; }
-/* 18 dic: a 20 px con letra de 10 el avatar se perdía junto a la fecha;
-   al tamaño compacto de la app se lee quién lleva cada fecha. */
-.ficha-fechas-avatares .avatar { width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); border: 2px solid var(--surface); box-sizing: content-box; }
-.ficha-fechas-avatares .avatar + .avatar { margin-left: -4px; }
-.ficha-fechas-plazo {
-  flex: none; padding: 1px var(--space-1); border-radius: var(--radius-pill);
-  background: var(--surface-2); color: var(--text-soft);
-  font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
-}
-.ficha-fechas-lista li[data-estado="vencida"] .ficha-fechas-plazo { background: var(--danger-bg); color: var(--danger-fg); }
-.ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-plazo { background: var(--success-bg); color: var(--success-fg); }
 .ficha-resumen-card .ficha-resumen-hito.is-vencido small { color: var(--danger-fg); }
 
 /* Lo conversado: el último «Estado:» de reuniones y notas, y lo comprometido.
@@ -394,14 +348,13 @@
 .ficha :is(.ficha-region-propuesta, .ficha-plan, .ficha-solo-titulo) > .view-region-head { flex-wrap: nowrap; align-items: center; }
 .ficha :is(.ficha-region-propuesta, .ficha-plan, .ficha-solo-titulo) .view-region-head-copy { flex: 1 1 auto; min-width: 0; }
 .ficha-propuesta-area { height: 100%; min-height: var(--row-tall); resize: none; }
-/* Una sola columna (iPad vertical y teléfono): las fechas suben junto al
-   plan y lo que se consulta poco queda al final. */
+/* Una sola columna (iPad vertical y teléfono): lo que se consulta poco queda
+   al final. */
 @container proyecto (max-width: 860px) {
   .ficha-columnas { grid-template-columns: minmax(0, 1fr); }
   .ficha-columnas > :is(.ficha-col-main, .ficha-resumenes) { display: contents; }
-  .ficha-columnas > .ficha-resumenes > .ficha-fechas-clave { order: 1; }
   .ficha-columnas > .ficha-col-main > :is(.ficha-fila-final, .ficha-region-propuesta, .ficha-region-datos, .ficha-region-datos ~ *) { order: 2; }
-  .ficha-columnas > .ficha-resumenes > :not(.ficha-fechas-clave) { order: 1; }
+  .ficha-columnas > .ficha-resumenes > * { order: 1; }
   .ficha-columnas .ficha-agregar { order: 2; }
 }
 /* Proyecto nuevo: sin nada en el carril, el plan usa todo el ancho. */
