@@ -459,7 +459,7 @@ export function StoreProvider({ children }) {
       });
       return archivo ? { nombre: archivo.name, datos: datosDeExportacion(JSON.parse(await archivo.text())) } : null;
     } catch {
-      setError(errorConPaso('Ese archivo no es una exportación de ArtTracker.', 'Tus datos actuales no cambiaron. Elige el archivo que crea Más opciones › Exportar datos.'));
+      setError(errorConPaso('Ese archivo no es una exportación de ArtTracker o está dañado.', 'Tus datos actuales no cambiaron. Elige el archivo que crea Más opciones › Exportar datos.'));
       return null;
     }
   }, []);

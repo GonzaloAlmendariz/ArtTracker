@@ -11,6 +11,8 @@
 // - Si el error no dice nada de descargas pero el servidor ya publicó otra
 //   versión (pestaña abierta durante una publicación), recarga sola una vez:
 //   las piezas de dos versiones mezcladas fallan de formas variadas.
+// - `deTodaLaApp`: el que va en la raíz (main.jsx). Lo que falla fuera de una
+//   sección, como un dato sin fecha que lee el menú, dejaba todo en blanco.
 import { Component, Fragment } from 'react';
 import { EmptyState } from './ui.jsx';
 import { IconAlerta } from '../lib/icons.js';
@@ -62,7 +64,7 @@ export default class LimiteDeSeccion extends Component {
   }
 
   reintentar() {
-    if (this.state.versionNueva || esErrorDeCargaDeModulo(this.state.error)) {
+    if (this.props.deTodaLaApp || this.state.versionNueva || esErrorDeCargaDeModulo(this.state.error)) {
       (this.props.alRecargar ?? recargarPagina)();
       return;
     }
@@ -73,17 +75,18 @@ export default class LimiteDeSeccion extends Component {
     const { error, intento } = this.state;
     if (!error) return <Fragment key={intento}>{this.props.children}</Fragment>;
     const deCarga = this.state.versionNueva || esErrorDeCargaDeModulo(error);
+    const { deTodaLaApp } = this.props;
     return (
-      <div className="seccion-con-error" role="alert">
+      <div className="seccion-con-error" data-toda-la-app={deTodaLaApp || undefined} role="alert">
         <div className="panel seccion-con-error-tarjeta">
           <EmptyState
             variant="compact"
             Icon={IconAlerta}
-            title="Esta sección no se pudo abrir"
-            description={deCarga
+            title={deTodaLaApp ? 'ArtTracker no se pudo abrir' : 'Esta sección no se pudo abrir'}
+            description={deTodaLaApp ? 'Tus datos no se tocaron. Vuelve a cargar la página.' : deCarga
               ? 'No se pudo cargar. Es posible que haya una versión nueva de ArtTracker. Tus datos no se tocaron. Vuelve a intentar para recargar la página, o elige otra sección.'
               : 'Algo falló al mostrarla. Tus datos no se tocaron. Vuelve a intentar o elige otra sección en el menú.'}
-            actions={<button type="button" className="btn-cta" onClick={this.reintentar}>Volver a intentar</button>}
+            actions={<button type="button" className="btn-cta" onClick={this.reintentar}>{deTodaLaApp ? 'Volver a cargar' : 'Volver a intentar'}</button>}
           />
         </div>
       </div>

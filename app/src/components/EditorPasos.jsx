@@ -7,10 +7,12 @@
 //     para no perderlo si se da por terminado sin tocar «Agregar».
 //   enVivo: cada tecla llega a quien lo usa (un formulario sin guardar aún);
 //     sin él, el cambio se guarda al salir del campo.
+//   enfocarNuevo: al abrir, el cursor queda en la fila de agregar.
 import { useRef, useState } from 'react';
 import { IconAgregar, IconArrastrar, IconCerrar, IconHecha } from '../lib/icons.js';
 import { MAX_PASOS, MAX_TEXTO_PASO, pasosDesdeTextos } from '../lib/pasos.js';
 import { useArrastreDeLista } from '../lib/use-arrastre-de-lista.js';
+import { useGuardarAlSalir } from './useGuardarAlSalir.js';
 import './editor-pasos.css';
 
 // Un campo que crece con su texto, para leer entero un paso largo. El renglón
@@ -27,11 +29,9 @@ function CampoPaso({ campoRef, largo = MAX_TEXTO_PASO, value, onCambio, ...props
 function FilaPaso({ nombre, largo, paso, numero, total, arrastrando, enVivo, onEditar, onQuitar, onMover, onAgarrar, alSeguir }) {
   // Se guarda al salir del campo; vacía, vuelve a lo que decía.
   const [texto, setTexto] = useState(null);
-  const guardar = () => {
-    const limpio = texto?.trim();
-    if (limpio && limpio !== paso.texto) onEditar(paso.id, limpio);
-    setTexto(null);
-  };
+  const limpio = texto?.trim();
+  const guardarPendiente = useGuardarAlSalir(limpio && limpio !== paso.texto ? () => onEditar(paso.id, limpio) : null);
+  const guardar = () => { guardarPendiente(); setTexto(null); };
   return (
     <li data-paso={paso.id} data-arrastrando={arrastrando || undefined} data-hecho={paso.hecho || undefined}>
       <button type="button" className="editor-pasos-agarre" disabled={total < 2}
@@ -61,7 +61,7 @@ function FilaPaso({ nombre, largo, paso, numero, total, arrastrando, enVivo, onE
 }
 
 // `nombre`, `maximo` y `largo`: para otra lista con las mismas filas.
-export default function EditorPasos({ nombre = 'paso', maximo = MAX_PASOS, largo = MAX_TEXTO_PASO, enVivo = false, pasos, nuevo, onNuevo, onAgregar, onEditar, onQuitar, onOrdenar }) {
+export default function EditorPasos({ nombre = 'paso', maximo = MAX_PASOS, largo = MAX_TEXTO_PASO, enVivo = false, enfocarNuevo = false, pasos, nuevo, onNuevo, onAgregar, onEditar, onQuitar, onOrdenar }) {
   const listaRef = useRef(null);
   const nuevoRef = useRef(null);
   const ids = pasos.map((paso) => paso.id);
@@ -93,7 +93,7 @@ export default function EditorPasos({ nombre = 'paso', maximo = MAX_PASOS, largo
       {libres > 0 ? (
         <div className="editor-pasos-nuevo">
           <span className="editor-pasos-numero tnum" aria-hidden="true">{pasos.length + 1}</span>
-          <CampoPaso campoRef={nuevoRef} largo={largo} value={nuevo} aria-label={`Nuevo ${nombre}`} placeholder={`Nuevo ${nombre}`} onCambio={onNuevo}
+          <CampoPaso campoRef={nuevoRef} largo={largo} value={nuevo} aria-label={`Nuevo ${nombre}`} placeholder={`Nuevo ${nombre}`} autoFocus={enfocarNuevo} onCambio={onNuevo}
             onPaste={(evento) => {
               // Una lista pegada desde otro lado entra repartida en pasos.
               const pegado = evento.clipboardData.getData('text');

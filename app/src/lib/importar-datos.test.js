@@ -47,3 +47,10 @@ test('deshacer devuelve todo, también después de guardar en el servidor', () =
   assert.deepEqual(vuelta.catalogos, copia(datos).catalogos);
   assert.equal(vuelta.bitacora.length, datos.bitacora.length + 1);
 });
+
+test('un archivo con una actividad sin fecha se rechaza: dejaba la app en blanco', () => {
+  const con = (cambiar) => { const d = copia(quitarSecretos(demo())); cambiar(d); return d; };
+  assert.throws(() => datosDeExportacion(con((d) => { d.micros[0].fecha = null; })), /sin fecha/);
+  assert.throws(() => datosDeExportacion(con((d) => { Object.assign(d.macros[0], { inicio: null, fin: null }); })), /sin fecha/);
+  assert.ok(datosDeExportacion(con((d) => { d.macros[0].fin = null; })));
+});

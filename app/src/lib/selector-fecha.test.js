@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  acotar, acotarRango, atajosDeFecha, casillasDelMes, diasHabiles, fechaCorta, fechaLarga,
+  acotar, acotarRango, anioPosible, atajosDeFecha, casillasDelMes, diasHabiles, fechaCorta, fechaLarga,
   fichasDeFecha, mesMas, permitido, primerDiaLibre, relativo, rangoLegible } from './selector-fecha.js';
+import { sugerenciasDeFecha } from './fechas-naturales.js';
 
 const HOY = '2026-09-28'; // lunes
 const feriados = new Set(['2026-10-08']);
@@ -105,4 +106,12 @@ test('un rango se lee como un día o como del… al…, con el año solo si no e
   assert.equal(rangoLegible('2026-09-28', '2026-10-02', '2026-09-30'), 'Del lun 28 set al vie 2 oct');
   assert.equal(rangoLegible('2026-12-31', '2027-01-04', '2026-09-30'), 'Del jue 31 dic al lun 4 ene 2027');
   assert.equal(rangoLegible('', '2026-10-02'), '');
+});
+
+test('un año mal escrito no se propone', () => {
+  assert.deepEqual(sugerenciasDeFecha('15/1/180', HOY), []);
+  assert.equal(anioPosible('2207-01-15', HOY), false);
+  assert.equal(anioPosible('1800-01-15', HOY), false);
+  assert.equal(anioPosible('2019-01-15', HOY), true);
+  assert.equal(anioPosible('2030-01-15', HOY), true);
 });

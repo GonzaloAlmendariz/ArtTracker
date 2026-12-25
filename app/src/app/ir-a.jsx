@@ -7,6 +7,7 @@ import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
 import { apilar, destacarDeRuta, etiquetaDeRuta, guardarPila, leerPila, lugarDeRuta, pilaAlLlegar } from '../lib/retorno.js';
 import { esPublicoEquipo, NOMBRE_PARA_EL_EQUIPO } from './destinos.js';
+import { anotarLugarParaAtras } from '../components/useAtrasCierra.js';
 import { IconCerrar, IconVolver } from '../lib/icons.js';
 import './volver-a.css';
 
@@ -71,6 +72,7 @@ export function useIrA() {
 export function useRetornoEnShell() {
   const location = useLocation();
   useEffect(() => {
+    anotarLugarParaAtras();
     const ruta = `${location.pathname}${location.search}`;
     fijarPila(pilaAlLlegar(pila, ruta, { esSalto: Boolean(location.state?.salto), esRetorno: Boolean(location.state?.retornando) }));
     if (location.state?.restaurarScroll) restaurarScroll(location.state.restaurarScroll);
@@ -81,6 +83,9 @@ export function useRetornoEnShell() {
 // nueva se abre arriba, y con «Atrás» se vuelve al punto donde se estaba. En
 // Mac y iPad lo que se desplaza es el cuerpo de la página: también vuelve.
 const CAJAS = ['.app-main', '.app-main .page-frame-body'];
+// El panel del lado también vuelve, si muestra lo mismo que al salir.
+const PANELES = ['.app-main .cal-day-list', '.app-main .cal-inspector', '.app-main .entregables-inspector'];
+const loQueMuestra = (panel) => panel.getAttribute('aria-label') ?? panel.querySelector('h2, h3')?.textContent ?? '';
 export function useSeccionArriba() {
   const location = useLocation();
   const tipo = useNavigationType();
@@ -89,8 +94,10 @@ export function useSeccionArriba() {
   useEffect(() => {
     // En captura: la caja entra después, cuando la app termina de abrir.
     const anotar = (e) => {
-      const cual = CAJAS.find((caja) => e.target.matches?.(caja));
-      if (cual) puntos.current.set(actual.current.key, { ...puntos.current.get(actual.current.key), [cual]: e.target.scrollTop });
+      const cual = [...CAJAS, ...PANELES].find((caja) => e.target.matches?.(caja));
+      if (!cual) return;
+      const punto = PANELES.includes(cual) ? { top: e.target.scrollTop, de: loQueMuestra(e.target) } : { top: e.target.scrollTop };
+      puntos.current.set(actual.current.key, { ...puntos.current.get(actual.current.key), [cual]: punto });
     };
     document.addEventListener('scroll', anotar, { capture: true, passive: true });
     return () => document.removeEventListener('scroll', anotar, { capture: true });
@@ -108,7 +115,7 @@ export function useSeccionArriba() {
       if (previa.pathname !== location.pathname) caja.scrollTop = 0;
       return undefined;
     }
-    const guardados = { '.app-main': 0, ...puntos.current.get(location.key) };
+    const guardados = { '.app-main': { top: 0 }, ...puntos.current.get(location.key) };
     if (location.state?.destacar) delete guardados['.app-main .page-frame-body'];
     let cuadro = 0;
     let intentos = 0;
@@ -116,8 +123,9 @@ export function useSeccionArriba() {
     // alguien la mueve, manda quien la mueve.
     const volver = () => {
       let faltan = false;
-      for (const [cual, top] of Object.entries(guardados)) {
+      for (const [cual, { top, de }] of Object.entries(guardados)) {
         const el = document.querySelector(cual);
+        if (el && de !== undefined && loQueMuestra(el) !== de) continue;
         if (el) el.scrollTop = top;
         if (top && !(el?.scrollTop >= top - 1)) faltan = true;
       }

@@ -33,6 +33,7 @@ import './app/movimiento.css';
 import './app/piezas.css';
 import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
+import LimiteDeSeccion from './components/LimiteDeSeccion.jsx';
 import { instalarSalidaDeGlobos } from './lib/salida-globos.js';
 import { instalarSalidaDeDialogos } from './lib/salida-dialogos.js';
 import { vigilarPaginaFija } from './lib/pagina-suelta.js';
@@ -87,7 +88,9 @@ function ArtTrackerRoot() {
       {/* Abajo a la izquierda, junto al riel: a la derecha tapaba los botones del pie
           de diálogos y paneles de detalle (Guardar, Cancelar). */}
       <LayerProvider toast={{ position: 'bottomStart', maxVisible: 3, inset: { bottom: 0, start: 72 } }}>
-        <App tema={tema} onCambiarTema={cambiarTema} />
+        <LimiteDeSeccion deTodaLaApp seccion="ArtTracker">
+          <App tema={tema} onCambiarTema={cambiarTema} />
+        </LimiteDeSeccion>
       </LayerProvider>
     </Theme>
   );

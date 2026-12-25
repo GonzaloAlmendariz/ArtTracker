@@ -24,6 +24,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import CrucesDeHorario from '../../components/CrucesDeHorario.jsx';
 import SelectorHora from '../../components/SelectorHora.jsx';
+import { cambiosDelFormulario } from '../../lib/cambios-del-formulario.js';
 import { finTrasInicio } from '../../lib/selector-hora.js';
 import { Avatar } from '../../components/ui.jsx';
 import { IconAgregar, IconCerrar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
@@ -31,6 +32,13 @@ import InvitacionGoogle, { invitacionInicial, sincronizarConGoogle, useGoogleCal
 
 let secuencia = 0;
 const nuevoPunto = (titulo = '') => ({ id: `p${Date.now().toString(36)}${(secuencia += 1)}`, titulo });
+
+// Una reunión ya agendada, como la usa este formulario.
+const datosDeReunion = (evento) => ({
+  titulo: evento.titulo, contraparte: evento.reunionParticular?.contraparte ?? '', fecha: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin,
+  proyectoId: evento.proyectoId, proyectoIds: proyectosDeAgendada(evento), responsableIds: evento.responsableIds, enlace: evento.enlace,
+  agenda: evento.reunionParticular?.agenda ?? [], vinculo: evento.reunionParticular?.vinculo ?? null,
+});
 
 export default function AgendarReunion({ data, mutate, evento = null, propuesta = null, onCerrar, restoreFocusRef = null }) {
   const toast = useToast();
@@ -102,6 +110,11 @@ export default function AgendarReunion({ data, mutate, evento = null, propuesta 
   ));
 
   const agenda = puntosLimpios(puntos);
+  const escrito = {
+    titulo, contraparte, fecha, horaInicio, horaFin, proyectoId, proyectoIds, responsableIds, enlace, agenda,
+    vinculo: vinculoParaGuardar(opcionesVinculo.find((opcion) => opcion.value === vinculoValor)),
+  };
+  const [alAbrir] = useState(escrito);
   const conflictos = useMemo(() => calcularConflictosParaEvento(data, { id: evento?.id, titulo, fecha, horaInicio, horaFin, responsableIds }), [data, evento?.id, titulo, fecha, horaInicio, horaFin, responsableIds]);
   const horarioValido = Boolean(horaInicio && horaFin && horaFin > horaInicio);
   const tituloValido = titulo.trim().length > 0;
@@ -118,10 +131,10 @@ export default function AgendarReunion({ data, mutate, evento = null, propuesta 
 
   const guardar = async ({ sinGoogle = false } = {}) => {
     if (!valido || enviando) return;
-    const vinculo = vinculoParaGuardar(opcionesVinculo.find((opcion) => opcion.value === vinculoValor));
-    const campos = camposReunionAgendada({
-      titulo, contraparte, fecha, horaInicio, horaFin, proyectoId, proyectoIds, responsableIds, enlace, agenda, vinculo,
-    });
+    // Lo cambiado aquí sobre la reunión como está ahora, por si otra persona la
+    // corrigió con la ventana abierta.
+    const actual = evento && (data.eventos.find((e) => e.id === evento.id) ?? evento);
+    const campos = camposReunionAgendada(actual ? { ...datosDeReunion(actual), ...cambiosDelFormulario({ ...escrito, antes: alAbrir, ahora: actual }) } : escrito);
     // Primero Google: si no se pudo enviar la invitación, el diálogo sigue
     // abierto con el motivo y la opción de agendar sin ella.
     let deGoogle = {};
@@ -129,7 +142,7 @@ export default function AgendarReunion({ data, mutate, evento = null, propuesta 
       setEnviando(true);
       setErrorGoogle(null);
       try {
-        deGoogle = await sincronizarConGoogle({ data, campos, evento, invitacion, conectado: Boolean(google?.conectado) });
+        deGoogle = await sincronizarConGoogle({ data, campos, evento: actual, invitacion, conectado: Boolean(google?.conectado) });
       } catch (e) {
         setErrorGoogle(e.message || 'Google Calendar no respondió.');
         setEnviando(false);
@@ -142,8 +155,8 @@ export default function AgendarReunion({ data, mutate, evento = null, propuesta 
     if (evento) {
       mutate(mut.updEvento(evento.id, {
         ...campos,
-        ubicacion: evento.ubicacion ?? '',
-        reunionParticular: { ...campos.reunionParticular, reunionId: previa?.reunionId ?? null },
+        ubicacion: actual.ubicacion ?? '',
+        reunionParticular: { ...campos.reunionParticular, reunionId: actual.reunionParticular?.reunionId ?? null },
       }));
       toast({ body: invitada || (deGoogle.google && evento.google) ? 'Se actualizó la reunión y Google avisó a los invitados.' : 'Se actualizó la reunión agendada.', uniqueID: 'reunion-agendada' });
     } else {

@@ -23,6 +23,7 @@
 }
 .cat-color[aria-expanded="true"] { border-color: var(--primary-border); }
 .cat-color-muestra { width: var(--space-4); height: var(--space-4); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.cat-repetido { grid-column: 1 / -1; margin: 0; font-size: var(--text-note); color: var(--danger-fg); }
 .cat-fila-paleta { grid-column: 1 / -1; padding: var(--space-1) 0 var(--space-1); }
 /* Angosto: sin la vista previa, el nombre ocupa su lugar. */
 @media (max-width: 600px) {

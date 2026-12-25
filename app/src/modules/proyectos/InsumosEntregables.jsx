@@ -172,11 +172,6 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const edicionInsumo = edicionActiva?.kind === 'insumo' ? borradorEdicionActiva : null;
   const modoTrabajoActivo = Boolean(modoCreacion || edicionActiva);
   const razonNuevoEntregable = razonEntregableIncompleto(nuevoEntregable);
-  const elementoEliminarBorrador = elementoEliminar
-    ? borradoresEdicion[`${elementoEliminar.kind}:${elementoEliminar.item.id}`]
-    : null;
-  const elementoEliminarTieneBorrador = Boolean(elementoEliminar
-    && borradorTieneCambios(elementoEliminar.kind, elementoEliminar.item, elementoEliminarBorrador));
   const fallbackEliminacionRef = elementoEliminar?.kind === 'insumo'
     ? (proyecto.insumos.length === 1 ? primerInsumoRef : nuevoInsumoRef)
     : nuevoEntregableRef;
@@ -242,6 +237,15 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       return siguientes;
     });
   };
+
+  // Si otra persona elimina el insumo cuyo nombre se edita, su fila desaparece
+  // con lo escrito: se dice, en vez de perderlo en silencio.
+  const insumoPerdido = edicionInsumo && !proyecto.insumos.some((item) => item.id === edicionInsumo.id) ? edicionInsumo.id : null;
+  useEffect(() => {
+    if (!insumoPerdido) return;
+    toast({ body: 'Otra persona eliminó el insumo que editabas', uniqueID: 'insumo-eliminado' });
+    retirarBorradorEdicion('insumo', insumoPerdido);
+  }, [insumoPerdido]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abrirCreacionInsumo = (origen) => {
     origenCreacionInsumoRef.current = origen;
@@ -405,9 +409,16 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       return;
     }
 
-    retirarBorradorEdicion(elementoEliminar.kind, elementoEliminar.item.id);
-    mutate(mut.delSub(proyecto.id, coleccion, elementoEliminar.item.id));
-    setAnuncio(`${elementoEliminar.kind === 'insumo' ? 'Insumo' : 'Entregable'} eliminado: ${elementoEliminar.item.nombre}.`);
+    const { kind, item } = elementoEliminar;
+    const clave = `${kind}:${item.id}`;
+    const borrador = borradoresEdicion[clave];
+    retirarBorradorEdicion(kind, item.id);
+    aplicarConDeshacer({
+      toast, mutate, colecciones: COLECCIONES, uniqueID: 'entregable-eliminado',
+      cambio: mut.delSub(proyecto.id, coleccion, item.id),
+      mensaje: `${kind === 'insumo' ? 'Insumo' : 'Entregable'} eliminado: "${item.nombre}"`,
+      alDeshacer: () => borrador && setBorradoresEdicion((actuales) => ({ ...actuales, [clave]: borrador })),
+    });
     setElementoEliminar(null);
   };
 
@@ -571,11 +582,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           details={[
             { label: elementoEliminar.kind === 'insumo' ? 'Insumo' : 'Entregable', value: elementoEliminar.item.nombre },
             ...(elementoEliminar.kind === 'entregable' ? [{ label: 'Fecha', value: fechaDeEntrega(elementoEliminar.item) ? fmtLargo(elementoEliminar.item.fecha) : 'Por definir' }] : []),
-            ...(elementoEliminarTieneBorrador ? [{ label: 'Borrador', value: 'Se descartará junto con el registro' }] : []),
           ]}
-          note={elementoEliminarTieneBorrador
-            ? 'Esta acción retira el elemento y descarta su borrador local. No se puede deshacer.'
-            : 'Esta acción retira el elemento del proyecto y no se puede deshacer.'}
           onClose={() => setElementoEliminar(null)}
           onConfirm={confirmarEliminacion}
         >

@@ -17,7 +17,17 @@ import { entregableCerrado, entregableNoAplica } from '../lib/domain.js';
 import './control-proyecto.css';
 import SelectorFecha from './SelectorFecha.jsx';
 import { piezasDeNota } from '../lib/texto-corto.js';
+import { useGuardarAlSalir } from './useGuardarAlSalir.js';
 import { colorPintado } from '../lib/colorProyecto.js';
+
+function CampoEvidencia({ valor, onGuardar }) {
+  const [escrito, setEscrito] = useState(null);
+  const guardar = useGuardarAlSalir(escrito != null && escrito !== valor ? () => onGuardar(escrito) : null);
+  return (
+    <textarea value={escrito ?? valor} placeholder="Enlace, acuerdo, observación o criterio pendiente"
+      onChange={(e) => setEscrito(e.target.value)} onBlur={() => { guardar(); setEscrito(null); }} />
+  );
+}
 
 const COMPUERTAS = [
   {
@@ -243,9 +253,8 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                       </label>
                     </div>
                     <label className="compuerta-nota">Nota o evidencia
-                      <textarea key={`${control.id}-${control.nota ?? ''}`} defaultValue={control.nota ?? ''}
-                        placeholder="Enlace, acuerdo, observación o criterio pendiente"
-                        onBlur={(e) => e.target.value !== (control.nota ?? '') && actualizarControl(control, { nota: e.target.value }, 'Evidencia actualizada')} />
+                      <CampoEvidencia key={control.id} valor={control.nota ?? ''}
+                        onGuardar={(nota) => actualizarControl(control, { nota }, 'Evidencia actualizada')} />
                     </label>
                   </div>
                 </article>

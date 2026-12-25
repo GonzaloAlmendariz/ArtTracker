@@ -6,6 +6,7 @@ import { Dialog } from './DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { PALETA_ASIGNABLE } from '../lib/domain.js';
+import { conNombreDe } from '../lib/ficha-persona.js';
 import * as mut from '../lib/mutators.js';
 import { IconAgregar, IconEliminar } from '../lib/icons.js';
 import { cambioDeshacible } from '../lib/deshacer.js';
@@ -36,21 +37,31 @@ export function SelectorColor({ valor, onChange, etiqueta }) {
 // pulsarla y se cierra al elegir (dueño, 13 dic): con las once muestras
 // siempre a la vista, un toque de más cambiaba el color de una categoría, y
 // en pantallas angostas la paleta se apilaba en columna.
-function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
+// Un nombre que ya tiene otra fila no se guarda: queda el que había.
+function FilaCatalogo({ item, etiqueta, lista, onNombre, onColor, onEliminar }) {
   const [paleta, setPaleta] = useState(false);
   const antes = useRef('');
+  const [repetido, setRepetido] = useState(null); // lo escrito, mientras repite otro nombre
+  const [aviso, setAviso] = useState('');
+  const cambiar = (nombre) => {
+    const otra = conNombreDe(lista, nombre, item.id);
+    setRepetido(otra ? nombre : null);
+    setAviso(otra ? `Ya existe "${otra.nombre}". Se conserva "${antes.current}".` : '');
+    onNombre(otra ? antes.current : nombre);
+  };
   const nombreColor = PALETA_ASIGNABLE.find((c) => c.hex === item.color)?.nombre ?? 'Color';
   return (
     <div className="cat-fila">
       <span className="chip cat-vista" style={estiloAsignable(item.color)}>{item.nombre || '—'}</span>
       <input
         className="input cat-nombre"
-        value={item.nombre}
+        value={repetido ?? item.nombre}
+        aria-invalid={repetido !== null || undefined}
         aria-label={`Nombre de ${etiqueta}`}
-        onChange={(e) => onNombre(e.target.value)}
-        onFocus={() => { antes.current = item.nombre; }}
+        onChange={(e) => cambiar(e.target.value)}
+        onFocus={() => { antes.current = item.nombre; setAviso(''); }}
         // Un nombre vacío dejaría el estado o la categoría sin rótulo en toda la app.
-        onBlur={() => { if (!item.nombre.trim() && antes.current.trim()) onNombre(antes.current); }}
+        onBlur={() => { setRepetido(null); if (!item.nombre.trim() && antes.current.trim()) onNombre(antes.current); }}
       />
       <button
         type="button"
@@ -65,6 +76,7 @@ function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
       {onEliminar
         ? <IconButton danger label={`Eliminar ${item.nombre}`} Icon={IconEliminar} onClick={onEliminar} />
         : <span aria-hidden="true" />}
+      {aviso && <p className="cat-repetido" role="status">{aviso}</p>}
       {paleta && (
         <div className="cat-fila-paleta">
           <SelectorColor valor={item.color} etiqueta={item.nombre || etiqueta} onChange={(hex) => { onColor(hex); setPaleta(false); }} />
@@ -77,6 +89,7 @@ function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
 export default function Catalogos({ data, mutate, onCerrar }) {
   const [nueva, setNueva] = useState('');
   const cat = data.catalogos;
+  const nuevaRepetida = Boolean(conNombreDe(cat.categorias, nueva));
   // Borrar una categoría la quita de los proyectos que la usaban. El aviso
   // con Deshacer vive dentro del diálogo (U22): un aviso flotante quedaría
   // detrás del modal y no se podría pulsar.
@@ -112,6 +125,7 @@ export default function Catalogos({ data, mutate, onCerrar }) {
               key={c.id}
               item={c}
               etiqueta="la categoría"
+              lista={cat.categorias}
               onNombre={(v) => mutate(mut.updCategoria(c.id, { nombre: v }))}
               onColor={(v) => mutate(mut.updCategoria(c.id, { color: v }))}
               onEliminar={() => eliminarCategoria(c)}
@@ -125,9 +139,10 @@ export default function Catalogos({ data, mutate, onCerrar }) {
           )}
           <div className="cat-nueva">
             <TextInput label="Nueva categoría" isLabelHidden placeholder="Nueva categoría (p. ej. Evaluación de impacto)"
+              status={nuevaRepetida ? { type: 'error', message: 'Ya existe una categoría con este nombre.' } : undefined}
               value={nueva} onChange={setNueva} />
             <Button label="Agregar" variant="secondary" icon={<IconAgregar aria-hidden="true" />}
-              isDisabled={!nueva.trim()}
+              isDisabled={!nueva.trim() || nuevaRepetida}
               onClick={() => {
                 const usados = new Set(cat.categorias.map((c) => c.color));
                 const libre = PALETA_ASIGNABLE.find((p) => !usados.has(p.hex)) ?? PALETA_ASIGNABLE[0];
@@ -144,6 +159,7 @@ export default function Catalogos({ data, mutate, onCerrar }) {
               key={e.id}
               item={e}
               etiqueta="el estado"
+              lista={cat.estadosProyecto}
               onNombre={(v) => mutate(mut.updEstadoCatalogo(e.id, { nombre: v }))}
               onColor={(v) => mutate(mut.updEstadoCatalogo(e.id, { color: v }))}
             />

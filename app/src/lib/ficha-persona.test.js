@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cambiosDeFecha, cifrasDePersonas, conEseNombre, hechoDesdeElLunes } from './ficha-persona.js';
+import { cambiosDeFecha, cifrasDePersonas, conEseNombre, conNombreDe, hechoDesdeElLunes } from './ficha-persona.js';
 import { cambioDePersona, pasarA, trabajoParaTomar } from './quien-la-toma.js';
 
 const hoy = '2026-12-23'; // miércoles
@@ -57,4 +57,11 @@ test('quien está libre puede tomar lo que no tiene responsable y lo de quien ti
   assert.deepEqual(despues.macros.find((m) => m.id === 'z').responsableIds, ['b']);
   assert.equal(pasarA(suyas[0], null, 'a', '')(despues), despues, 'si alguien ya la tomó, no se pisa');
   assert.deepEqual(cambioDePersona({ responsableIds: [] }, null, 'b').responsableIds, ['b']);
+});
+
+test('una categoría con el nombre de otra se reconoce sin tildes ni mayúsculas', () => {
+  const lista = [{ id: 'a', nombre: 'Acreditación' }, { id: 'b', nombre: 'Encuesta' }];
+  assert.equal(conNombreDe(lista, ' acreditacion ', 'b')?.id, 'a');
+  assert.equal(conNombreDe(lista, 'Acreditación', 'a'), null);
+  assert.equal(conNombreDe(lista, ''), null);
 });

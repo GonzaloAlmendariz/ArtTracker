@@ -52,6 +52,7 @@ import { tipoDeMicro } from '../../lib/tipo-micro.js';
 import IconoPaso from './IconoPaso.jsx';
 import { MarcaFuera, useFueraDeVista } from './GanttFuera.jsx';
 import ScheduleImportDialog from './ScheduleImportDialog.jsx';
+import { useAtrasCierra } from '../../components/useAtrasCierra.js';
 import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
 import { abrirCronograma, AVISO_SIN_VENTANA, esVentanaCronograma, useReunionAbierta } from '../../lib/entre-ventanas.js';
 import ExplicarCambio from './ExplicarCambio.jsx';
@@ -76,7 +77,7 @@ import { productoEsDe } from '../../lib/que-te-toca.js';
 import GanttEntregableInspector from './GanttEntregableInspector.jsx';
 import { estadoDeActividad } from '../../lib/estado-actividad.js';
 import { duracionCss } from '../../lib/duracion-css.js';
-import { guardarVistaCronograma, leerVistaCronograma } from '../../lib/vista-cronograma.js';
+import { acotarVentana, guardarVistaCronograma, leerVistaCronograma } from '../../lib/vista-cronograma.js';
 import { useSalida } from '../../lib/use-salida.js';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
@@ -653,8 +654,7 @@ export default function Gantt({
 
   const modelo = useMemo(() => {
     if (!rangoNatural) return null;
-    const desde = ventanaVigente?.inicio ?? rangoNatural.inicio;
-    const hasta = ventanaVigente?.fin ?? rangoNatural.fin;
+    const { inicio: desde, fin: hasta } = acotarVentana(ventanaVigente ?? rangoNatural, hoy);
     const dias = [];
     for (let d = desde; d <= hasta; d = addDays(d, 1)) dias.push(d);
     const idx = new Map(dias.map((d, i) => [d, i]));
@@ -1380,15 +1380,17 @@ export default function Gantt({
   // aporta sus diálogos (Proyectos), se usan; si no (cronograma maestro en
   // Panorama), el Gantt abre su diálogo temporal equivalente con los mismos
   // mutadores. Nunca se edita estructura ni responsables desde aquí.
-  const editarEtapa = onEditarEtapa ?? ((etapa) => setFormTemporal({
+  const abrirFormTemporal = (campos) => setFormTemporal({ ...campos, antes: campos });
+  useAtrasCierra(Boolean(detalleVivo), cerrarInspector);
+  const editarEtapa = onEditarEtapa ?? ((etapa) => abrirFormTemporal({
     kind: 'etapa', id: etapa.id, proyectoId: etapa.proyectoId,
     nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin,
   }));
-  const editarMacro = onEditarMacro ?? ((m) => setFormTemporal({
+  const editarMacro = onEditarMacro ?? ((m) => abrirFormTemporal({
     kind: 'macro', id: m.id, proyectoId: m.proyectoId, nombre: m.nombre,
     inicio: m.inicio, fin: m.fin, predecesoraClave: m.predecesoraClave ?? null,
   }));
-  const editarMicro = onEditarMicro ?? ((mi) => setFormTemporal({
+  const editarMicro = onEditarMicro ?? ((mi) => abrirFormTemporal({
     kind: 'micro', id: mi.id, proyectoId: mi.proyectoId, nombre: mi.nombre,
     fecha: mi.fecha, dias: mi.dias ?? 1, predecesoraClave: mi.predecesoraClave ?? null,
   }));

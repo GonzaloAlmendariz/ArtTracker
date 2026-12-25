@@ -3,6 +3,7 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import { IconAlerta, IconHistorial } from '../lib/icons.js';
 import AppDialogHeader from './AppDialogHeader.jsx';
+import { useAtrasCierra } from './useAtrasCierra.js';
 import './confirm-action-dialog.css';
 
 export default function ConfirmActionDialog({
@@ -27,6 +28,7 @@ export default function ConfirmActionDialog({
   children,
 }) {
   const descriptionId = useId();
+  useAtrasCierra(true, () => { if (!busy) onClose(); });
 
   return (
     <Dialog

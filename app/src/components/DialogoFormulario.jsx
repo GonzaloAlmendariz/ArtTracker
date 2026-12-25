@@ -3,10 +3,12 @@
 // pregunta antes de descartar. «Cancelar» y ✕ son decisiones explícitas y
 // cierran directo (llaman a su handler sin pasar por onOpenChange).
 // Misma interfaz que el Dialog de Astryx: se importa como `Dialog`.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog as DialogAstryx } from '@astryxdesign/core/Dialog';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import { aplicarAtajoGuardar, botonPrincipal, esAtajoGuardar, textoAtajo } from '../lib/formulario-atajo.js';
+import { ignorarToqueRepetido } from '../lib/toque.js';
+import { useAtrasCierra } from './useAtrasCierra.js';
 import './dialogo-formulario.css';
 
 // Astryx corta a tres cuartos de la ventana: varios formularios quedaban con una
@@ -21,6 +23,7 @@ export function Dialog({ isOpen, onOpenChange, purpose, conserva = false, childr
   const esFormulario = purpose === 'form';
   // ⌘↵ / Ctrl+↵ guarda con el botón principal; si falta un dato, lo dice.
   const [falta, setFalta] = useState('');
+  useLayoutEffect(() => { if (isOpen) ignorarToqueRepetido(); }, [isOpen]);
   const alTeclear = (evento) => {
     if (!esAtajoGuardar(evento)) return;
     const r = aplicarAtajoGuardar(contenidoRef.current);
@@ -62,6 +65,7 @@ export function Dialog({ isOpen, onOpenChange, purpose, conserva = false, childr
     }
     onOpenChange?.(abierto);
   };
+  useAtrasCierra(Boolean(isOpen), () => alCambiarApertura(false));
 
   return (
     <>

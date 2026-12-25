@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigationType } from 'react-router-dom';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import { useRelevo } from '../../lib/use-relevo.js';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
@@ -124,6 +125,9 @@ function origenDe(grupo) {
   ].filter(Boolean).join(', ') || null;
 }
 
+// El último entregable elegido de cada proyecto, mientras la app sigue abierta.
+const ULTIMO_ELEGIDO = new Map();
+
 export default function EntregablesLane({
   cabeceraExtra = null,
   creacion: {
@@ -189,7 +193,10 @@ export default function EntregablesLane({
   const datosCamino = revision?.data ?? store?.data ?? { proyectos: [proyecto], macros: [], micros: [] };
   // Selección del inspector: por omisión, lo que espera tu revisión y, si no
   // hay nada, el próximo entregable. Llegar con uno señalado lo selecciona.
-  const [elegidoId, setElegidoId] = useState(entregableId ?? null);
+  // Al volver con Atrás sigue elegido el que se estaba leyendo.
+  const alVolver = useNavigationType() === 'POP';
+  const [elegidoId, setElegidoId] = useState(entregableId ?? (alVolver ? ULTIMO_ELEGIDO.get(proyecto.id) : null) ?? null);
+  useEffect(() => { ULTIMO_ELEGIDO.set(proyecto.id, elegidoId); }, [proyecto.id, elegidoId]);
   // El entregable recién creado llega con una marca y queda a la vista.
   const recientes = useRecienAgregados((proyecto.entregables ?? []).map((item) => item.id));
   const [nombrando, setNombrando] = useState(null);

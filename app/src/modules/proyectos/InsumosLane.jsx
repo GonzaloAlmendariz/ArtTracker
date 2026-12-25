@@ -19,6 +19,7 @@ import {
   IconRepetir,
 } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
+import { cambiosDelFormulario } from '../../lib/cambios-del-formulario.js';
 import MargenDeInsumo from './MargenDeInsumo.jsx';
 import { actividadesDelProyecto } from '../../lib/insumo-que-mueve.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
@@ -256,9 +257,9 @@ export default function InsumosLane({
       ) : null}
 
       {detalles && (
-        <DetallesInsumoDialog insumo={detalles} actividades={data ? actividadesDelProyecto(data, proyecto.id) : []} onCerrar={() => setDetalles(null)}
+        <DetallesInsumoDialog insumo={detalles} eliminado={!proyecto.insumos.some((insumo) => insumo.id === detalles.id)} actividades={data ? actividadesDelProyecto(data, proyecto.id) : []} onCerrar={() => setDetalles(null)}
           onGuardar={(campos) => {
-            mutate(mut.updSub(proyecto.id, 'insumos', detalles.id, campos));
+            mutate(mut.updSub(proyecto.id, 'insumos', detalles.id, cambiosDelFormulario({ ...campos, antes: detalles })));
             setAnuncio(`${detalles.nombre}: datos guardados.`);
             setDetalles(null);
           }} />

@@ -4,6 +4,7 @@
 // arrastrándola hacia abajo.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { avisosEncima } from '../lib/avisos-encima.js';
+import { useAtrasCierra } from './useAtrasCierra.js';
 import './hoja-detalle.css';
 
 const CIERRA_CON = 90; // px que hay que bajarla para que se cierre
@@ -20,6 +21,7 @@ export default function HojaDetalle({ children, clave, saliendo = false, alSubir
     if (el?.showPopover && !el.matches(':popover-open')) el.showPopover();
   }, []);
   useEffect(() => avisosEncima(), []);
+  useAtrasCierra(!saliendo, onClose);
   const sube = useRef(alSubir);
   sube.current = alSubir;
   useEffect(() => {

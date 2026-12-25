@@ -1497,6 +1497,8 @@ button.chat-pieza:hover,
 .app-shell .app-main button.chat-emoji[aria-pressed="true"],
 .chat-emoji[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); }
 .chat-emojis-rapidas .chat-emoji { width: 2.5rem; height: 2.5rem; font-size: 26px; }
+.chat-menu-msj-reacciones .chat-emoji { flex: 0 1 2rem; height: 2rem; }
+@media (pointer: coarse) { .chat-menu-msj-reacciones .chat-emoji { flex-basis: 2.75rem; height: 2.75rem; } }
 @media (max-width: 767px) {
   .chat-emojis { width: 100%; }
   /* 16 px: con menos, el iPhone acerca la pantalla al tocar el buscador. */
