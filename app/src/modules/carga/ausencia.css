@@ -1,0 +1,22 @@
+/* Quien no está esa semana: lo que le toca y quién lo ve (Ausencia.jsx). */
+.aus { display: grid; gap: var(--space-4); min-width: 0; }
+.aus > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.aus section { display: grid; gap: var(--space-2); min-width: 0; }
+.aus h3 { margin: 0; font-size: var(--text-body); font-weight: 600; }
+.aus ul { display: grid; margin: 0 calc(-1 * var(--space-2)); padding: 0; list-style: none; }
+.aus li { display: grid; min-width: 0; padding-block: var(--space-1); }
+.aus li + li { border-top: 1px solid var(--border); }
+.app-shell .app-main button.aus-actividad {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); width: 100%; height: auto; min-height: var(--h-control); padding: var(--space-2);
+  border: 0; border-radius: var(--radius-control); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: background var(--dur-fast) var(--ease-std);
+}
+.aus-actividad > span { display: grid; gap: 1px; line-height: 1.35; overflow-wrap: anywhere; }
+.aus-actividad strong { font-size: var(--text-body); font-weight: 500; }
+.aus-actividad small { color: var(--text-soft); font-size: var(--text-note); }
+.aus-actividad > :first-child { margin-top: 3px; }
+@media (hover: hover) { .app-shell .app-main button.aus-actividad:hover { background: color-mix(in srgb, var(--text) 4%, transparent); } }
+.aus-actividad:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.aus-pregunta, .aus-lista { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: 0 var(--space-2) var(--space-2); }
+.aus-pregunta > p { flex-basis: 100%; margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.aus-lista { animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
+@media (prefers-reduced-motion: reduce) { .aus-lista { animation: none; } }

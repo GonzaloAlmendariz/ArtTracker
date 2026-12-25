@@ -63,6 +63,25 @@
 .cps-celda > span:first-child { min-height: 1.3em; font-size: var(--text-caption); line-height: 1.3; white-space: nowrap; }
 .cps-celda > .medidor-carga { height: 8px; }
 :is(.cps-semana[data-sobre] :is(.cps-estado, .cps-total b), .cps-celda[data-sobre] b) { color: var(--danger-fg); font-weight: 600; }
+/* Quien no está: la palabra y lo que tiene en esos días. */
+.app-shell .app-main button.cps-celda[data-ausente] { padding: 0 2px; container-type: inline-size; }
+.app-shell .app-main button.cps-celda[data-ausente]:not([aria-pressed="true"]) { background: var(--warn-bg); }
+.cps-ausente { display: grid; justify-items: center; gap: 1px; color: var(--warn-fg); line-height: 1.3; white-space: nowrap; }
+.cps-ausente > span { display: inline-flex; align-items: center; gap: 4px; }
+.cps-ausente b { font-size: 12px; font-weight: 600; }
+.cps-ausente svg { flex: none; width: 14px; height: 14px; }
+.cps-ausente i { font-style: normal; }
+@container (max-width: 88px) { .cps-ausente svg { display: none; } }
+@container (max-width: 76px) { .cps-ausente i { display: none; } }
+@container (max-width: 62px) { .cps-ausente svg { display: block; } .cps-ausente b { display: none; } }
+
+/* Un cambio que se está mirando: se tiñen las semanas que toca. */
+.cps[data-previendo] .cps-lleno, .cps[data-previendo] .medidor-carga-lleno { transition-duration: 600ms; }
+.app-shell .app-main button.cps-celda[data-cambia] { background: var(--primary-soft); }
+.cps[data-previendo] button.cps-celda[data-cambia] b { animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards; }
+.app-shell .app-main .cps[data-previendo] button.cps-celda[aria-pressed="true"] { box-shadow: none; }
+.app-shell .app-main .cps[data-previendo] button.cps-celda[aria-pressed="true"]:not([data-cambia]) { background: none; }
+
 @keyframes cps-sube { from { transform: scaleY(.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cps-lleno { animation: none; transition: none; } }
 

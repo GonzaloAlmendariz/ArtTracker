@@ -6,7 +6,7 @@
 //
 // En los datos completos se leen de `propuestas`; en la vista del equipo llegan
 // solo las de quien la abre, en `ausencias`.
-import { diasDeSemana, diasSinVenir, horasPorDia, leerDisponibilidadSemanal, nombreDia } from './availability.js';
+import { diasDeSemana, diasLibresDe, diasSinVenir, horasPorDia, leerDisponibilidadSemanal, nombreDia } from './availability.js';
 import { addDays, diasLaborables, diffDays, feriadosSet, fmtCorto, lunesDe } from './domain.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -54,4 +54,35 @@ export function semanasDeAusencia(data, { responsableId, desde, hasta, motivo = 
     const dias = diasDeSemana(semana).filter((d) => fuera.includes(d) || diasSinVenir(data, responsableId, semana).has(d));
     return [{ ...previo, responsableId, semana, horasDisponibles: horas, motivo: motivo.trim() || previo.motivo || '', ...(horas > 0 ? { dias } : {}) }];
   });
+}
+
+// Los tramos en que alguien no está, según Horarios, que tocan esas fechas:
+// [{ inicio, fin, motivo }]. Un fin de semana o un feriado en medio no los
+// parte. Los días que nunca trabaja no son una ausencia.
+export function ausenciasDe(data, personaId, desde, hasta = desde) {
+  const feriados = feriadosSet(data);
+  const deSiempre = diasLibresDe(data?.responsables, personaId);
+  const fuera = lista(data?.disponibilidades).filter((r) => r?.responsableId === personaId).flatMap((r) => {
+    const { semana, horasDisponibles, motivo } = leerDisponibilidadSemanal([r], personaId, r.semana);
+    const dias = horasDisponibles > 0
+      ? diasDeSemana(semana).filter((d, i) => lista(r.dias).includes(d) && !deSiempre.includes(i + 1)) : diasDeSemana(semana);
+    return dias.filter((d) => !feriados.has(d)).map((dia) => ({ dia, motivo }));
+  }).sort((a, b) => a.dia.localeCompare(b.dia));
+  const tramos = [];
+  for (const { dia, motivo } of fuera) {
+    const previo = tramos.at(-1);
+    if (previo && previo.motivo === motivo && !diasLaborables(addDays(previo.fin, 1), addDays(dia, -1), feriados).length) previo.fin = dia;
+    else tramos.push({ inicio: dia, fin: dia, motivo });
+  }
+  return tramos.filter((t) => t.inicio <= hasta && t.fin >= desde);
+}
+
+const rangoCorto = ({ inicio, fin }) => (inicio === fin ? `el ${fmtCorto(inicio)}`
+  : `del ${inicio.slice(0, 7) === fin.slice(0, 7) ? Number(inicio.slice(8)) : fmtCorto(inicio)} al ${fmtCorto(fin)}`);
+// "Vacaciones del 4 al 15 ene". Quien no coordina no recibe el motivo y lee
+// "No está del 4 al 15 ene".
+export function textoDeAusencias(data, personaId, desde, hasta = desde) {
+  const [primera, ...otras] = desde ? ausenciasDe(data, personaId, desde, hasta) : [];
+  if (!primera) return '';
+  return `${primera.motivo || 'No está'} ${rangoCorto(primera)}${otras.length ? ` y ${otras.length} más` : ''}`;
 }

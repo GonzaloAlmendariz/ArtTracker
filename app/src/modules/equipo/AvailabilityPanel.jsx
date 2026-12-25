@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewRegion } from '../../components/ui.jsx';
-import { IconAgregar, IconAnterior, IconAusencia, IconEditar, IconEquipo, IconEstudio, IconSiguiente, IconVacaciones } from '../../lib/icons.js';
+import { IconAgregar, IconAnterior, IconEditar, IconEquipo, IconSiguiente } from '../../lib/icons.js';
 import { addDays, feriadosSet, fmtCorto, hoyISO, lunesDe } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import {
@@ -14,7 +14,7 @@ import {
 import { sinGuardar } from '../../lib/sin-guardar.js';
 import { useSinGuardar } from '../../components/SinGuardar.jsx';
 import { useMontadoAlSalir } from '../../lib/use-montado-al-salir.js';
-import { QuienEs } from './piezas-equipo.jsx';
+import { iconoDeAusencia, QuienEs } from './piezas-equipo.jsx';
 import './availability-panel.css';
 
 const SEMANAS_POR_DELANTE = 26;
@@ -176,12 +176,10 @@ function Pliegue({ abierto, children }) {
   return <div className="disp-pliegue" data-sale={abierto ? undefined : ''} inert={!abierto}><div>{ultimo.current}</div></div>;
 }
 
-const iconoDe = (motivo) => (/vacacion/i.test(motivo) ? IconVacaciones : /estudi|examen|ex[aá]menes|clase|universidad/i.test(motivo) ? IconEstudio : IconAusencia);
-
 // Una semana en la fila. Con su horario de siempre es una barra; si es
 // distinta, un bloque con sus horas y el motivo.
 function Semana({ semana, horas, registro, tramo = null, elegida, esEsta, nombre, onElegir }) {
-  const Icono = registro ? iconoDe(registro.motivo) : null;
+  const Icono = registro ? iconoDeAusencia(registro.motivo) : null;
   return (
     <button type="button" className="disp-semana" aria-pressed={elegida} data-distinta={registro ? '' : undefined} data-tramo={tramo?.parte} data-esta={esEsta ? '' : undefined}
       onClick={onElegir} title={`${textoSemana(semana)}: ${formato.format(horas)} h${registro?.dias?.length ? `, no trabaja ${textoDias(registro.dias)}` : ''}`}
