@@ -78,13 +78,16 @@ function crearDias(hoy) {
 function crearRenglon(original) {
   let visto = plano(original);
   const cortes = [];
+  const tomadas = [];
   const tomar = (m, { borrar = true } = {}) => {
+    tomadas.push({ ini: m.index, fin: m.index + m[0].trimEnd().length });
     if (borrar) cortes.push({ i: m.index, l: m[0].length });
     visto = visto.slice(0, m.index) + TAPADO.repeat(m[0].length) + visto.slice(m.index + m[0].length);
     return m;
   };
   return {
     get texto() { return visto; },
+    tomadas,
     mirar: (fuente) => suelta(fuente).exec(visto),
     todas: (fuente) => [...visto.matchAll(suelta(fuente, 'g'))],
     tomar,
@@ -249,27 +252,46 @@ function leerDia(r, dias, hoy, esHabil) {
   return {};
 }
 
-const dicha = (texto, buscada) => suelta(buscada.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(texto);
+const literal = (buscada) => buscada.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const dicha = (texto, buscada) => suelta(literal(buscada)).test(texto);
 
-function leerPersonas(texto, responsables) {
-  if (dicha(texto, 'todo el equipo')) return responsables.map((r) => r.id);
+// Cada nombre dicho, con su lugar en la frase: `ids` con uno, o con varios si la
+// frase no dice a cuál de los del mismo nombre se refiere.
+function nombresDichos(texto, responsables) {
+  const lugar = (buscada) => { const m = suelta(literal(buscada)).exec(texto); return m && { ini: m.index, fin: m.index + m[0].length }; };
+  const todos = lugar('todo el equipo');
+  if (todos) return [{ ...todos, ids: responsables.map((r) => r.id), equipo: true }];
   const nombres = responsables.map((r) => ({ id: r.id, completo: plano(r.nombre).trim(), primero: plano(r.nombre).trim().split(/\s+/)[0] }));
-  return nombres
-    .filter((r) => r.primero.length > 2 && dicha(texto, r.primero)
-      && (nombres.filter((otro) => otro.primero === r.primero).length === 1 || dicha(texto, r.completo)))
-    .map((r) => r.id);
+  const dichos = [];
+  for (const r of nombres) {
+    if (r.primero.length <= 2 || !lugar(r.primero)) continue;
+    const tocayos = nombres.filter((otro) => otro.primero === r.primero);
+    const completo = lugar(r.completo);
+    if (completo || tocayos.length === 1) dichos.push({ ...(completo ?? lugar(r.primero)), ids: [r.id] });
+    else if (tocayos[0] === r && !tocayos.some((otro) => lugar(otro.completo))) dichos.push({ ...lugar(r.primero), ids: tocayos.map((t) => t.id) });
+  }
+  return dichos;
 }
 
 const GENERICAS = new Set(['estudio', 'encuesta', 'proyecto', 'evaluacion', 'informe', 'linea', 'base', 'servicio', 'analisis', 'diagnostico', 'medicion']);
 function leerProyecto(texto, proyectos) {
-  const hallados = proyectos.filter((p) => {
+  const hallados = proyectos.map((p) => {
     const primera = plano(p.nombre).trim().split(/\s+/)[0] ?? '';
-    return (p.codigo && dicha(texto, plano(p.codigo)))
-      || (primera.length > 2 && !GENERICAS.has(primera) && dicha(texto, primera));
-  });
-  return hallados.length === 1 ? hallados[0].id : null;
+    const m = (p.codigo && suelta(literal(plano(p.codigo))).exec(texto))
+      || (primera.length > 2 && !GENERICAS.has(primera) && suelta(literal(primera)).exec(texto));
+    return m && { id: p.id, ini: m.index, fin: m.index + m[0].length };
+  }).filter(Boolean);
+  return hallados.length === 1 ? hallados[0] : null;
 }
 
+// "A las 3", sin decir de la mañana ni de la tarde.
+const horaEnDuda = (dicho, inicio) => inicio >= 780 && inicio < 1140 && /^\D*[1-6](?!\d)/.test(dicho) && !/[ap]\.?\s?m\b|manana|tarde|noche/.test(dicho);
+// Un trozo de la frase, para recordar lo que se eligió en él aunque cambie el resto.
+export const trozo = (texto, { ini, fin }) => plano(String(texto).normalize('NFC').slice(ini, fin));
+
+// "El lunes": se marca "lunes".
+const sinArticulo = (m, texto) => (m.tipo === 'fecha' ? { ...m, ini: m.ini + (/^(?:para\s+)?el\s+/.exec(texto.slice(m.ini, m.fin))?.[0].length ?? 0) } : m);
+const hayDia = (dia) => dia.fecha || dia.opciones;
 const SIN_FIN_DE_SEMANA = (iso) => diaDe(iso) % 6 !== 0;
 
 // Los días que nombra un texto, sin leer horas: "Cierre del 5 al 9 de enero"
@@ -287,11 +309,28 @@ export function leerDiasDeTexto(texto, { hoy, esHabil = SIN_FIN_DE_SEMANA } = {}
  * `titulo`: sin lo leído (las personas y el proyecto se quedan). Solo si se dijo:
  * `duracion` (minutos, sin hora), `todoElDia`, `recurrencia`, `recurrenciaDias`,
  * `recurrenciaHasta`, `opciones` (fechas entre las que elegir) y `noExiste`.
+ * `elecciones`: lo que se eligió en un trozo (la hora o la persona), o null para
+ * dejarlo como texto. Con ellas sale también `marcas`: [{ ini, fin, tipo, duda,
+ * opciones }], de qué parte de la frase salió cada dato.
  */
-export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = [], proyectos = [], esHabil = SIN_FIN_DE_SEMANA } = {}) {
+export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = [], proyectos = [], esHabil = SIN_FIN_DE_SEMANA, elecciones = null } = {}) {
   const original = String(texto ?? '').normalize('NFC');
   const r = crearRenglon(original);
   const dias = crearDias(hoy);
+  let llano = plano(original);
+  for (const [dicho, valor] of Object.entries(elecciones ?? {})) {
+    const m = valor === null && suelta(literal(dicho)).exec(r.texto);
+    if (!m) continue;
+    r.tomar(m, { borrar: false });
+    llano = llano.slice(0, m.index) + TAPADO.repeat(dicho.length) + llano.slice(m.index + dicho.length);
+  }
+  const marcas = [];
+  const marcar = (tipo, leer, vale = Boolean) => {
+    const desde = r.tomadas.length;
+    const leido = leer();
+    if (vale(leido)) marcas.push(...r.tomadas.slice(desde).map((m) => ({ ...m, tipo })));
+    return leido;
+  };
   // Una dirección web no se lee, y lo que ya se dijo de memoria tampoco.
   for (const m of r.texto.matchAll(/https?:\/\/\S+/g)) r.tomar(m, { borrar: false });
   let horas = null;
@@ -301,26 +340,41 @@ export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = []
   if (luego && ahora != null) {
     const [cuanto] = luego[1].split(' ');
     const inicio = Math.ceil((ahora + (cuanto === 'media' ? 30 : /min/.test(luego[1]) ? Number(cuanto) : numero(cuanto) * 60)) / 15) * 15;
-    if (inicio < ULTIMO_MINUTO - 45) { r.tomar(luego); horas = { inicio }; dia = { fecha: hoy }; }
+    if (inicio < ULTIMO_MINUTO - 45) { marcar('hora', () => r.tomar(luego)); horas = { inicio }; dia = { fecha: hoy }; }
   }
-  const todoElDia = Boolean(r.buscar(`todo el dia(?!\\s+\\d{1,2}(?!\\d|\\s+(?:de\\s+)?${MES}))`));
-  const duracion = leerDuracion(r);
-  const repite = leerRepeticion(r, dias);
+  const todoElDia = Boolean(marcar('hora', () => r.buscar(`todo el dia(?!\\s+\\d{1,2}(?!\\d|\\s+(?:de\\s+)?${MES}))`)));
+  const duracion = marcar('duracion', () => leerDuracion(r));
+  const repite = marcar('repeticion', () => leerRepeticion(r, dias), (x) => x.recurrencia);
   if (repite.fecha) dia = { fecha: repite.fecha };
   // "Visita 2 días desde el lunes"; "en dos días" es una fecha.
   const varios = r.mirar('(?:(?:de|por|dura)\\s+)?(dos|tres|cuatro|cinco|\\d)\\s+dias(?:\\s+desde)?');
-  const cuantosDias = varios && !/(?:en|dentro de|cada|hace)\s+$/.test(r.texto.slice(0, varios.index)) ? numero(r.tomar(varios)[1]) : 0;
-  const tramo = dia.fecha ? null : leerTramo(r, dias);
+  const cuantosDias = varios && !/(?:en|dentro de|cada|hace)\s+$/.test(r.texto.slice(0, varios.index)) ? numero(marcar('duracion', () => r.tomar(varios))[1]) : 0;
+  const tramo = dia.fecha ? null : marcar('fecha', () => leerTramo(r, dias));
   if (tramo) dia = { fecha: tramo.fecha };
   // Una fecha con mes va antes que la hora: es la que menos se confunde.
-  if (!dia.fecha && r.mirar(`(?:\\d{1,2}\\s+(?:de\\s+)?${MES}|\\d{1,2}[-.]\\d{1,2}[-.](?:20)?\\d{2}|20\\d\\d[-/]\\d{2}[-/]\\d{2})`)) dia = leerDia(r, dias, hoy, esHabil);
-  horas ??= leerHoras(r);
-  if (!dia.fecha && !dia.noExiste) dia = leerDia(r, dias, hoy, esHabil);
+  if (!dia.fecha && r.mirar(`(?:\\d{1,2}\\s+(?:de\\s+)?${MES}|\\d{1,2}[-.]\\d{1,2}[-.](?:20)?\\d{2}|20\\d\\d[-/]\\d{2}[-/]\\d{2})`)) dia = marcar('fecha', () => leerDia(r, dias, hoy, esHabil), hayDia);
+  horas ??= marcar('hora', () => leerHoras(r));
+  if (!dia.fecha && !dia.noExiste) dia = marcar('fecha', () => leerDia(r, dias, hoy, esHabil), hayDia);
   const fecha = dia.fecha ?? null;
 
-  const llano = plano(original);
-  const responsableIds = leerPersonas(llano, responsables);
-  const proyectoId = leerProyecto(llano, proyectos);
+  const nombres = nombresDichos(llano, responsables);
+  const responsableIds = [];
+  for (const { ids, equipo, ...lugar } of nombres) {
+    const suyo = equipo || ids.length === 1 ? ids : ids.filter((id) => id === elecciones?.[trozo(original, lugar)]);
+    responsableIds.push(...suyo);
+    marcas.push({ ...lugar, tipo: 'persona', ...(equipo ? {} : ids.length > 1 ? { opciones: ids, duda: !suyo.length } : {}) });
+  }
+  const proyecto = leerProyecto(llano, proyectos);
+  const proyectoId = proyecto?.id ?? null;
+  if (proyecto) marcas.push({ ini: proyecto.ini, fin: proyecto.fin, tipo: 'proyecto' });
+  const deHora = horas && marcas.find((m) => m.tipo === 'hora');
+  if (deHora && horaEnDuda(trozo(original, deHora), horas.inicio)) {
+    deHora.opciones = [aHora(horas.inicio), aHora(horas.inicio - 720)];
+    const elegida = elecciones?.[trozo(original, deHora)];
+    deHora.duda = !deHora.opciones.includes(elegida);
+    if (elegida === deHora.opciones[1]) horas = { inicio: horas.inicio - 720, ...(horas.fin ? { fin: horas.fin - 720 } : {}) };
+  }
+  if (dia.opciones) marcas.filter((m) => m.tipo === 'fecha').forEach((m) => { m.duda = true; });
   const fin = horas ? horas.fin ?? Math.min(ULTIMO_MINUTO, horas.inicio + (duracion ?? 60)) : null;
   const ultimo = tramo?.fin ?? (cuantosDias > 1 && fecha ? addDays(fecha, cuantosDias - 1) : null);
   const extras = {
@@ -332,7 +386,7 @@ export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = []
     ...(dia.opciones ? { opciones: dia.opciones } : {}),
     ...(dia.noExiste ? { noExiste: dia.noExiste } : {}),
   };
-  if (!horas && !fecha && !responsableIds.length && !proyectoId && !Object.keys(extras).length) return null;
+  if (!horas && !fecha && !responsableIds.length && !proyectoId && !Object.keys(extras).length && !(elecciones && marcas.length)) return null;
   return {
     titulo: r.titulo() || original.trim(),
     fecha,
@@ -341,5 +395,6 @@ export function leerTituloDeEvento(texto, { hoy, ahora = null, responsables = []
     responsableIds,
     proyectoId,
     ...extras,
+    ...(elecciones ? { marcas: marcas.map((m) => sinArticulo(m, llano)).sort((a, b) => a.ini - b.ini).filter((m, i, todas) => !todas.slice(0, i).some((otra) => otra.fin > m.ini)) } : {}),
   };
 }

@@ -31,3 +31,19 @@ export function avisoDeCarga(eventos, { responsableIds = [], fecha, salvo = null
 
 export const textoDeCarga = (aviso, responsables) => aviso.personas
   .map(({ id, entregas }) => `${responsables.find((r) => r.id === id)?.nombre ?? 'Una persona'} ya tiene ${entregas} entregas ese día`);
+
+// Lo que esas personas ya tienen cada día: sus eventos y sus entregas. Lo que
+// dura varios días no cuenta, que ocuparía el mes entero (calendario-c23).
+// Map de fecha a [{ id, titulo, hora, ids }], primero lo que tiene hora.
+export function agendaPorDia(eventos, responsableIds, { salvo = null } = {}) {
+  const dias = new Map();
+  for (const e of eventos) {
+    const ids = (e.responsableIds ?? []).filter((id) => responsableIds.includes(id));
+    const cuenta = e.sourceKind === 'evento' ? e.fechaInicio === e.fechaFin : esEntrega(e);
+    if (!ids.length || !cuenta || YA_ESTA.includes(e.estado) || (salvo && e.sourceId === salvo)) continue;
+    if (!dias.has(e.fechaFin)) dias.set(e.fechaFin, []);
+    dias.get(e.fechaFin).push({ id: e.id, titulo: e.titulo, hora: e.sourceKind === 'evento' ? e.horaInicio || '' : '', ids });
+  }
+  for (const lista of dias.values()) lista.sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99') || a.titulo.localeCompare(b.titulo));
+  return dias;
+}

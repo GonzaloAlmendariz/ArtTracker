@@ -150,6 +150,13 @@
 }
 .sf-punto[data-otra] { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--sf-color); }
 
+/* Lo que ya hay el día que se mira. Reserva su alto: los días no se mueven. */
+.sf-agenda { grid-column: 1 / -1; display: grid; align-content: start; gap: var(--space-1); min-height: calc(var(--space-6) * 2 + var(--space-1)); margin: var(--space-2) 0 0; padding: 0; list-style: none; color: var(--text-soft); font-size: var(--text-note); }
+.sf-agenda li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: var(--space-6); }
+.sf-agenda b { flex: none; color: var(--text); font-weight: 600; }
+.sf-agenda span:not(.avatar) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-agenda .avatar { flex: none; width: var(--space-5); height: var(--space-5); }
+
 .sf-leyenda {
   grid-column: 1 / -1;
   display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-4);
@@ -268,8 +275,9 @@
   .sf-leyenda { margin-top: 0; padding: var(--space-2) 0; gap: var(--space-1) var(--space-3); }
   .sf-pie { padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); }
 }
-/* En el teléfono se toca: la caja de escribir no se muestra (abriría el
-   teclado y taparía la hoja). */
+/* En el teléfono la fecha también se escribe. No toma el foco al abrir: el
+   teclado sale solo si se toca (calendario-c23, 25 dic). */
 @media (max-width: 767px) {
-  .sf-escribir { display: none; }
+  .sf-escribir { margin-bottom: 0; }
+  .sf-escribir .input { font-size: 16px; }
 }

@@ -11,9 +11,9 @@ export const ID_BORRADOR = '__borrador__';
 export const esBorrador = (evento) => evento?.sourceKind === 'evento' && evento.sourceId === ID_BORRADOR;
 
 // Solo lo que cambiaría algo del formulario; null si no hay nada que proponer.
-export function propuestaDeTitulo(form, { hoy, ahora = null, data, responsables, proyectos }) {
+export function propuestaDeTitulo(form, { hoy, ahora = null, data, responsables, proyectos, elecciones = null }) {
   const feriados = feriadosSet(data);
-  const leido = leerTituloDeEvento(form.titulo, { hoy, ahora, responsables, proyectos, esHabil: (iso) => !esFinDeSemana(iso) && !feriados.has(iso) });
+  const leido = leerTituloDeEvento(form.titulo, { hoy, ahora, responsables, proyectos, elecciones, esHabil: (iso) => !esFinDeSemana(iso) && !feriados.has(iso) });
   if (!leido) return null;
   const cambios = {};
   if (leido.fecha && leido.fecha !== form.fecha) cambios.fecha = leido.fecha;
@@ -38,15 +38,15 @@ export function propuestaDeTitulo(form, { hoy, ahora = null, data, responsables,
   if (leido.proyectoId && leido.proyectoId !== form.proyectoId) cambios.proyectoId = leido.proyectoId;
   // Aunque la fecha ya coincida, aceptar deja limpio el título.
   if (leido.titulo !== form.titulo.trim()) cambios.titulo = leido.titulo;
-  return Object.keys(cambios).length || leido.noExiste ? { cambios, leido, nuevos } : null;
+  return Object.keys(cambios).length || leido.noExiste || leido.marcas?.length ? { cambios, leido, nuevos } : null;
 }
 
 /**
  * Los campos del evento tal como quedaría si se guardara ahora.
  * `elegida`: el día que se tocó cuando la frase deja dos ("martes o jueves").
  */
-export function camposEscritos({ texto, base, elegida = null }, contexto) {
-  const propuesta = propuestaDeTitulo({ ...base, titulo: texto }, contexto);
+export function camposEscritos({ texto, base, elegida = null, elecciones = {} }, contexto) {
+  const propuesta = propuestaDeTitulo({ ...base, titulo: texto }, { ...contexto, elecciones });
   const cambios = { ...propuesta?.cambios };
   const opciones = propuesta?.leido.opciones ?? null;
   if (opciones?.includes(elegida)) cambios.fecha = elegida;
@@ -55,5 +55,7 @@ export function camposEscritos({ texto, base, elegida = null }, contexto) {
     campos: { ...campos, fecha: primerDiaDeSerie(campos) },
     opciones: opciones && !opciones.includes(elegida) ? opciones : null,
     noExiste: propuesta?.leido.noExiste ?? null,
+    marcas: propuesta?.leido.marcas ?? [],
+    dijo: { fecha: Boolean(propuesta?.leido.fecha), hora: Boolean(propuesta?.leido.horaInicio || propuesta?.leido.todoElDia) },
   };
 }

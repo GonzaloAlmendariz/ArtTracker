@@ -113,3 +113,39 @@ test('"esta mañana" es hoy, y una fecha con guiones o puntos no se lee como hor
   assert.deepEqual(leer('Reunión el primero de marzo'), ['Reunión', '2027-03-01', null]);
   assert.deepEqual(leer('Visita de 9.30 a 10.30'), ['Visita', null, '09:30']);
 });
+
+// De qué palabra salió cada dato (calendario-c28).
+const conMarcas = (texto, elecciones = {}, personas = contexto.responsables) => {
+  const leido = leerTituloDeEvento(texto, { ...contexto, responsables: personas, elecciones });
+  return { leido, marcas: (leido?.marcas ?? []).map((m) => `${m.tipo}:${texto.slice(m.ini, m.fin)}${m.duda ? '?' : ''}`) };
+};
+
+test('cada dato dice de qué parte de la frase salió', () => {
+  assert.deepEqual(conMarcas('Reunión con Marta el lunes 28 de 10 a 11am').marcas, ['persona:Marta', 'fecha:lunes 28', 'hora:de 10 a 11am']);
+  assert.deepEqual(conMarcas('Reunión de seguimiento').marcas, []);
+  assert.equal('marcas' in leer('Reunión con Marta'), false);
+});
+
+test('"a las 3" queda en duda, y lo elegido vale', () => {
+  const { leido, marcas } = conMarcas('Reunión el lunes a las 3');
+  assert.deepEqual(marcas, ['fecha:lunes', 'hora:a las 3?']);
+  assert.deepEqual(leido.marcas[1].opciones, ['15:00', '03:00']);
+  const elegida = conMarcas('Reunión el lunes a las 3', { 'a las 3': '03:00' });
+  assert.deepEqual([elegida.leido.horaInicio, elegida.leido.horaFin, elegida.marcas[1]], ['03:00', '04:00', 'hora:a las 3']);
+  assert.deepEqual(conMarcas('Reunión el lunes a las 3pm').marcas[1], 'hora:a las 3pm');
+  assert.deepEqual(conMarcas('Reunión a las 10').marcas, ['hora:a las 10']);
+});
+
+test('con dos personas del mismo nombre se elige una', () => {
+  const personas = [{ id: 'x', nombre: 'Luis Rojas' }, { id: 'y', nombre: 'Luis Vega' }];
+  const { leido, marcas } = conMarcas('Avance con Luis', {}, personas);
+  assert.deepEqual([marcas, leido.responsableIds], [['persona:Luis?'], []]);
+  assert.deepEqual(conMarcas('Avance con Luis', { luis: 'y' }, personas).leido.responsableIds, ['y']);
+  assert.deepEqual(conMarcas('Avance con Luis Vega', {}, personas).marcas, ['persona:Luis Vega']);
+});
+
+test('lo que se deja como texto ya no se lee', () => {
+  const { leido, marcas } = conMarcas('Taller con Marta el lunes', { lunes: null });
+  assert.deepEqual([marcas, leido.fecha, leido.titulo], [['persona:Marta'], null, 'Taller con Marta el lunes']);
+  assert.equal(conMarcas('Taller con Marta', { marta: null }).leido, null);
+});

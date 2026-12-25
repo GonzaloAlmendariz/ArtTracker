@@ -11,7 +11,11 @@ import PasoDePeriodo from '../../components/PasoDePeriodo.jsx';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Popover } from '@astryxdesign/core/Popover';
-import { anotarLlegada, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { accionesRealizacion, anotarLlegada, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { AccionesDeTarea } from '../../components/TareaDelEquipo.jsx';
+import ActivityCompletionControl from '../proyectos/ActivityCompletionControl.jsx';
+import { conPunto, puntosPropuestos } from '../../lib/puntos-propuestos.js';
+import { tareaDelEquipo } from '../../lib/que-te-toca.js';
 import { useStore } from '../../lib/store.jsx';
 import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
 import { compromisosDeEntrada } from '../../lib/compromisos.js';
@@ -36,7 +40,7 @@ import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
 import { eventosDeRevision } from '../../lib/revision.js';
-import { etiquetaDeVinculo } from '../../lib/reuniones-agendadas.js';
+import { etiquetaDeVinculo, idDeSesion } from '../../lib/reuniones-agendadas.js';
 import {
   IconActividades, IconAgregar, IconAlerta, IconAnterior, IconBuscar, IconCalendario, IconCerrar,
   IconCompuerta, IconCronograma, IconDeadline, IconDescripcion, IconDesplegar, IconEditar, IconEliminar, IconEnCurso, IconEnlaceExterno,
@@ -238,7 +242,9 @@ const ICONO_FUENTE = {
   deadline: IconDeadline,
   compromiso: IconListaTareas,
 };
-const iconoFuenteEvento = (evento) => (evento.esComite ? IconCompuerta : ICONO_FUENTE[evento.sourceKind] ?? IconCalendario);
+// Lo ya hecho se queda en su día, atenuado y con el visto.
+const estaHecha = (evento) => ['macro', 'micro'].includes(evento.sourceKind) && evento.estado === 'hecha';
+const iconoFuenteEvento = (evento) => (estaHecha(evento) ? IconHecha : evento.esComite ? IconCompuerta : ICONO_FUENTE[evento.sourceKind] ?? IconCalendario);
 const minutosDeHora = (hhmm) => {
   if (!hhmm) return null;
   const [horas, minutos] = String(hhmm).split(':').map(Number);
@@ -391,6 +397,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, recie
       className={`cal-event is-kind-${evento.sourceKind} ${esBorrador(evento) ? 'es-borrador' : ''} ${activo ? 'is-selected' : ''} ${compacto ? 'is-compact' : ''} ${conflicto ? 'has-conflict' : ''} ${recien ? 'is-recien' : ''} ${estado ? `is-${estado.id}` : ''}`}
       style={{ '--event-color': colorPintado(evento.color) }}
       data-destacable={evento.id}
+      data-hecha={estaHecha(evento) || undefined}
       data-mover={sePuedeMover(evento) ? evento.id : undefined}
       onClick={(e) => { e.stopPropagation(); onSelect(evento); }}
       title={tituloDeEvento(evento, fuente, estadoLabel)}
@@ -567,7 +574,7 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
         </div>
         <div className={`field ${recien('fecha')}`}>
           <label htmlFor="cal-fecha">Fecha</label>
-          <SelectorFecha id="cal-fecha" etiqueta="Fecha" valor={form.fecha || null} onCambio={(v) => set('fecha', v ?? '')} />
+          <SelectorFecha id="cal-fecha" etiqueta="Fecha" personas={form.responsableIds} salvo={form.id ?? null} valor={form.fecha || null} onCambio={(v) => set('fecha', v ?? '')} />
         </div>
         <div data-cruce={conflictosPrevistos.length > 0 || undefined} className={`field cal-campo-hora ${recien('horaInicio')}`}>
           <label htmlFor="cal-inicio">Inicio</label>
@@ -727,7 +734,7 @@ function FormularioBloqueComite({ data, evento, onCancelar, onGuardar }) {
       <div className="cal-form-grid">
         <div className="field">
           <label htmlFor="cal-reprogramar-fecha">Fecha</label>
-          <SelectorFecha id="cal-reprogramar-fecha" etiqueta="Nueva fecha" min={hoy} valor={form.fecha || null}
+          <SelectorFecha id="cal-reprogramar-fecha" etiqueta="Nueva fecha" personas={evento.responsableIds} salvo={evento.id} min={hoy} valor={form.fecha || null}
             onCambio={(v) => setForm((actual) => ({ ...actual, fecha: v ?? '' }))} />
         </div>
         <div className="field cal-campo-hora">
@@ -911,7 +918,7 @@ function NotaDelEvento({ texto = '', onGuardar }) {
 const mesDeAgenda = (fecha) => (parseISO(fecha).getFullYear() === new Date().getFullYear()
   ? mesTitulo(fecha).replace(/\s\d{4}$/, '')
   : mesTitulo(fecha));
-function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null, navegador = null, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], eventosTodos = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onGuardarNota, onMover, onPasarFecha, onOmitirFecha, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
+function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null, navegador = null, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], eventosTodos = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, onGuardarNota, onMover, onPasarFecha, onOmitirFecha, realizacion = null, onNavegar = null, personaDelEquipo = null, onAgregarPunto = null, onEscribirNota = null, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
   if (!evento) {
     const cap = (texto) => (texto ? texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1) : texto);
     const feriadoFooter = fechaElegida && (!soloLectura || feriadoDe(data, fechaElegida))
@@ -943,7 +950,7 @@ function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null,
               const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
               const momento = momentoDe(item, fechaElegida);
               return (
-                <button key={item.id} type="button" className="cal-day-item" style={{ '--event-color': colorPintado(item.color) }} data-destacable={item.id}
+                <button key={item.id} type="button" className="cal-day-item" data-hecha={estaHecha(item) || undefined} style={{ '--event-color': colorPintado(item.color) }} data-destacable={item.id}
                   onClick={() => onSelect(item)} aria-label={`Ver ${nombreDeEvento(item)}, ${rangoTexto(item)}`}>
                   {(() => { const Glifo = iconoFuenteEvento(item); return <i aria-hidden="true"><Glifo /></i>; })()}
                   <span>
@@ -1012,6 +1019,13 @@ function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null,
   // Una macro o una micro se lee igual que en el Plan y el Cronograma (G29).
   const actividad = ['macro', 'micro'].includes(evento.sourceKind)
     ? (evento.sourceKind === 'macro' ? data.macros : data.micros).find((item) => item.id === evento.sourceId) ?? null : null;
+  // Cuando ya llegó su día, lo primero es marcarla. Quien es del equipo ve lo suyo,
+  // con lo mismo que en el Cronograma (calendario-c19).
+  const porMarcar = actividad && actividad.estado !== 'hecha' && evento.fechaFin <= hoyISO();
+  const tarea = actividad && personaDelEquipo ? tareaDelEquipo(data, personaDelEquipo, `${evento.sourceKind}:${evento.sourceId}`, hoyISO()) : null;
+  const guardado = evento.sourceKind === 'evento' ? data.eventos.find((e) => e.id === evento.sourceId) ?? null : null;
+  const propuestos = onAgregarPunto && editable ? puntosPropuestos(data, guardado, { hoy: hoyISO() }) : [];
+  const paraNota = onEscribirNota && editable && guardado?.reunionParticular && !guardado.reunionParticular.reunionId && guardado.fecha <= hoyISO();
   const editableCronograma = ['etapa', 'macro', 'micro'].includes(evento.sourceKind);
   // Una fecha de una reunión que se repite y cae en feriado.
   const feriadoSuyo = editable && evento.recurrencia !== 'ninguna' && evento.fechaInicio >= hoyISO() ? feriadoDe(data, evento.fechaInicio) : null;
@@ -1114,6 +1128,16 @@ function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null,
         {evento.enlace && <div><dt><IconVideollamada aria-hidden="true" />Enlace</dt><dd><button className="cal-text-link" onClick={() => abrirEnlace(evento.enlace)}>Abrir enlace <IconEnlaceExterno aria-hidden="true" /></button></dd></div>}
       </dl>
 
+      {propuestos.length > 0 && <section className="cal-propuestos" aria-labelledby="cal-propuestos-titulo">
+        <h3 id="cal-propuestos-titulo">Puntos propuestos</h3>
+        <ul>{propuestos.map((punto) => (
+          <li key={punto.id}>
+            <span><strong>{punto.texto}</strong><small className="tnum">{punto.detalle}</small></span>
+            <button type="button" className="btn-ghost" aria-label={`Agregar "${punto.texto}" a la agenda`} onClick={() => onAgregarPunto(guardado, punto)}>Agregar</button>
+          </li>
+        ))}</ul>
+      </section>}
+
       {/* Una acción por destino: la que ya es el botón principal (p. ej. «Abrir
           ficha del proyecto» en una fecha final) no se repite aquí. */}
       {proyecto && <div className="cal-project-actions">
@@ -1128,9 +1152,10 @@ function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null,
           `insumos-entregables${evento.entregablesCount === 1 ? `?entregable=${encodeURIComponent(evento.entregableId)}` : ''}`,
         )}>Ver {evento.entregablesCount === 1 ? 'entregable' : 'entregables'}</button>}
       </div>}
-      <div className={`cal-inspector-actions ${accionHogar || evento.sourceKind === 'compromiso' ? 'is-derived' : ''} ${comite ? 'is-committee' : ''} ${editableCronograma ? 'is-schedule' : ''}`.trim()}>
+      <div className={`cal-inspector-actions ${accionHogar || evento.sourceKind === 'compromiso' ? 'is-derived' : ''} ${comite ? 'is-committee' : ''} ${editableCronograma ? 'is-schedule' : ''} ${paraNota ? 'con-nota' : ''}`.trim()}>
         {editable ? <>
-          <button className="btn-cta" data-calendar-editor-trigger="edit-event" onClick={() => onEditar(evento)}>Editar evento</button>
+          {paraNota && <button className="btn-cta" onClick={() => onEscribirNota(guardado)}><IconDescripcion aria-hidden="true" />Escribir la nota</button>}
+          <button className={paraNota ? 'btn-ghost' : 'btn-cta'} data-calendar-editor-trigger="edit-event" onClick={() => onEditar(evento)}>Editar evento</button>
           <button className="cal-danger-btn" onClick={() => onEliminar(evento)} title="Eliminar evento"><IconEliminar aria-hidden="true" />Eliminar</button>
         </> : soloLectura && ['evento', 'compromiso'].includes(evento.sourceKind) && !comite ? null : evento.sourceKind === 'compromiso' ? <>
           {/* Cerrarlo desde el día en que aparece es el cierre natural: se marca
@@ -1157,7 +1182,10 @@ function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null,
           {comite.estado === 'cancelado' && comite.reconvocadaComo && <button className="btn-ghost" onClick={() => accionesComite.verVinculado(comite.reconvocadaComo)}><IconSiguiente aria-hidden="true" />Ver nueva reunión del {fmtCorto(comite.reconvocadaComo.fecha)}</button>}
           <p><IconRecordatorio aria-hidden="true" />{accionHogar.nota}</p>
         </> : accionHogar ? <>
-          <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
+          {porMarcar && realizacion && <ActivityCompletionControl key={evento.id} mode="boton" actividad={actividad} kind={evento.sourceKind} responsables={data.responsables}
+            onConfirmar={realizacion.confirmar} onReabrir={realizacion.reabrir} onCambiarEstado={realizacion.cambiarEstado} />}
+          {tarea && <div className="tarea-equipo"><AccionesDeTarea key={`${tarea.kind}:${tarea.id}`} tarea={tarea} personaId={personaDelEquipo} navegar={onNavegar} /></div>}
+          <button className={(porMarcar && realizacion) || tarea ? 'btn-ghost' : 'btn-cta'} data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
             <IconSiguiente aria-hidden="true" />{accionHogar.label}
           </button>
         </> : <p><IconRecordatorio aria-hidden="true" />{evento.sourceKind === 'externo'
@@ -1308,7 +1336,7 @@ const guardarPersonaElegida = (id) => { try { localStorage.setItem(CLAVE_PERSONA
 export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, calendarioEventoId = null, calendarioSeccion = 'calendario' }) {
   // El equipo consulta el calendario y no guarda aquí: lo que creara o moviera se
   // perdía al recargar.
-  const { data: guardada, mutate, setError, soloLectura = false } = useStore();
+  const { data: guardada, mutate, setError, soloLectura = false, accionDelEquipo = null } = useStore();
   // Mover una macro o una micro se explica en una nota antes de guardarse,
   // igual que en el Cronograma y el Plan. Mientras tanto el calendario se ve
   // como va a quedar, con lo que se mueve con ella.
@@ -1344,6 +1372,10 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     mutate(cambio);
     toast({ body: texto ? 'Nota guardada' : 'Nota quitada', uniqueID: 'nota-evento' });
   };
+  const realizacion = accionesRealizacion({ toast, mutate, data });
+  const agregarPuntoPropuesto = (evento, punto) => aplicarConDeshacer({
+    toast, mutate, cambio: mut.updEvento(evento.id, conPunto(evento, punto.texto)), colecciones: ['eventos'], mensaje: 'Punto agregado a la agenda', uniqueID: 'punto-propuesto',
+  });
   const seccion = ['conflictos', 'cruces-agenda'].includes(calendarioSeccion) ? 'conflictos' : 'principal';
   const irA = useIrA();
   const eventoInicial = calendarioEventoId
@@ -1867,7 +1899,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     setFormulario(null);
     setEscribir({
       clave: Date.now(), titulo: '', tipo: 'reunion', fecha, horaInicio: horaDeMinutos(hora * 60), horaFin: horaDeMinutos(hora * 60 + 60),
-      ...franja,
+      ...franja, conHora: Boolean(franja), conDia: Boolean(fechaPedida),
       proyectoId: proyectoFiltro === 'todos' ? null : proyectoFiltro,
       responsableIds: personaFiltro === 'todos' ? [] : [personaFiltro],
       descripcion: '', ubicacion: '', enlace: '', recurrencia: 'ninguna',
@@ -2181,7 +2213,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                         const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
                         if (compromiso && efectoAlCumplir.ofrecer(compromiso)) mutate(cambio);
                         else aplicarConDeshacer({ toast, mutate, cambio, colecciones: ['bitacora'], mensaje: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
-                      }} onLlegoRespuesta={soloLectura ? null : (kind, id) => anotarLlegada({ toast, mutate, data, kind, id })} eventosTodos={visibles} onPasarFecha={soloLectura ? null : pasarFecha} onOmitirFecha={(evento) => { eliminarDelCalendario(evento, { soloEsta: true }); setSeleccionId(null); }} onMarcarFeriado={marcarFeriado} onQuitarFeriado={quitarFeriado} onGuardarNota={soloLectura ? null : guardarNota} onMover={soloLectura ? null : moverEvento} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={delEquipo ? null : abrirBitacora} abrirDecisiones={delEquipo ? null : abrirDecisiones} accionesComite={{
+                      }} onLlegoRespuesta={soloLectura ? null : (kind, id) => anotarLlegada({ toast, mutate, data, kind, id })} eventosTodos={visibles} onPasarFecha={soloLectura ? null : pasarFecha} realizacion={soloLectura ? null : realizacion} onNavegar={irA} personaDelEquipo={delEquipo && accionDelEquipo ? yo : null}
+      onAgregarPunto={soloLectura ? null : agregarPuntoPropuesto} onEscribirNota={soloLectura ? null : (evento) => irA(`/gestion-area/reuniones?reunion=${encodeURIComponent(idDeSesion(evento))}`)} onOmitirFecha={(evento) => { eliminarDelCalendario(evento, { soloEsta: true }); setSeleccionId(null); }} onMarcarFeriado={marcarFeriado} onQuitarFeriado={quitarFeriado} onGuardarNota={soloLectura ? null : guardarNota} onMover={soloLectura ? null : moverEvento} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={delEquipo ? null : abrirBitacora} abrirDecisiones={delEquipo ? null : abrirDecisiones} accionesComite={{
                         reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                         verVinculado: abrirComiteVinculado,
                         exportar: (eventoId) => correrAccion('comite', () => exportarComite(eventoId)),
@@ -2642,7 +2675,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                   const p = data.proyectos.find((x) => x.id === e.proyectoId);
                   const estado = estadoVisual(e);
                   const Glifo = iconoFuenteEvento(e);
-                  return <button key={`${e.id}:${momento}`} className={`cal-agenda-row ${e.id === seleccionId ? 'is-selected' : ''} ${conflictosPorEvento.has(e.id) ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`} style={{ '--event-color': colorPintado(e.color) }} data-destacable={e.id} onClick={() => seleccionar(e)}
+                  return <button key={`${e.id}:${momento}`} data-hecha={estaHecha(e) || undefined} className={`cal-agenda-row ${e.id === seleccionId ? 'is-selected' : ''} ${conflictosPorEvento.has(e.id) ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`} style={{ '--event-color': colorPintado(e.color) }} data-destacable={e.id} onClick={() => seleccionar(e)}
                     aria-label={`${nombreDeEvento(e)}, ${rangoTexto(e)}. Fuente ${fuenteEventoLabel(e)}. Estado ${estadoEventoLabel(e)}. Se edita en ${hogarEdicionLabel(e)}.${conflictosPorEvento.has(e.id) ? ' Tiene un cruce de horario.' : ''}`}>
                     <span className="cal-agenda-time tnum">{e.horaInicio
                       ? <><b>{e.horaInicio}</b>{e.horaFin && <small>{e.horaFin}</small>}</>

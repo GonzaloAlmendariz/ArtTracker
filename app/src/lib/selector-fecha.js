@@ -148,9 +148,14 @@ export function atajosDeFecha({ hoy, contexto = null, limite = null, modoRango =
         { etiqueta: 'Primer día libre', inicio: primerDiaLibre({ limite: contexto, ocupados, hoy, feriados }) },
         { etiqueta: 'Último día', inicio: contexto.fin },
       ].filter((a) => a.inicio);
-  // Un atajo que cae en feriado propone el siguiente día de trabajo y lo dice.
-  const enTrabajo = (etiqueta, dia) => (feriados?.has(dia)
-    ? { etiqueta: 'Siguiente día hábil', inicio: primerDiaHabil(dia, feriados) } : { etiqueta, inicio: dia });
+  // Un atajo que cae en feriado propone el siguiente día de trabajo y dice por
+  // qué: "Lunes 28", "el viernes es feriado".
+  const enTrabajo = (etiqueta, dia) => {
+    if (!feriados?.has(dia)) return { etiqueta, inicio: dia };
+    const inicio = primerDiaHabil(dia, feriados);
+    const nombre = (iso) => DIAS_LARGOS[diaSemana(iso)];
+    return { etiqueta: `${capital(nombre(inicio))} ${parseISO(inicio).getDate()}`, inicio, motivo: `el ${nombre(dia)} es feriado` };
+  };
   const ultimoDeTrabajo = (dia) => { let d = dia; while (!esHabil(d, feriados)) d = addDays(d, -1); return d; };
   const generales = modoRango
     ? [

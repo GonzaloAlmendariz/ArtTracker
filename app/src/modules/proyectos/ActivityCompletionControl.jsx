@@ -231,6 +231,11 @@ export default function ActivityCompletionControl({
             </button>)}
           </div>
         </section>
+      ) : mode === 'boton' ? conPregunta(
+        // El botón principal de un detalle que ya dice el estado (Calendario).
+        <button type="button" className="btn-cta" aria-haspopup={deUnToque.modo === 'directo' ? undefined : 'dialog'} onClick={preguntar ? undefined : alTocar}>
+          <IconHecha aria-hidden="true" />Marcar como hecha
+        </button>,
       ) : trigger}
 
       {abierto && (

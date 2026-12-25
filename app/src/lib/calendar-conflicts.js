@@ -11,7 +11,8 @@ const minutos = (hora) => {
 const ocurrenciaId = (evento, fecha) => fecha === evento.fecha
   ? `evento:${evento.id}` : `evento:${evento.id}:${fecha}`;
 
-export function calcularConflictosCalendario(data) {
+// Una entrada por persona y por fecha de cada evento con hora que sigue en pie.
+export function bloquesConHora(data) {
   const bloques = [];
   const proyectos = new Map((data?.proyectos ?? []).map((proyecto) => [proyecto.id, proyecto]));
   for (const evento of data?.eventos ?? []) {
@@ -38,9 +39,12 @@ export function calcularConflictosCalendario(data) {
       }
     }
   }
+  return bloques;
+}
 
+export function calcularConflictosCalendario(data) {
   const grupos = new Map();
-  for (const bloque of bloques) {
+  for (const bloque of bloquesConHora(data)) {
     const key = `${bloque.fecha}:${bloque.responsableId}`;
     if (!grupos.has(key)) grupos.set(key, []);
     grupos.get(key).push(bloque);

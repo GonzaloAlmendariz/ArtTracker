@@ -1,23 +1,32 @@
 // Un evento escrito en una frase, encima del calendario (calendario-c4, 24 dic
 // 2026). Mientras se escribe, aparece en su día y su hora con el borde
 // punteado; al guardar, el borde se cierra. "Más detalles" abre el formulario
-// con lo mismo ya puesto.
-import { startTransition, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
+// con lo mismo ya puesto. Lo leído se marca en la frase misma, y el día, la hora,
+// el proyecto y las personas se tocan para cambiarlos en su sitio (c6, c15 y c28).
+import { startTransition, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { esFinDeSemana, feriadosSet, fmtCorto, hoyISO, parseISO } from '../../lib/domain.js';
 import { calcularConflictosParaEvento, primeraHoraLibre } from '../../lib/calendar-conflicts.js';
 import { avisoDeCarga, textoDeCarga } from '../../lib/carga-del-dia.js';
 import { camposEscritos } from '../../lib/evento-borrador.js';
+import { trozo } from '../../lib/evento-escrito.js';
+import { horasEnComun } from '../../lib/horas-en-comun.js';
+import { finTrasInicio, horaLegible } from '../../lib/selector-hora.js';
 import { diaEnLima, horaEnLima } from '../../lib/momento-dia.js';
 import { horaDeMinutos } from '../../lib/calendario-mover.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { sugerenciaDeReuniones } from '../../lib/reunion-anterior.js';
 import { DIAS_CORTOS, textoDeRepeticion } from '../../lib/repeticion.js';
+import CampoConMarcas from '../../components/CampoConMarcas.jsx';
 import { Capsula } from '../../components/Piezas.jsx';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
+import SelectorHora from '../../components/SelectorHora.jsx';
+import PersonasDelEvento from './PersonasDelEvento.jsx';
 import { IconButton } from '../../components/ui.jsx';
 import { IconAlerta, IconCalendario, IconCerrar, IconEnlaceExterno, IconHora, IconNuevoEvento, IconProyecto, IconRepetir } from '../../lib/icons.js';
 import './escribir-evento.css';
 
-const conDia = (fecha) => `${DIAS_CORTOS[parseISO(fecha).getDay()]} ${fmtCorto(fecha)}`;
+const conDiaDicho = (fecha) => `${DIAS_CORTOS[parseISO(fecha).getDay()]} ${fmtCorto(fecha)}`;
+const nombres = (data, ids) => ids.map((id) => data.responsables.find((r) => r.id === id)?.nombre).filter(Boolean).join(' y ');
 const minutos = (hora) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3));
 const dicho = (n) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`);
 export const cambiosDeSugerencia = (s, campos) => ({
@@ -28,10 +37,11 @@ export const cambiosDeSugerencia = (s, campos) => ({
 });
 
 // Los cruces de hora y los días con varias entregas: se dicen, no impiden guardar.
-export function AvisosDelEvento({ data, eventos, campos, onCambio, conCarga = true }) {
+// Sin `conSalidas`, las horas libres ya se ofrecen aparte.
+export function AvisosDelEvento({ data, eventos, campos, onCambio, conCarga = true, conSalidas = true }) {
   const hoy = hoyISO();
   const cruces = useMemo(() => calcularConflictosParaEvento(data, campos), [data, campos]);
-  const libre = useMemo(() => (cruces.length ? primeraHoraLibre(data, campos, { ahora: campos.fecha === diaEnLima() ? horaEnLima() : null }) : null), [cruces, data, campos]);
+  const libre = useMemo(() => (conSalidas && cruces.length ? primeraHoraLibre(data, campos, { ahora: campos.fecha === diaEnLima() ? horaEnLima() : null }) : null), [conSalidas, cruces, data, campos]);
   const carga = useMemo(() => {
     if (!conCarga) return null;
     const feriados = feriadosSet(data);
@@ -46,10 +56,10 @@ export function AvisosDelEvento({ data, eventos, campos, onCambio, conCarga = tr
   return (
     <div className="cal-cruce" role="status">
       <ul>{[...dichos, ...(carga ? textoDeCarga(carga, data.responsables) : [])].map((texto) => <li key={texto}><IconAlerta aria-hidden="true" />{texto}</li>)}</ul>
-      <span className="cal-cruce-salidas">
+      {conSalidas && <span className="cal-cruce-salidas">
         {libre && <button type="button" className="btn-ghost" onClick={() => onCambio(libre)}><b className="tnum">{libre.horaInicio}</b> libre</button>}
-        {carga?.otroDia && <button type="button" className="btn-ghost" onClick={() => onCambio({ fecha: carga.otroDia })}>Pasar al {conDia(carga.otroDia)}</button>}
-      </span>
+        {carga?.otroDia && <button type="button" className="btn-ghost" onClick={() => onCambio({ fecha: carga.otroDia })}>Pasar al {conDiaDicho(carga.otroDia)}</button>}
+      </span>}
     </div>
   );
 }
@@ -87,72 +97,159 @@ export const sinQuitadas = (s, quitadas) => {
   return queda.personas.length || queda.enlace || queda.dura || queda.proyectoId ? queda : null;
 };
 
+const ROTULO = { fecha: 'Fecha', hora: 'Hora', duracion: 'Duración', repeticion: 'Repetición', persona: 'Persona', proyecto: 'Proyecto' };
+const TIPO_DE_MARCA = (m) => (m.duda ? 'duda' : m.tipo);
+
 export default function EscribirEvento({ ref, data, eventos, inicial, saliendo = false, alTerminar, onBorrador, onGuardar, onDetalles, onCancelar }) {
   const [texto, setTexto] = useState('');
-  const [base, setBase] = useState(() => { const { clave, ...campos } = inicial; return campos; });
+  const [base, setBase] = useState(() => { const { clave, conHora: _, ...campos } = inicial; return campos; });
+  // La hora ya la eligió alguien: tocó un hueco del calendario o la cambió aquí.
+  const [conHora, setConHora] = useState(Boolean(inicial.conHora));
+  const [conDia, setConDia] = useState(Boolean(inicial.conDia));
+  // Tab usa la primera hora libre una vez; después vuelve a pasar al siguiente campo.
+  const [usoLibre, setUsoLibre] = useState(false);
   const [elegida, setElegida] = useState(null);
+  const [elecciones, setElecciones] = useState({});
   const [quitadas, setQuitadas] = useState([]);
   // A quien se quitó no se le vuelve a poner porque su nombre esté en la frase.
   const [fuera, setFuera] = useState([]);
+  // La palabra que se tocó, y si se dejó de escribir: el fondo no sigue a cada letra.
+  const [tocada, setTocada] = useState(null);
+  const [enPausa, setEnPausa] = useState(true);
   const campo = useRef(null);
-  const id = useId();
   const contexto = useMemo(() => ({
     hoy: hoyISO(), ahora: new Date().getHours() * 60 + new Date().getMinutes(), data,
     responsables: data.responsables, proyectos: proyectosOperativos(data.proyectos),
   }), [data]);
-  const { campos, opciones, noExiste } = useMemo(() => {
-    const leido = camposEscritos({ texto, base, elegida }, contexto);
+  const { campos, opciones, noExiste, marcas, dijo } = useMemo(() => {
+    const leido = camposEscritos({ texto, base, elegida, elecciones }, contexto);
     return { ...leido, campos: { ...leido.campos, responsableIds: leido.campos.responsableIds.filter((x) => !fuera.includes(x)) } };
-  }, [texto, base, elegida, contexto, fuera]);
+  }, [texto, base, elegida, elecciones, contexto, fuera]);
   const sugerencia = useMemo(() => sinQuitadas(sugerenciaDeReuniones(data, campos, { hoy: contexto.hoy }), [...quitadas, ...fuera]), [data, campos, quitadas, fuera, contexto]);
 
+  const proponeHoras = !conHora && !dijo.hora && !opciones && campos.recurrencia === 'ninguna' && campos.responsableIds.length > 0;
+  const soloEseDia = conDia || dijo.fecha;
+  const desde = dijo.fecha ? campos.fecha : conDia ? base.fecha : inicial.fecha;
+  const dura = campos.horaInicio && campos.horaFin ? minutos(campos.horaFin) - minutos(campos.horaInicio) : 60;
+  const personas = campos.responsableIds.join();
+  const libres = useMemo(() => (proponeHoras ? horasEnComun(data, eventos, {
+    responsableIds: personas.split(','), dura, desde, soloEseDia, hoy: diaEnLima(), ahora: horaEnLima(),
+  }) : []), [proponeHoras, data, eventos, personas, dura, desde, soloEseDia]);
+  const esLaPuesta = (o) => o.fecha === campos.fecha && o.horaInicio === campos.horaInicio;
+
+  useEffect(() => { const t = setTimeout(() => setEnPausa(true), 350); return () => clearTimeout(t); }, [texto]);
   // El calendario lo dibuja sin frenar la escritura.
   useEffect(() => { startTransition(() => onBorrador(campos)); }, [campos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Lo que se toca o se arrastra después de escribir manda, y la frase queda con
   // el nombre: si dijera otra hora, contradiría lo que se ve.
-  const cambiar = (cambios) => { setBase({ ...campos, ...cambios }); setTexto(campos.titulo); setElegida(null); };
+  const cambiar = (cambios) => {
+    setBase({ ...campos, ...cambios });
+    setTexto(campos.titulo);
+    setElegida(null);
+    setTocada(null);
+    if ('horaInicio' in cambios || dijo.hora) setConHora(true);
+    if ('fecha' in cambios || dijo.fecha) setConDia(true);
+  };
   useImperativeHandle(ref, () => ({ cambiar, enfocar: () => campo.current?.focus() }));
   useEffect(() => { campo.current?.focus(); }, []);
 
   const aceptar = () => { cambiar(cambiosDeSugerencia(sugerencia, campos)); campo.current?.focus(); };
+  const usarLibre = ({ fecha, horaInicio, horaFin }) => { setUsoLibre(true); setBase((b) => ({ ...b, fecha, horaInicio, horaFin })); campo.current?.focus(); };
+  const conTab = sugerencia ? aceptar : libres.length && !usoLibre && !esLaPuesta(libres[0]) ? () => usarLibre(libres[0]) : null;
+  const elegir = (marca, valor) => { setElecciones((e) => ({ ...e, [trozo(texto, marca)]: valor })); setTocada(null); campo.current?.focus(); };
+  const cambiarPersonas = (id) => {
+    if (campos.responsableIds.includes(id)) { setFuera((f) => [...f, id]); setBase((b) => ({ ...b, responsableIds: b.responsableIds.filter((x) => x !== id) })); return; }
+    setFuera((f) => f.filter((x) => x !== id));
+    setBase((b) => ({ ...b, responsableIds: [...b.responsableIds, id] }));
+  };
+  // Otro proyecto que el de la frase: su nombre queda como parte del título.
+  const cambiarProyecto = (proyectoId) => {
+    const dicha = marcas.find((m) => m.tipo === 'proyecto');
+    if (dicha) setElecciones((e) => ({ ...e, [trozo(texto, dicha)]: null }));
+    setBase((b) => ({ ...b, proyectoId: proyectoId || null }));
+  };
+  const enEspera = (m) => !enPausa && m.fin === texto.length;
+  // De dos personas con el mismo nombre no hay una por defecto: se pregunta sin tocar.
+  const abierta = marcas.find((m) => (tocada ? trozo(texto, m) === tocada : m.tipo === 'persona' && m.duda && !enEspera(m)));
+  const horaPasada = (hora) => campos.fecha === contexto.hoy && minutos(hora) <= contexto.ahora;
+  const posibles = (abierta?.opciones ?? []).filter((o) => abierta.tipo !== 'hora' || !horaPasada(o));
+
   const listo = Boolean(campos.titulo && campos.fecha) && !opciones;
   const tramo = campos.recurrencia === 'diaria';
-  const proyecto = campos.proyectoId && data.proyectos.find((p) => p.id === campos.proyectoId);
+  const guardarSiEstaListo = () => { if (listo) onGuardar(campos); else campo.current?.focus(); };
 
   return (
     <form className="cal-escribir" aria-label="Nuevo evento" data-sale={saliendo || undefined} inert={saliendo}
       onAnimationEnd={(e) => { if (saliendo && e.target === e.currentTarget) alTerminar(); }}
-      onSubmit={(e) => { e.preventDefault(); if (listo) onGuardar(campos); else campo.current?.focus(); }}
+      onSubmit={(e) => { e.preventDefault(); guardarSiEstaListo(); }}
       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancelar(); } }}>
       <div className="cal-escribir-linea">
         <IconNuevoEvento aria-hidden="true" />
-        <input ref={campo} id={id} value={texto} autoComplete="off" enterKeyHint="done" aria-label="Evento en una frase"
+        <CampoConMarcas campoRef={campo} etiqueta="Evento en una frase" value={texto} autoComplete="off" enterKeyHint="done"
+          marcas={marcas.filter((m) => !enEspera(m)).map((m) => ({ ini: m.ini, fin: m.fin, tipo: TIPO_DE_MARCA(m) }))}
           placeholder="Reunión el jueves 10am"
-          onKeyDown={(e) => { if (e.key === 'Tab' && !e.shiftKey && sugerencia && !e.nativeEvent.isComposing) { e.preventDefault(); aceptar(); } }}
-          onChange={(e) => { setTexto(e.target.value); setElegida(null); }} />
-        <span className="cal-escribir-acciones">
-          <button type="button" className="btn-ghost" onClick={() => onDetalles(campos)}>Más detalles</button>
-          <button type="submit" className="btn-cta" aria-disabled={!listo || undefined}>Agregar</button>
-        </span>
-        <IconButton label="Cerrar sin guardar" Icon={IconCerrar} onClick={onCancelar} />
+          onClick={(e) => {
+            const { selectionStart: aqui, selectionEnd } = e.currentTarget;
+            const marca = aqui === selectionEnd && marcas.find((m) => m.ini <= aqui && aqui < m.fin);
+            setTocada(marca ? trozo(texto, marca) : null);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Enter') { e.preventDefault(); guardarSiEstaListo(); }
+            if (e.key === 'Tab' && !e.shiftKey && conTab) { e.preventDefault(); conTab(); }
+          }}
+          onChange={(e) => { setTexto(e.target.value.replace(/\n/g, ' ')); setElegida(null); setTocada(null); setEnPausa(false); }} />
       </div>
-      <div className="cal-escribir-datos" role="status" aria-label="Datos del evento">
+      <IconButton className="cal-escribir-cerrar" label="Cerrar sin guardar" Icon={IconCerrar} onClick={onCancelar} />
+      {abierta && (
+        <div className="cal-escribir-opciones" role="group" aria-label={`${ROTULO[abierta.tipo]}: "${texto.slice(abierta.ini, abierta.fin)}"`}>
+          <span className="cal-sugerencia-rotulo">{ROTULO[abierta.tipo]}</span>
+          {posibles.map((o) => (abierta.tipo === 'persona'
+            ? <Capsula key={o} tipo="persona" persona={data.responsables.find((r) => r.id === o)} aria-pressed={campos.responsableIds.includes(o)} onClick={() => elegir(abierta, o)} />
+            : <Capsula key={o} tipo="fecha" aria-pressed={campos.horaInicio === o} onClick={() => elegir(abierta, o)}>{horaLegible(o)}</Capsula>))}
+          <button type="button" className="btn-ghost" onClick={() => elegir(abierta, null)}>Dejar como texto</button>
+        </div>
+      )}
+      <div className="cal-escribir-datos" role="group" aria-label="Datos del evento">
         {opciones
-          ? <span className="cal-escribir-opciones" role="group" aria-label="Día del evento">{opciones.map((dia) => <Capsula key={dia} tipo="fecha" Icon={IconCalendario} onClick={() => setElegida(dia)}>{conDia(dia)}</Capsula>)}</span>
-          : campos.fecha && <Capsula tipo="fecha" Icon={IconCalendario}>{tramo ? `${fmtCorto(campos.fecha)} al ${fmtCorto(campos.recurrenciaHasta)}` : conDia(campos.fecha)}</Capsula>}
-        <Capsula tipo="fecha" Icon={IconHora}>{campos.horaInicio ? `${campos.horaInicio}${campos.horaFin ? ` a ${campos.horaFin}` : ''}` : 'Todo el día'}</Capsula>
+          ? <span className="cal-escribir-opciones" role="group" aria-label="Día del evento">{opciones.map((dia) => <Capsula key={dia} tipo="fecha" Icon={IconCalendario} onClick={() => setElegida(dia)}>{conDiaDicho(dia)}</Capsula>)}</span>
+          : tramo ? <Capsula tipo="fecha" Icon={IconCalendario}>{`${fmtCorto(campos.fecha)} al ${fmtCorto(campos.recurrenciaHasta)}`}</Capsula>
+            : <SelectorFecha className="cal-dato" etiqueta="Día" valor={campos.fecha || null} personas={campos.responsableIds} onCambio={(v) => v && cambiar({ fecha: v })} />}
+        <span className="cal-dato-horas">
+          <SelectorHora className="cal-dato" etiqueta="Inicio" valor={campos.horaInicio || null} placeholder="Todo el día" permiteVaciar
+            onCambio={(v) => cambiar({ horaInicio: v ?? '', horaFin: finTrasInicio(campos, v) })} />
+          {campos.horaInicio && <><span>a</span><SelectorHora className="cal-dato" etiqueta="Fin" valor={campos.horaFin || null} min={campos.horaInicio} onCambio={(v) => cambiar({ horaInicio: campos.horaInicio, horaFin: v ?? '' })} /></>}
+        </span>
         {campos.recurrencia !== 'ninguna' && !tramo && <Capsula tipo="fecha" Icon={IconRepetir}>{`${textoDeRepeticion(campos)}, hasta el ${fmtCorto(campos.recurrenciaHasta)}`}</Capsula>}
-        {campos.responsableIds.map((persona) => {
-          const resp = data.responsables.find((r) => r.id === persona);
-          return resp && <span key={persona} className="cal-sugerencia-pieza"><Capsula tipo="persona" persona={resp} />
-            <button type="button" aria-label={`Quitar a ${resp.nombre}`} onClick={() => setFuera((f) => [...f, persona])}><IconCerrar aria-hidden="true" /></button></span>;
-        })}
-        {proyecto && <Capsula Icon={IconProyecto} proyecto={proyecto}>{proyecto.nombre}</Capsula>}
-        {noExiste && <span className="cal-propuesta-aviso">El {noExiste} no existe</span>}
+        <span className="cal-dato-proyecto" data-vacio={!campos.proyectoId || undefined}>
+          <IconProyecto aria-hidden="true" />
+          <select className="cal-dato" aria-label="Proyecto" value={campos.proyectoId ?? ''} onChange={(e) => cambiarProyecto(e.target.value)}>
+            <option value="" data-titulo="Sin proyecto">Proyecto</option>
+            {contexto.proyectos.map((p) => <option key={p.id} value={p.id} data-detalle={p.codigo} data-color={p.color ?? undefined}>{p.nombre}</option>)}
+          </select>
+        </span>
+        <PersonasDelEvento responsables={data.responsables} elegidas={campos.responsableIds} onCambio={cambiarPersonas} />
+        {noExiste && <span className="cal-propuesta-aviso" role="status">El {noExiste} no existe</span>}
       </div>
       <SugerenciaDeReunion data={data} sugerencia={sugerencia} conTecla onAceptar={aceptar} onQuitar={(clave) => setQuitadas((q) => [...q, clave])} />
-      <AvisosDelEvento data={data} eventos={eventos} campos={campos} onCambio={cambiar} />
+      {libres.length > 0 && (
+        <div className="cal-escribir-opciones cal-libres" role="group" aria-label="Horas libres para todos">
+          <span className="cal-sugerencia-rotulo">Libre en ArtTracker</span>
+          {libres.map((o, i) => (
+            <Capsula key={`${o.fecha} ${o.horaInicio}`} tipo="fecha" aria-pressed={esLaPuesta(o)} onClick={() => usarLibre(o)}
+              detalle={o.entregan.length > 0 && `${nombres(data, o.entregan)} ${o.entregan.length > 1 ? 'entregan' : 'entrega'} ese día`}>
+              {`${conDiaDicho(o.fecha)}, ${horaLegible(o.horaInicio)}`}
+              {i === 0 && !sugerencia && conTab && <kbd className="cal-pista-puntero" aria-hidden="true">Tab</kbd>}
+            </Capsula>
+          ))}
+        </div>
+      )}
+      <AvisosDelEvento data={data} eventos={eventos} campos={campos} onCambio={cambiar} conSalidas={!libres.length} />
+      <span className="cal-escribir-acciones">
+        <button type="button" className="btn-ghost" onClick={() => onDetalles(campos)}>Más detalles</button>
+        <button type="submit" className="btn-cta" aria-disabled={!listo || undefined}>Agregar</button>
+      </span>
     </form>
   );
 }
