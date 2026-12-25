@@ -42,7 +42,7 @@ export function OpcionTarjeta({ opcion, consulta = '' }) {
         <span className="opcion-tarjeta-nombre">{consulta
           ? tramosDeCoincidencia(nombre, consulta).map((t, i) => (t.marca ? <mark key={i}>{t.texto}</mark> : t.texto))
           : nombre}</span>
-        {opcion.detalle && <span className="opcion-tarjeta-detalle">{opcion.detalle}</span>}
+        {opcion.detalle && <span className="opcion-tarjeta-detalle" data-tarde={opcion.tarde || undefined}>{opcion.detalle}</span>}
       </span>
     </span>
   );

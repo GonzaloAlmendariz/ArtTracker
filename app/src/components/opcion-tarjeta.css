@@ -41,3 +41,4 @@
 .opcion-marca-icono[data-accion] { color: var(--brand-primary); }
 /* Lo que coincide con lo escrito. */
 .opcion-tarjeta-nombre mark { border-radius: 3px; background: var(--brand-primary-soft); color: var(--brand-primary); }
+.opcion-tarjeta-detalle[data-tarde] { color: var(--warn-fg); font-weight: 600; }
