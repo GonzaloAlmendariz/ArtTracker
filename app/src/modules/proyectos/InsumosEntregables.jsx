@@ -238,6 +238,15 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     });
   };
 
+  // Si otra persona elimina el insumo cuyo nombre se edita, su fila desaparece
+  // con lo escrito: se dice, en vez de perderlo en silencio.
+  const insumoPerdido = edicionInsumo && !proyecto.insumos.some((item) => item.id === edicionInsumo.id) ? edicionInsumo.id : null;
+  useEffect(() => {
+    if (!insumoPerdido) return;
+    toast({ body: 'Otra persona eliminó el insumo que editabas', uniqueID: 'insumo-eliminado' });
+    retirarBorradorEdicion('insumo', insumoPerdido);
+  }, [insumoPerdido]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const abrirCreacionInsumo = (origen) => {
     origenCreacionInsumoRef.current = origen;
     pausarEdicion();

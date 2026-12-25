@@ -42,7 +42,8 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
     return { ...actual, dias };
   });
   const faltantes = [!form.titulo.trim() && 'la tarea', form.dias.length === 0 && 'al menos un día'];
-  const listo = !faltantes.some(Boolean);
+  const eliminada = Boolean(form.id) && !fijas.some((fija) => fija.id === form.id);
+  const listo = !eliminada && !faltantes.some(Boolean);
   const editar = (fija) => {
     const antes = { id: fija.id, titulo: fija.titulo, dias: [...fija.dias], proyectoId: fija.proyectoId ?? '', macroId: fija.macroId ?? '' };
     setForm({ ...antes, antes });
@@ -145,7 +146,7 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
         </fieldset>
 
         <div className="dialog-actions">
-          <AvisoFaltante id="faltante-tarea-fija" accion={form.id ? 'guardarla' : 'agregarla'} faltantes={faltantes} />
+          <AvisoFaltante id="faltante-tarea-fija" accion={form.id ? 'guardarla' : 'agregarla'} faltantes={faltantes} yaNoEsta={eliminada && 'esta tarea'} />
           {form.id && <Button label="Cancelar edición" variant="ghost" onClick={() => setForm(VACIO)} />}
           <span style={{ flex: 1 }} />
           <Button label="Cerrar" variant="ghost" onClick={onClose} />

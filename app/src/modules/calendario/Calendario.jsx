@@ -527,7 +527,7 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
   // Lo que se guarda: lo cambiado aquí sobre el evento como está ahora, por si
   // otra persona lo corrigió con la ventana abierta.
   const { antes, ...escrito } = { ...form, fecha: primerDiaDeSerie(form), titulo: form.titulo.trim(), descripcion: (form.descripcion ?? '').trim() };
-  const porGuardar = antes && previo ? { ...antes, ...previo, ...cambiosDelFormulario({ antes, ...escrito }) } : escrito;
+  const porGuardar = antes && previo ? { ...antes, ...previo, ...cambiosDelFormulario({ antes, ahora: previo, ...escrito }) } : escrito;
   const pideMotivo = Boolean(entregableVinculado && form.fecha && porGuardar.fecha !== entregableVinculado.fecha)
     && pideMotivoFechaEntregable(data, proyectoVinculado, entregableVinculado);
   const faltaMotivo = pideMotivo && !motivoValido(form.motivoCambio);

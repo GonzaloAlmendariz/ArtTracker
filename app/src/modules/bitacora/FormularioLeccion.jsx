@@ -51,6 +51,7 @@ export default function FormularioLeccion({ data, mutate, leccion = null, propue
   const opcionesProyecto = proyectos.map(opcionProyecto);
   const opcionesEtapa = ETAPAS_ESTUDIO.map((etapa) => ({ value: etapa, label: ETAPA_ESTUDIO_LABEL[etapa] }));
   const faltantes = [!form.titulo.trim() && 'el título', !form.proyectoId && 'el proyecto'];
+  const eliminada = Boolean(leccion) && !data.lecciones?.some((l) => l.id === leccion.id);
   const deMas = { titulo: sobran(form.titulo, LIMITE_TITULO), quepaso: sobran(form.quepaso, LIMITE_TEXTO), aprendizaje: sobran(form.aprendizaje, LIMITE_TEXTO) };
   const guardar = () => {
     mutate(leccion ? updLeccion(leccion.id, cambiosDelFormulario(form)) : addLeccion({ ...form, autorId: autorDeRegistro(data) }));
@@ -95,11 +96,11 @@ export default function FormularioLeccion({ data, mutate, leccion = null, propue
           placeholder={form.tipo === 'repetir' ? 'Práctica para el próximo proyecto' : 'Cambio para el próximo proyecto'}
           onChange={(aprendizaje) => cambiar({ aprendizaje })} />
         <div className="dialog-actions">
-          <AvisoFaltante id="faltante-leccion" accion={leccion ? 'guardar' : 'registrarla'} faltantes={faltantes} />
+          <AvisoFaltante id="faltante-leccion" accion={leccion ? 'guardar' : 'registrarla'} faltantes={faltantes} yaNoEsta={eliminada && 'esta lección'} />
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
           <Button label={leccion ? 'Guardar cambios' : 'Registrar lección'} variant="primary"
             {...motivoFaltante('faltante-leccion', faltantes)}
-            isDisabled={faltantes.some(Boolean) || Object.values(deMas).some(Boolean)} onClick={guardar} />
+            isDisabled={eliminada || faltantes.some(Boolean) || Object.values(deMas).some(Boolean)} onClick={guardar} />
         </div>
       </div>
     </Dialog>

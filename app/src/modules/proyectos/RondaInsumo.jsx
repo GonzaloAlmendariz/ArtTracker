@@ -6,6 +6,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
+import AvisoFaltante from '../../components/AvisoFaltante.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
@@ -23,7 +24,7 @@ export function textoDelInsumo(insumo, data) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-export function DetallesInsumoDialog({ insumo, actividades = [], onGuardar, onCerrar }) {
+export function DetallesInsumoDialog({ insumo, eliminado = false, actividades = [], onGuardar, onCerrar }) {
   const [de, setDe] = useState(insumo.de ?? '');
   const [esperadoPara, setEsperadoPara] = useState(insumo.esperadoPara ?? '');
   const [actividadClave, setActividadClave] = useState(insumo.actividadClave ?? null);
@@ -34,7 +35,7 @@ export function DetallesInsumoDialog({ insumo, actividades = [], onGuardar, onCe
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-form)">
       <AppDialogHeader title={insumo.nombre} subtitle={recibido ? 'Remitente y fecha de llegada' : 'Remitente y fecha esperada'} onClose={onCerrar} />
       <form className="astryx-dialog-cuerpo form-stack"
-        onSubmit={(event) => { event.preventDefault(); onGuardar(recibido ? { de, llegoEn } : { de, esperadoPara: esperadoPara || null, actividadClave, ...(actividadClave !== insumo.actividadClave ? { seMantiene: null } : {}) }); }}>
+        onSubmit={(event) => { event.preventDefault(); if (!eliminado) onGuardar(recibido ? { de, llegoEn } : { de, esperadoPara: esperadoPara || null, actividadClave, ...(actividadClave !== insumo.actividadClave ? { seMantiene: null } : {}) }); }}>
         <div className="form-inline is-arriba">
           <div style={{ flex: '1 1 var(--field-min-wide)', minWidth: 0 }}>
             <TextInput label="Remitente" value={de} placeholder="Nombre o institución" onChange={setDe} hasAutoFocus />
@@ -50,9 +51,9 @@ export function DetallesInsumoDialog({ insumo, actividades = [], onGuardar, onCe
             onChange={(v) => setActividadClave(v ?? null)} />
         )}
         <div className="dialog-actions">
-          <span style={{ flex: 1 }} />
+          <AvisoFaltante id="faltante-insumo" faltantes={[]} yaNoEsta={eliminado && 'este insumo'} />
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-          <Button label="Guardar" variant="primary" type="submit" />
+          <Button label="Guardar" variant="primary" type="submit" isDisabled={eliminado} />
         </div>
       </form>
     </Dialog>

@@ -134,7 +134,7 @@ export default function AgendarReunion({ data, mutate, evento = null, propuesta 
     // Lo cambiado aquí sobre la reunión como está ahora, por si otra persona la
     // corrigió con la ventana abierta.
     const actual = evento && (data.eventos.find((e) => e.id === evento.id) ?? evento);
-    const campos = camposReunionAgendada(actual ? { ...datosDeReunion(actual), ...cambiosDelFormulario({ ...escrito, antes: alAbrir }) } : escrito);
+    const campos = camposReunionAgendada(actual ? { ...datosDeReunion(actual), ...cambiosDelFormulario({ ...escrito, antes: alAbrir, ahora: actual }) } : escrito);
     // Primero Google: si no se pudo enviar la invitación, el diálogo sigue
     // abierto con el motivo y la opción de agendar sin ella.
     let deGoogle = {};

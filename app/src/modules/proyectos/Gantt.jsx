@@ -1379,15 +1379,16 @@ export default function Gantt({
   // aporta sus diálogos (Proyectos), se usan; si no (cronograma maestro en
   // Panorama), el Gantt abre su diálogo temporal equivalente con los mismos
   // mutadores. Nunca se edita estructura ni responsables desde aquí.
-  const editarEtapa = onEditarEtapa ?? ((etapa) => setFormTemporal({
+  const abrirFormTemporal = (campos) => setFormTemporal({ ...campos, antes: campos });
+  const editarEtapa = onEditarEtapa ?? ((etapa) => abrirFormTemporal({
     kind: 'etapa', id: etapa.id, proyectoId: etapa.proyectoId,
     nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin,
   }));
-  const editarMacro = onEditarMacro ?? ((m) => setFormTemporal({
+  const editarMacro = onEditarMacro ?? ((m) => abrirFormTemporal({
     kind: 'macro', id: m.id, proyectoId: m.proyectoId, nombre: m.nombre,
     inicio: m.inicio, fin: m.fin, predecesoraClave: m.predecesoraClave ?? null,
   }));
-  const editarMicro = onEditarMicro ?? ((mi) => setFormTemporal({
+  const editarMicro = onEditarMicro ?? ((mi) => abrirFormTemporal({
     kind: 'micro', id: mi.id, proyectoId: mi.proyectoId, nombre: mi.nombre,
     fecha: mi.fecha, dias: mi.dias ?? 1, predecesoraClave: mi.predecesoraClave ?? null,
   }));

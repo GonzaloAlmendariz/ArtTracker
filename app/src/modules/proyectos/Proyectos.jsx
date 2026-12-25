@@ -521,7 +521,7 @@ export default function Proyectos({
 
   const guardarMacro = () => {
     const { id, proyectoId: actividadProyectoId, editor, motivo, ...todos } = formMacro;
-    const campos = sinFechasPorExplicar('macro', formMacro, macroOriginal, cambiosDelFormulario(todos));
+    const campos = sinFechasPorExplicar('macro', formMacro, macroOriginal, cambiosDelFormulario({ ...todos, ahora: macroOriginal }));
     if (!id || Object.keys(campos).length) mutate(id ? mut.updMacro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMacro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
     setFormMacro(null);
   };
@@ -541,7 +541,7 @@ export default function Proyectos({
   };
   const guardarMicro = () => {
     const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, pasosNuevos, ...todos } = formMicro;
-    const campos = sinFechasPorExplicar('micro', formMicro, microOriginal, cambiosDelFormulario(todos));
+    const campos = sinFechasPorExplicar('micro', formMicro, microOriginal, cambiosDelFormulario({ ...todos, ahora: microOriginal }));
     // «Repetir»: una micro de un día por entrega, con su entregable, en un
     // solo cambio que se puede deshacer.
     if (repetirSerie) {
@@ -1146,6 +1146,7 @@ export default function Proyectos({
                 onClick={() => {
                   const campos = cambiosDelFormulario({
                     antes: formEtapaCronograma.antes,
+                    ahora: data.proyectos.find((p) => p.id === formEtapaCronograma.proyectoId)?.etapas.find((e) => e.id === formEtapaCronograma.id),
                     nombre: formEtapaCronograma.nombre.trim(),
                     inicio: formEtapaCronograma.inicio,
                     fin: formEtapaCronograma.fin,
