@@ -28,6 +28,7 @@ import { cifrasDelPlan, fechasDeMicro, fechasDeTramo } from '../../lib/lista-del
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { cambiosDeFila, inversoDeFila } from '../../lib/edicion-en-fila.js';
+import { cambiosDelFormulario } from '../../lib/cambios-del-formulario.js';
 import { pideConfirmarInicio } from '../../lib/aprobacion-final.js';
 import { fechaParaNuevaMicro, fechasParaNuevaFase, fechasParaNuevaMacro } from '../../lib/sugerencias-plan.js';
 import { nombreArchivoMarkdown, proyectoComoMarkdown } from '../../lib/proyecto-markdown.js';
@@ -207,6 +208,20 @@ const conQuien = (form, ids) => ({
   ...form, responsableIds: ids, quienElegido: true, dudas: null, quienFuncion: null,
   esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, form.esfuerzoPorResponsable),
 });
+// Lo que lleva el formulario de una macro o una micro que ya existe.
+const datosDeActividad = (a, editor) => ({
+  id: a.id, proyectoId: a.proyectoId, nombre: a.nombre, responsableIds: responsablesDeActividad(a),
+  ...(editor === 'cronograma' ? { esfuerzo: esfuerzoDeActividad(a) } : { esfuerzoPorResponsable: esfuerzoPersonaInicial(a, responsablesDeActividad(a)) }),
+  predecesoraClave: a.predecesoraClave ?? null, editor,
+  ...(a.espera ? { espera: a.espera } : {}), ...(a.momento ? { momento: a.momento } : {}),
+});
+const datosDeMacro = (m, editor) => ({
+  ...datosDeActividad(m, editor), etapaId: m.etapaId, inicio: m.inicio, fin: m.fin, evento: Boolean(m.evento),
+  horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', ...(m.producto ? { producto: m.producto } : {}),
+});
+const datosDeMicro = (mi, editor) => ({ ...datosDeActividad(mi, editor), macroId: mi.macroId, fecha: mi.fecha, dias: mi.dias ?? 1 });
+// `antes`: cómo estaba al abrirlo, para guardar solo lo que se cambia.
+const alEditar = (datos, antes = datos) => ({ ...datos, antes });
 const ayudaDeQuien = (form) => (form.quienFuncion ? `Por su función: ${RESPONSABILIDAD_LABEL[form.quienFuncion]}` : undefined);
 // Sin nada escrito, quien ejecuta el proyecto; si nadie lo hace, la primera persona.
 const quienDeEntrada = (data, proyectoId) => {
@@ -491,23 +506,23 @@ export default function Proyectos({
   // un día no es mover su fecha.
   const [porExplicar, setPorExplicar] = useState(null);
   const seExplica = (form, original) => ['cronograma', 'plan'].includes(form?.editor) && Boolean(original) && Boolean(form.evento) === Boolean(original.evento);
-  const fechasMovidas = (kind, form, original) => {
-    if (!original) return null;
-    const ahora = kind === 'macro' ? { inicio: form.inicio, fin: form.fin } : { fecha: form.fecha, dias: form.dias ?? 1 };
-    return Object.entries(ahora).some(([campo, v]) => (original[campo] ?? 1) !== v) ? ahora : null;
+  const fechasMovidas = (form) => {
+    if (!form?.antes) return null;
+    const ahora = Object.entries(form).filter(([campo, v]) => ['inicio', 'fin', 'fecha', 'dias'].includes(campo) && v !== form.antes[campo]);
+    return ahora.length ? Object.fromEntries(ahora) : null;
   };
   // Lo que se guarda en el momento: todo, o todo menos las fechas.
   const sinFechasPorExplicar = (kind, form, original, campos) => {
     if (!seExplica(form, original)) return campos;
-    const ahora = fechasMovidas(kind, form, original);
+    const ahora = fechasMovidas(form);
     if (ahora) setPorExplicar({ kind, id: form.id, ahora });
     return Object.fromEntries(Object.entries(campos).filter(([campo]) => !['inicio', 'fin', 'fecha', 'dias'].includes(campo)));
   };
 
   const guardarMacro = () => {
     const { id, proyectoId: actividadProyectoId, editor, motivo, ...todos } = formMacro;
-    const campos = sinFechasPorExplicar('macro', formMacro, macroOriginal, todos);
-    mutate(id ? mut.updMacro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMacro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
+    const campos = sinFechasPorExplicar('macro', formMacro, macroOriginal, cambiosDelFormulario(todos));
+    if (!id || Object.keys(campos).length) mutate(id ? mut.updMacro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMacro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
     setFormMacro(null);
   };
   // L6: una micro pasa a macro y una macro corta a micro, con Deshacer.
@@ -526,7 +541,7 @@ export default function Proyectos({
   };
   const guardarMicro = () => {
     const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, pasosNuevos, ...todos } = formMicro;
-    const campos = sinFechasPorExplicar('micro', formMicro, microOriginal, todos);
+    const campos = sinFechasPorExplicar('micro', formMicro, microOriginal, cambiosDelFormulario(todos));
     // «Repetir»: una micro de un día por entrega, con su entregable, en un
     // solo cambio que se puede deshacer.
     if (repetirSerie) {
@@ -544,7 +559,7 @@ export default function Proyectos({
       setFormMicro(null);
       return;
     }
-    mutate(id ? mut.updMicro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos, pasos: textosDePasos(pasosNuevos) }));
+    if (!id || Object.keys(campos).length) mutate(id ? mut.updMicro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos, pasos: textosDePasos(pasosNuevos) }));
     setFormMicro(null);
   };
   // Cronograma estricto con plan aprobado: al mover una fecha se pide el motivo.
@@ -552,10 +567,10 @@ export default function Proyectos({
   // Cambiar la fecha de algo oficial pide el motivo (U5, dueño 1 oct); si en
   // el mismo diálogo se marca como interno, ya no.
   const conOficialDelForm = (original, form) => (original && typeof form?.oficial === 'boolean' ? { ...original, oficial: form.oficial } : original);
-  const mueveMacro = Boolean(formMacro && fechasMovidas('macro', formMacro, macroOriginal));
+  const mueveMacro = Boolean(formMacro && fechasMovidas(formMacro));
   const pideMotivoMacro = mueveMacro && !seExplica(formMacro, macroOriginal) && pideMotivoCambio(proyectoFormMacro, conOficialDelForm(macroOriginal, formMacro), 'macro');
   const microOriginal = formMicro?.id ? data.micros.find((mi) => mi.id === formMicro.id) : null;
-  const mueveMicro = Boolean(formMicro && fechasMovidas('micro', formMicro, microOriginal));
+  const mueveMicro = Boolean(formMicro && fechasMovidas(formMicro));
   const pideMotivoMicro = mueveMicro && !seExplica(formMicro, microOriginal) && pideMotivoCambio(proyectoFormMicro, conOficialDelForm(microOriginal, formMicro), 'micro');
   // Qué falta para guardar cada diálogo (U30): se dice junto al botón.
   // Evento de un día: un solo día y, si se quiere, la hora. La de fin es
@@ -700,27 +715,13 @@ export default function Proyectos({
                   readOnly={soloLectura}
                   alcance="proyecto"
                   onCambiarAlcance={(alcance) => alcance === 'todos' && navegar?.('/panorama/linea-tiempo')}
-                  onEditarMacro={(m) => setFormMacro({
-                    id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre,
-                    inicio: m.inicio, fin: m.fin, responsableIds: responsablesDeActividad(m),
-                    esfuerzo: esfuerzoDeActividad(m),
-                    predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento),
-                    horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', editor: 'cronograma',
-                    ...(m.espera ? { espera: m.espera } : {}), ...(m.momento ? { momento: m.momento } : {}),
-                    ...(m.producto ? { producto: m.producto } : {}),
-                  })}
-                  onEditarMicro={(mi) => setFormMicro({
-                    id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre,
-                    fecha: mi.fecha, dias: mi.dias ?? 1, responsableIds: responsablesDeActividad(mi),
-                    esfuerzo: esfuerzoDeActividad(mi),
-                    predecesoraClave: mi.predecesoraClave ?? null, editor: 'cronograma',
-                    ...(mi.espera ? { espera: mi.espera } : {}), ...(mi.momento ? { momento: mi.momento } : {}),
-                  })}
+                  onEditarMacro={(m) => setFormMacro(alEditar(datosDeMacro(m, 'cronograma')))}
+                  onEditarMicro={(mi) => setFormMicro(alEditar(datosDeMicro(mi, 'cronograma')))}
                   cambioSolicitado={porExplicar} onCambioAtendido={() => setPorExplicar(null)}
-                  onEditarEtapa={(etapa) => setFormEtapaCronograma({
+                  onEditarEtapa={(etapa) => setFormEtapaCronograma(alEditar({
                     id: etapa.id, proyectoId: etapa.proyectoId, nombre: etapa.nombre,
                     inicio: etapa.inicio, fin: etapa.fin, editor: 'cronograma',
-                  })}
+                  }))}
                   onIrAFicha={(actividad, pid) => (pid ?? proyecto?.id) && irA(`/proyectos/${encodeURIComponent(pid ?? proyecto.id)}/plan-trabajo${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
                   onAbrirEntregables={(pid, id, { editar = false } = {}) => irA(`/proyectos/${pid}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}${editar ? '&editar=1' : ''}` : ''}`)}
                   onSeleccionarProyecto={setProyectoId}
@@ -1139,11 +1140,12 @@ export default function Proyectos({
               <Button label={formEtapaCronograma.id ? 'Guardar cambios' : 'Crear fase'} variant="primary" {...motivoFaltante('faltante-fase', faltantesFase)}
                 isDisabled={!formEtapaCronograma.nombre.trim() || !formEtapaCronograma.inicio || !formEtapaCronograma.fin || formEtapaCronograma.inicio > formEtapaCronograma.fin}
                 onClick={() => {
-                  const campos = {
+                  const campos = cambiosDelFormulario({
+                    antes: formEtapaCronograma.antes,
                     nombre: formEtapaCronograma.nombre.trim(),
                     inicio: formEtapaCronograma.inicio,
                     fin: formEtapaCronograma.fin,
-                  };
+                  });
                   mutate(formEtapaCronograma.id
                     ? mut.updSub(formEtapaCronograma.proyectoId, 'etapas', formEtapaCronograma.id, campos)
                     : mut.addEtapa(formEtapaCronograma.proyectoId, campos));
@@ -2175,27 +2177,12 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
   });
   const resp = (id) => data.responsables.find((r) => r.id === id);
   const asignadosDe = (actividad) => responsablesDeActividad(actividad).map(resp).filter(Boolean);
-  const editarMacro = (m) => setFormMacro({
-    id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre, inicio: m.inicio, fin: m.fin,
-    responsableIds: responsablesDeActividad(m),
-    esfuerzoPorResponsable: esfuerzoPersonaInicial(m, responsablesDeActividad(m)),
-    predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento),
-    horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', editor: 'plan',
-    ...(m.espera ? { espera: m.espera } : {}),
-    ...(m.momento ? { momento: m.momento } : {}),
-    ...(m.producto ? { producto: m.producto } : {}),
-  });
-  const editarMicro = (mi) => setFormMicro({
-    id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre, fecha: mi.fecha,
-    dias: mi.dias ?? 1, responsableIds: responsablesDeActividad(mi),
-    esfuerzoPorResponsable: esfuerzoPersonaInicial(mi, responsablesDeActividad(mi)),
-    predecesoraClave: mi.predecesoraClave ?? null, editor: 'plan',
-    ...(mi.espera ? { espera: mi.espera } : {}),
-    ...(mi.momento ? { momento: mi.momento } : {}),
-  });
-  const editarEtapa = (etapa) => setFormEtapa({
+  // `guardada`: cómo está hoy, si se abre con algo ya cambiado en la fila.
+  const editarMacro = (m, guardada = m) => setFormMacro(alEditar(datosDeMacro(m, 'plan'), datosDeMacro(guardada, 'plan')));
+  const editarMicro = (mi, guardada = mi) => setFormMicro(alEditar(datosDeMicro(mi, 'plan'), datosDeMicro(guardada, 'plan')));
+  const editarEtapa = (etapa) => setFormEtapa(alEditar({
     id: etapa.id, proyectoId: proyecto.id, nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin, editor: 'plan',
-  });
+  }));
   // Realizada, reabierta o cambio de estado: aviso con Deshacer (U6).
   const realizacion = accionesRealizacion({ toast, mutate, data });
   // Micros escritas en una línea, al final de su macro.
@@ -2303,7 +2290,7 @@ function PlanTrabajo({ data: guardada, proyecto: proyectoGuardado, mutate, activ
       sugerenciasEspera={sugerenciasDeQuien(data, proyecto.id)}
       onGuardar={(borrador, opciones) => guardarEnFila(kind, actividad, borrador, opciones)}
       onCancelar={() => { setEditandoFila(null); enfocarFila(actividad.id); }}
-      onMasOpciones={(borrador) => { setEditandoFila(null); (kind === 'macro' ? editarMacro : editarMicro)({ ...actividad, ...cambiosDeFila(kind, actividad, borrador) }); }}
+      onMasOpciones={(borrador) => { setEditandoFila(null); (kind === 'macro' ? editarMacro : editarMicro)({ ...actividad, ...cambiosDeFila(kind, actividad, borrador) }, actividad); }}
     />
   ) : (
     <>

@@ -16,7 +16,7 @@ import { OPCIONES_DIAS_MICRO, esEvento, rangoMicro, responsablesDeActividad } fr
 // calendario la muestra y no deja salir de ella, como en el formulario.
 export default function EdicionEnFila({ kind, actividad, responsables, onGuardar: alGuardar, onCancelar: alCancelar, onMasOpciones: alPedirMas, contexto = null, fechaFinal = null, predecesoras = [], sugerenciasEspera = [] }) {
   const listaEspera = useId();
-  const [borrador, setBorrador] = useState(() => sinGuardar.borradorDe(`${kind}:${actividad.id}`) ?? borradorDeFila(kind, actividad));
+  const [borrador, setBorrador] = useState(() => sinGuardar.borradorDe(`${kind}:${actividad.id}`) ?? { ...borradorDeFila(kind, actividad), alAbrir: actividad });
   const nombreRef = useRef(null);
   useEffect(() => { nombreRef.current?.focus(); nombreRef.current?.select(); }, []);
   const faltan = faltantesDeFila(kind, borrador);

@@ -36,8 +36,10 @@ export function faltantesDeFila(kind, borrador) {
 
 // Solo lo que cambió. Con varias personas asignadas el responsable no se toca
 // aquí (se edita en el formulario completo).
+// `borrador.alAbrir`: la actividad como estaba al abrir la fila. Sin eso, lo que
+// otra persona cambió mientras tanto contaba como cambio propio y se deshacía.
 export function cambiosDeFila(kind, actividad, borrador, { hoy = hoyISO() } = {}) {
-  const antes = borradorDeFila(kind, actividad);
+  const antes = borradorDeFila(kind, borrador.alAbrir ?? actividad);
   const campos = kind === 'macro' ? ['nombre', 'inicio', 'fin'] : ['nombre', 'fecha', 'dias'];
   const patch = {};
   for (const campo of campos) {

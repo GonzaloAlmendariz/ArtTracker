@@ -58,3 +58,10 @@ test('la fila edita la hora límite, de qué depende y a quién se espera', () =
   // Y Deshacer la devuelve como estaba.
   assert.deepEqual(inversoDeFila(conTodo, { momento: null, espera: null }), { momento: 'mediodia', espera: conTodo.espera });
 });
+
+test('lo que otra persona cambió con la fila abierta no cuenta como cambio propio', () => {
+  const alAbrir = { id: 'mi9', nombre: 'Piloto', fecha: '2026-12-21', dias: 1, responsableIds: ['r1'] };
+  const ahora = { ...alAbrir, fecha: '2026-12-23', responsableIds: ['r2'] };
+  const borrador = { ...borradorDeFila('micro', alAbrir), alAbrir, nombre: 'Piloto en Lima' };
+  assert.deepEqual(cambiosDeFila('micro', ahora, borrador), { nombre: 'Piloto en Lima' });
+});
