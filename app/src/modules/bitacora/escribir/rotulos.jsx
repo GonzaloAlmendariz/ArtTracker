@@ -2,7 +2,7 @@
 // que se está escribiendo, las notas guardadas y lo que hay detrás de una fecha.
 import { Avatar } from '../../../components/ui.jsx';
 import {
-  IconAlguienDelEquipo, IconAyuda, IconDesplegar, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
+  IconAlguienDelEquipo, IconAyuda, IconDesplegar, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEntregables, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
 } from '../../../lib/icons.js';
 import { conDia, corta, deIso, enDias } from '../../../lib/notas-plan/dias.js';
 import { TIPO_LECCION_LABEL } from '../../../lib/lecciones.js';
@@ -12,7 +12,7 @@ import { horaDicha } from '../../../lib/notas-plan/horas.js';
 export const ICONO_DE_TIPO = {
   quiza: IconAyuda, cambia: IconSecCalendario, mover: IconSecCalendario, fin: IconSecCalendario, ini: IconSecCalendario,
   sigue: IconSecEsperas, espera: IconSecEsperas, enespera: IconSecEsperas, pend: IconSeleccionar, dec: IconSecDecisiones, resp: IconTeclaPersona,
-  abierta: IconEstadoPendiente, siguen: IconSecCalendario, vencidas: IconSecCalendario, hecho: IconHecha, hechop: IconHecha, cierra: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, igual: IconFijar, solo: null,
+  abierta: IconEstadoPendiente, siguen: IconSecCalendario, vencidas: IconSecCalendario, hecho: IconHecha, hechop: IconHecha, cierra: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, igual: IconFijar, ent: IconSecEntregables, cita: IconSecReuniones, tema: IconSecReuniones, solo: null,
 };
 
 // El color de lo que cambia: el del proyecto; ámbar lo que está en duda o tiene
@@ -39,6 +39,16 @@ const lasVencidas = (op, base) => {
   const suyas = op.cuales.map((id) => base.t.find((t) => t.id === id)?.n).filter(Boolean);
   return suyas.length > 1 ? `También las ${suyas.length} vencidas` : `También ${suyas[0]}`;
 };
+
+// Un entregable, una reunión o un tema: lo que se dice y no es del cronograma.
+function rotuloFueraDelPlan(op, base) {
+  const Icono = ICONO_DE_TIPO[op.o];
+  if (op.o === 'cita') return { Icono, que: op.q, dato: <b>{conHora(corta(op.v), op.hora)}</b>, quien: [] };
+  if (op.o === 'tema') return { Icono, que: op.q, dato: <b>Siguiente reunión</b>, quien: [] };
+  const e = (base.ent ?? []).find((x) => x.id === op.id);
+  if (!e) return null;
+  return { Icono, que: e.n, dato: op.que === 'fecha' ? <Paso de={e.v ? corta(e.v) : ''} a={corta(op.v)} /> : <b>{op.que === 'conforme' ? 'Visto bueno del cliente' : 'Visto bueno'}</b>, quien: [] };
+}
 
 // Lo que leyó la nota mientras se escribe. `quien`: de quién es, para su cara.
 export function rotuloDeLectura(op, plan, base) {
@@ -67,6 +77,7 @@ export function rotuloDeLectura(op, plan, base) {
     case 'cambia': return suelto(plan)?.v ? { Icono, que: suelto(plan).n, dato: <Paso de={suelto(base)?.v ? corta(suelto(base).v) : ''} a={conHora(corta(suelto(plan).v), op.hora)} /> } : null;
     case 'pend': return { Icono, que: op.q || 'Pendiente', dato: op.v ? <b>{conHora(corta(op.v), op.hora)}</b> : null, quien: nombres(op.r) };
     case 'dec': return { Icono, que: 'Decisión', dato: null };
+    case 'ent': case 'cita': case 'tema': return rotuloFueraDelPlan(op, base);
     case 'sobre': return !op.igual ? null : op.anotado ? { Icono: IconFijar, que: op.anotado, dato: <b>Ya anotado</b> } : t ? { Icono: IconFijar, que: t.n, dato: <b>{corta(t.b)}, sin cambios</b>, quien: t.rs } : { Icono: IconFijar, que: 'Sin cambios', dato: null };
     default: return null;
   }
@@ -81,6 +92,12 @@ export const rotulosDeLectura = (op, plan, base) => [
 
 // Una opción de lo que se pregunta: todavía no está en el plan.
 export function rotuloDeOpcion(op, base, mas) {
+  if (['ent', 'cita', 'tema'].includes(op.o)) return rotuloFueraDelPlan(op, base);
+  // Un encargo parecido a otro ya anotado.
+  if (op.ya === 'anotado') return { Icono: IconFijar, que: 'Es el mismo', dato: <b>{op.anotado}</b>, quien: [] };
+  if (op.ya === 'otro') return { Icono: ICONO_DE_TIPO.pend, que: 'Es otro', dato: <b>{op.q}</b>, quien: nombres(op.r) };
+  if (op.o === 'espera') return { Icono: ICONO_DE_TIPO.espera, que: op.q, dato: <b>Llega el {corta(op.v)}</b>, quien: [] };
+  if (op.o === 'dec') return { Icono: ICONO_DE_TIPO.dec, que: 'Anotar como decisión', dato: null, quien: [] };
   if (op.o === 'pend') return { Icono: ICONO_DE_TIPO.pend, que: op.q, dato: <b>{conHora(corta(op.v), op.hora)}</b>, quien: nombres(op.r) };
   if (op.o === 'leccion') return { Icono: op.tipo === 'repetir' ? IconHecha : IconRehacer, que: TIPO_LECCION_LABEL[op.tipo], dato: null, quien: [] };
   if (op.o === 'vencidas') return { Icono: ICONO_DE_TIPO.vencidas, que: lasVencidas(op, base), dato: <b>{cuantoSeCorre(op.k)}</b>, quien: [] };
@@ -143,6 +160,9 @@ export function rotuloDeCambio(c, { sinNombre = false } = {}) {
     case 'espera': return { Icono: IconSecEsperas, que: que || 'En espera', dato: c.a ? <b>{conHora(enCorto(c.a), c.hora)}</b> : null };
     case 'llego': return { Icono: IconHecha, que, dato: <b>Recibido</b> };
     case 'pendiente': return { Icono: IconSeleccionar, que: que || 'Pendiente', dato: c.a ? <b>{conHora(enCorto(c.a), c.hora)}</b> : null };
+    case 'visto_bueno': return { Icono: IconSecEntregables, que, dato: <b>{c.de ? 'Visto bueno del cliente' : 'Visto bueno'}</b> };
+    case 'cita': return { Icono: IconSecReuniones, que, dato: <b>{conHora(enCorto(c.a), c.hora)}</b> };
+    case 'tema': return { Icono: IconSecReuniones, que, dato: <b>Siguiente reunión</b> };
     case 'decision': return { Icono: IconSecDecisiones, que: c.texto ?? 'Decisión', dato: null };
     default: return null;
   }

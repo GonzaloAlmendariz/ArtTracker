@@ -10,15 +10,17 @@
 // llego, pendiente, decision, abierta (sigue hasta que se cumpla `a`) y
 // en_espera (no avanza hasta tener `a`, que debe `de`; `delEquipo` si es de la casa) y sin_cambios (se dijo que
 // sigue como estaba; sin nombre, todo el plan). `hora` ("17:00") va con su fecha.
+// visto_bueno (de un entregable; `de` "cliente" si lo dio el cliente), cita (una
+// reunión agendada) y tema (para conversar en la siguiente).
 // `kind` e `id` faltan en lo que no es del plan.
 import { horaValida } from './notas-plan/horas.js';
 
 export const QUE_CAMBIA = Object.freeze([
-  'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision', 'abierta', 'en_espera', 'sin_cambios',
+  'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision', 'abierta', 'en_espera', 'sin_cambios', 'visto_bueno', 'cita', 'tema',
 ]);
 export const MAX_CAMBIOS_DE_NOTA = 60;
 export const RESPUESTAS_DE_PENDIENTE = Object.freeze(['terminado', 'descartado']);
-const CLASES = new Set(['macro', 'micro', 'insumo']);
+const CLASES = new Set(['macro', 'micro', 'insumo', 'evento']);
 const texto = (v, tope) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, tope) : '');
 
 export function planDeNotaSeguro(plan) {

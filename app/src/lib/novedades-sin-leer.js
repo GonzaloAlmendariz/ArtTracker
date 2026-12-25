@@ -1,32 +1,34 @@
-// Cuántas novedades sin leer tiene quien usa la app (versión 2, tanda 10):
-// el número que acompaña a «Novedades» en el riel. Pregunta al abrir, cada
-// minuto y al volver a la pestaña; la vista de Novedades avisa al marcar
-// leído con el evento EVENTO_NOVEDADES para que el número baje al instante.
-// `alLeer` recibe las novedades de cada vuelta (el aviso de entregas).
-import { useEffect, useRef, useState } from 'react';
+// Cuántas novedades hay por atender (versión 2, tanda 10; desde el 25 dic, solo
+// las que piden algo): el número que acompaña a «Novedades» en el riel. Pregunta
+// al abrir, cada minuto y al volver a la pestaña; la vista de Novedades avisa lo
+// que cambió con el evento EVENTO_NOVEDADES. Como sale de los datos en pantalla,
+// baja en cuanto se resuelve algo. `alLeer` recibe las novedades de cada vuelta
+// (el aviso de entregas).
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { repartirNovedades } from './novedades-por-atender.js';
 
 export const EVENTO_NOVEDADES = 'arttracker:novedades';
 const CADA_MS = 60_000;
 
-export const avisarNoLeidas = (noLeidas) => {
-  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_NOVEDADES, { detail: { noLeidas } }));
+export const avisarNovedades = (novedades) => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENTO_NOVEDADES, { detail: { novedades } }));
 };
 
-export function useNovedadesSinLeer(novedades, alLeer = null) {
-  const [noLeidas, setNoLeidas] = useState(0);
+export function useNovedadesPorAtender(novedades, data, alLeer = null) {
+  const [bandeja, setBandeja] = useState([]);
   const escucha = useRef(alLeer);
   useEffect(() => { escucha.current = alLeer; });
   useEffect(() => {
-    if (!novedades) { setNoLeidas(0); return undefined; }
+    if (!novedades) { setBandeja([]); return undefined; }
     let vivo = true;
     const preguntar = async () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const r = await novedades.estado();
       if (!vivo || !r?.ok) return;
-      setNoLeidas(Number(r.noLeidas) || 0);
+      setBandeja(r.novedades ?? []);
       escucha.current?.(r.novedades ?? []);
     };
-    const alAviso = (e) => { if (Number.isFinite(e.detail?.noLeidas)) setNoLeidas(e.detail.noLeidas); };
+    const alAviso = (e) => { if (Array.isArray(e.detail?.novedades)) setBandeja(e.detail.novedades); };
     void preguntar();
     const reloj = setInterval(preguntar, CADA_MS);
     document.addEventListener('visibilitychange', preguntar);
@@ -38,5 +40,5 @@ export function useNovedadesSinLeer(novedades, alLeer = null) {
       window.removeEventListener(EVENTO_NOVEDADES, alAviso);
     };
   }, [novedades]);
-  return noLeidas;
+  return useMemo(() => repartirNovedades(bandeja, data).porAtender.length, [bandeja, data]);
 }
