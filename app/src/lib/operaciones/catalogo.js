@@ -25,6 +25,7 @@ import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEn
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
 import { CLASES_ENTREGABLE, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
+import { nombresAprendidos } from '../notas-plan/nombres-aprendidos.js';
 import { MAX_DIAS_AUSENCIA, problemaDeAusencia, semanasDeAusencia, textoAusencia } from '../ausencias.js';
 import { enCorreccion, fechaQueVence, operacionDelPedido, pedidoDe } from '../pedidos-de-plazo.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
@@ -200,6 +201,19 @@ const definiciones = [
       return mut.anotarPlanDeEntrada(entradaId, plan);
     },
     resumen: (a) => `Lo que cambió la nota ${a.entradaId}`,
+  },
+  {
+    nombre: 'nota.olvidar_nombre',
+    grupo: 'notas',
+    publica: false,
+    titulo: 'Olvidar cómo se le dice a una actividad',
+    descripcion: 'Las notas dejan de proponer primero esa actividad al escribir esas palabras.',
+    esquema: objeto({ proyectoId: ID, dicho: TEXTO(60) }, ['proyectoId', 'dicho']),
+    construir: ({ proyectoId, dicho }, d) => {
+      if (!nombresAprendidos(d, proyectoId).some((x) => x.dicho === dicho)) falla('Ese nombre ya no está en la lista', 'sin_efecto');
+      return mut.olvidarNombreDeActividad(proyectoId, dicho);
+    },
+    resumen: (a) => `Olvidar "${a.dicho}"`,
   },
   {
     nombre: 'reunion.registrar',

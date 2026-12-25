@@ -108,6 +108,8 @@ test('lo que va entre asteriscos es contexto y no cambia nada', () => {
 });
 
 test('por qué alguien no está tampoco es algo por hacer', () => {
-  for (const texto of ['Bruno tiene que rendir su último examen el 6 de enero.', 'Bruno sale temprano los martes por clases.', 'Bruno está de vacaciones hasta el 5 de enero.']) assert.deepEqual(dice(texto), [], texto);
+  for (const texto of ['Bruno tiene que rendir su último examen el 6 de enero.', 'Bruno sale temprano los martes por clases.']) assert.deepEqual(dice(texto), [], texto);
+  // Con sus días, unas vacaciones van a Horarios si se confirma; no son un pendiente.
+  assert.deepEqual(dice('Bruno está de vacaciones hasta el 5 de enero.').map(([o]) => o), ['ausencia']);
   assert.equal(dice('Bruno tiene que pedir permiso para usar el local el 6 de enero.')[0][0], 'pend');
 });

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { leerTituloDeEvento } from './evento-escrito.js';
 import { fechaCompleta, sugerenciasDeFecha } from './fechas-naturales.js';
 import { fechasDeTexto } from './transcripcion.js';
 
@@ -138,4 +139,18 @@ test('sin año es el día más cercano: en enero, un día de diciembre es el que
 test('con el año delante, el día y el mes no se cambian de lugar', () => {
   assert.equal(sugerenciasDeFecha('2027/01/05', '2026-12-24')[0].valor, '2027-01-05');
   assert.equal(fechaCompleta('2027-01-05', '2026-12-24')?.valor, '2027-01-05');
+});
+
+test('un día dicho de otra manera se lee igual en un campo, en un evento y en el reporte', () => {
+  const HOY_ = '2026-12-23';
+  for (const [dicho, dia] of [
+    ['el primer lunes de enero', '2027-01-04'], ['el jueves en ocho', '2026-12-31'], ['la quincena', '2027-01-15'],
+    ['la segunda semana de enero', '2027-01-15'], ['quince de enero', '2027-01-15'], ['el último día de enero', '2027-01-31'],
+    ['después de año nuevo', '2027-01-04'], ['a mediados de enero', '2027-01-15'], ['de acá a una semana', '2026-12-30'],
+  ]) {
+    assert.equal(sugerenciasDeFecha(dicho, HOY_)[0]?.valor, dia, `campo: ${dicho}`);
+    const evento = leerTituloDeEvento(`Taller ${dicho}`, { hoy: HOY_ });
+    assert.deepEqual([evento.titulo, evento.fecha], ['Taller', dia], `evento: ${dicho}`);
+    assert.equal(fechasDeTexto(`Taller ${dicho}`, HOY_)[0]?.valor, dia, `reporte: ${dicho}`);
+  }
 });

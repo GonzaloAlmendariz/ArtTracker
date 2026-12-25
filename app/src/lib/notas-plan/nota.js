@@ -1,6 +1,9 @@
 // Lee la nota entera mientras se escribe: la parte por proyecto, saca de cada
 // frase lo que cambia en el plan y dice qué cápsulas dibujar. No toca datos ni
 // pantalla; la vista de escribir y el guardado usan esta misma lectura.
+import { semanasDeAusencia } from '../ausencias.js';
+import { conNombreAprendido } from './nombres-aprendidos.js';
+import { loDeLaAgenda } from './agenda-dicha.js';
 import { aclaracionesEn } from './actividades.js';
 import { casillasDePendiente, casillasTerminadas } from './casillas.js';
 import { crearCompletar } from './completar.js';
@@ -58,7 +61,12 @@ export function crearTaller(data, { hoy, yoId = null, repetidos = true }) {
     return hechos.get(id);
   };
   const proyectos = operativos.map((p) => ({ id: p.id, proyecto: p, alias: aliasDe(p, operativos), apodos: apodosDe(p, operativos) }));
-  return { hoy, esHabil, yo, yoId, repetidos, de, proyectos, ...planes };
+  // Lo que ya está en Horarios o en el Calendario no se vuelve a preguntar.
+  const agenda = {
+    yaAusente: (responsableId, desde, hasta) => !semanasDeAusencia(data, { responsableId, desde, hasta }).length,
+    yaAgendada: (pid, fecha) => (data?.eventos ?? []).some((e) => e.proyectoId === pid && e.fecha === fecha && e.tipo === 'reunion'),
+  };
+  return { hoy, esHabil, yo, yoId, repetidos, de, proyectos, agenda, ...planes };
 }
 
 const enBlanco = (t) => t.replace(/[^\n]/g, ' ');
@@ -278,12 +286,17 @@ function leer(taller, texto, { base, tecleando = null, anclas: dichas = VACIO, t
     const deLaFrase = (x) => ({ ...x, pid: g.pid, clave: `${gi}_f${x.ini}`, frase: texto.slice(x.ini, x.fin), oracion: oracionEn(x.ini), cerrada: /[.;!?]$/.test(texto.slice(x.ini, x.fin)) || x.fin < texto.trimEnd().length });
     const enFrases = { ini: g.i, fin: g.i + g.t.length, anclas };
     const cierran = loQueCierra(visible, { ...enFrases, lecturas: leidas, notas: plan.notas ?? VACIO, hoy: taller.hoy });
-    const dudosas = !aclarar ? VACIO : loQueNoSeEntendio(visible, { ...enFrases, lecturas: [...leidas, ...cierran], capsulas: deAqui, plan, hoy: taller.hoy });
-    const nuevas = [...cierran, ...dudosas].map(deLaFrase);
+    const deAgenda = loDeLaAgenda(visible, { ...enFrases, lecturas: [...leidas, ...cierran], capsulas: [...deAqui, ...horas], plan, hoy: taller.hoy, agenda: taller.agenda });
+    const dudosas = !aclarar ? VACIO : loQueNoSeEntendio(visible, { ...enFrases, lecturas: [...leidas, ...cierran, ...deAgenda], capsulas: deAqui, plan, hoy: taller.hoy });
+    const nuevas = [...cierran, ...deAgenda, ...dudosas].map(deLaFrase);
     // Ya contestada, la frase no solo nombra la actividad. La que cierra un pendiente
     // habla de él: una sola línea hacia el plan.
     const quedan = leidas.filter((x) => x.op.o !== 'sobre' || !nuevas.some((y) => (y.elegida || y.op.c?.o === 'cierra') && y.ini < x.fin && x.ini < y.fin));
-    lecturas.push(...(nuevas.length ? [...quedan, ...nuevas].sort((a, b) => a.ini - b.ini) : leidas));
+    const deEste = nuevas.length ? [...quedan, ...nuevas].sort((a, b) => a.ini - b.ini) : leidas;
+    lecturas.push(...deEste.map((x) => conNombreAprendido(x, { texto, capsulas: deAqui, plan })).map((x) => {
+      const a = x.elegida && anclas.find((y) => y.dicho && y.t === x.op.t && y.i >= x.ini && y.i < x.fin);
+      return a ? { ...x, dicho: a.dicho } : x;
+    }));
     const quienes = preguntarQuienEs(visible, { plan: obra.base, lecturas: lecturas.slice(primera), anclas });
     lecturas.push(...quienes.map((x) => { const [ini, fin] = fraseEn(texto, x.ini); return { ...arma({ ...x, ini, fin }), clave: `${gi}_q${x.ini}`, ini: x.ini, fin: x.fin }; }));
   });
@@ -610,7 +623,7 @@ export const anclaDe = (x, op) => {
   if (!op && x.op.c?.o === 'quien') return { k: 'solo', i, o: 'quien', dicho: x.op.c.dicho };
   if (!op) return { k: 'solo', i, o: x.suelta ? 'suelta' : x.leidaComo ?? loLeido(x).o };
   if (op.o === 'otro') return { k: 'de', i: op.i, pid: op.id, o: op.c.o, t: op.c.t };
-  if (op.o === 'cierra') return { k: 'si', i, o: op.o, id: op.id };
+  if (op.o === 'cierra' || op.o === 'ausencia' || op.o === 'reunion') return { k: 'si', i, o: op.o, id: op.id };
   return { k: 'si', i, o: op.o, t: op.t, ...(op.o === 'pend' || op.porDia ? { v: op.v } : {}), ...(op.f == null ? {} : { f: op.f }), ...(op.ya ? { ya: op.ya } : {}) };
 };
 

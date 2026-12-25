@@ -71,6 +71,7 @@ function macroDePendiente(plan, lecturas, x) {
 // El motivo es la oración completa ("se atrasa cinco días porque falta la
 // autorización"); si no cabe, la parte que dice el cambio.
 const conHora = (op) => (op?.hora ? { hora: op.hora } : {});
+const unaHoraDespues = (hora) => { const h = Number(hora.slice(0, 2)); return h > 22 ? '23:59' : `${String(h + 1).padStart(2, '0')}${hora.slice(2)}`; };
 const porqueDe = (x, tope = 200) => may(enUnaLinea((x?.oracion ?? '').length <= tope ? x?.oracion : x?.frase, tope));
 
 // Los pedidos de un proyecto, con la frase de la que sale cada uno.
@@ -97,7 +98,7 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
   };
   const cambioDe = (que, t, n, mas) => ({
     que, ...(t?.kind ? { kind: t.kind, id: t.ref } : t?.tipo === 'insumo' ? { kind: 'insumo', id: t.ref } : t?.tipo === 'micro' ? { kind: 'micro', id: t.ref } : {}),
-    ...(t?.n ? { nombre: t.n } : {}), ...mas, frase: fraseDe(n),
+    ...(t?.n ? { nombre: t.n } : {}), ...mas, ...(lecturas[n].dicho && lecturas[n].op.t === t?.id ? { dicho: lecturas[n].dicho } : {}), frase: fraseDe(n),
   });
 
   for (const t of plan.t) {
@@ -154,6 +155,12 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
       if (c.tipo === 'nota') pide('acuerdo.seguimiento', { entradaId: c.ref, estado: 'resuelto' }, c.n);
       else pide('compromiso.cumplir', { entradaId: c.ref, indice: c.indice, nombre: c.titulo }, c.n);
       anota('hecha', { n: c.n }, n);
+    } else if (op.o === 'ausencia') {
+      pide('persona.registrar_ausencia', { responsableId: ids.get(op.r), desde: aIso(op.a), hasta: aIso(op.v) }, op.r);
+      anota('ausencia', { n: op.r }, n, { de: aIso(op.a), a: aIso(op.v) });
+    } else if (op.o === 'reunion') {
+      pide('evento.crear', { titulo: enUnaLinea(op.q, 160), fecha: aIso(op.v), proyectoId: pid, ...(op.hora ? { horaInicio: op.hora, horaFin: unaHoraDespues(op.hora) } : {}) }, op.q);
+      anota('reunion', { n: op.q }, n, { a: aIso(op.v), ...conHora(op) });
     } else if (op.o === 'llego' && suelto) {
       if (suelto.tipo === 'insumo') pide('insumo.recibir', { proyectoId: pid, insumoId: suelto.ref }, suelto.n);
       else pide('espera.cerrar', { tipo: suelto.kind, id: suelto.ref }, suelto.n);

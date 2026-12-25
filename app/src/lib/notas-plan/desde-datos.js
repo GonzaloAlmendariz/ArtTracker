@@ -1,6 +1,7 @@
 // El plan de un proyecto de ArtTracker en la forma plana que usan el lector y
 // la vista de escribir: actividades con fechas en días, lo que se espera de
 // alguien de fuera y los pendientes.
+import { mapaDeNombres } from './nombres-aprendidos.js';
 import { feriadosSet, rangoMicro, responsablesDeActividad } from '../domain.js';
 import { claveActividadCronograma } from '../schedule-critical.js';
 import { actividadAbierta, esperaActiva } from '../esperas.js';
@@ -132,6 +133,7 @@ export function planDeProyecto(data, proyectoId, { hoy }) {
   ].map((x) => String(x ?? '').trim()).filter((x) => x.length > 1 && !nuestros.has(nor(x))))];
 
   return {
+    nombres: mapaDeNombres(data, proyectoId),
     id: proyecto.id, n: proyecto.nombre, c: proyecto.codigo || proyecto.nombre, final: proyecto.deadline ? deIso(proyecto.deadline) : null, fuera, personas, cliente: String(proyecto.cliente ?? '').trim(),
     alias: aliasDe(proyecto, lista(data.proyectos).filter(proyectoOperativo)),
     t: t.filter((x) => !x.hecho || x.b > hoy - DIAS_DE_LO_HECHO),
