@@ -65,7 +65,7 @@
 :is(.cps-semana[data-sobre] :is(.cps-estado, .cps-total b), .cps-celda[data-sobre] b) { color: var(--danger-fg); font-weight: 600; }
 /* Quien no está: la palabra y lo que tiene en esos días. */
 .app-shell .app-main button.cps-celda[data-ausente] { padding: 0 2px; container-type: inline-size; }
-.app-shell .app-main button.cps-celda[data-ausente]:not([aria-pressed="true"]) { background: var(--warn-bg); }
+.app-shell .app-main button.cps-celda[data-ausente] { background: var(--warn-bg); }
 .cps-ausente { display: grid; justify-items: center; gap: 1px; color: var(--warn-fg); line-height: 1.3; white-space: nowrap; }
 .cps-ausente > span { display: inline-flex; align-items: center; gap: 4px; }
 .cps-ausente b { font-size: 12px; font-weight: 600; }

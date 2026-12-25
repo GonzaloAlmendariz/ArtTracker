@@ -51,6 +51,10 @@
 @keyframes fun-cara-entra { from { opacity: 0; transform: translateY(8px); } }
 @keyframes fun-cara-sale { to { opacity: 0; transform: translateY(-8px); } }
 .fun-tablero .hueco { padding-inline: var(--space-3); }
+/* Lo justo para que "1 pendiente, 22 ene" entre en un renglón. */
+.app-shell .fun-fila .fun-persona { gap: var(--space-1); padding-right: var(--space-1); }
+.fun-fila .fun-persona > .avatar { width: 28px; height: 28px; }
+.fun-fila .fun-persona > span:not(.avatar) { flex: 1; min-width: 0; }
 .fun-tablero .hueco[data-tono="warn"] { border-color: color-mix(in srgb, var(--warn) 45%, var(--surface)); background: var(--warn-bg); color: var(--warn-fg); }
 .fun-tablero .hueco[data-tono="warn"] > svg { color: inherit; }
 .fun-tablero .fun-persona[data-activa] { background: color-mix(in srgb, var(--fun-color) 30%, var(--surface)); }
@@ -63,6 +67,8 @@
 /* A quien se propone: punteado y en gris hasta que se confirma. */
 .fun-tablero .fun-propuesta { border: 1px dashed var(--border-strong); background: transparent; }
 .fun-propuesta > .avatar { opacity: .55; }
+.fun-tablero .fun-propuesta[data-tono="warn"] { border-color: color-mix(in srgb, var(--warn) 45%, var(--surface)); background: var(--warn-bg); }
+.fun-tablero .fun-propuesta[data-tono="warn"] > :is(span:not(.avatar), svg), .fun-tablero .fun-propuesta[data-tono="warn"] small { color: var(--warn-fg); }
 .fun-propuesta > span:not(.avatar) { flex: 1; color: var(--text-soft); }
 .fun-propuesta > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }
 .fun-fila dl > .fun-confirmar { justify-content: flex-end; }
@@ -90,7 +96,8 @@
   .fun-equipo:not([data-muchas]) .fun-tarjeta small > span { display: block; }
   .fun-equipo[data-muchas] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fun-fila { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
-  .fun-fila dl { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fun-fila dl { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-2); }
+  .fun-fila .fun-persona > .avatar { width: 24px; height: 24px; font-size: 10px; }
   .fun-tablero :is(.fun-persona, .hueco) { min-height: var(--toque-minimo); }
   .fun-confirmar { grid-column: 1 / -1; }
   .fun-confirmar > button { min-height: var(--toque-minimo); }

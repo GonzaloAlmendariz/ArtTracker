@@ -356,9 +356,8 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Un documento interno termina con el visto bueno: no se pregunta si se envió, y sus pasos del plan quedan hechos. Si nadie marcó para quién es, con el visto bueno se pregunta si va al cliente | 24 dic 2026 | «Luego me pregunta si lo envió pero eso no se envía, es un documento interno» |
 | El historial y los tiempos de un entregable se abren en una ventana, desde su detalle en Entregables y en el Cronograma. Las observaciones se leen ahí como en Por revisar | 24 dic 2026 | «esto se ve mal, aquixas seria meor una ventana emerjgente» |
 | Los periodos especiales ("Baja carga") se quitan del Calendario, el Cronograma y la Vista de árbol: ningún día se pinta por eso ni se puede marcar. Los feriados siguen. Los periodos ya guardados no se borran, solo dejan de verse (lectura de Claude) | 24 dic 2026 | «que los das esten pintados de moradod lo hace confusi [...] no lo pintemos, croe que es mejor no inckuir ese feutra» |
-
-Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
-abiertas» con las resueltas tachadas o anotadas).
+| En Personas se ve también lo que alguien tiene en revisión y en espera, y sus pendientes de notas con el proyecto de cada uno (personas P1 y P2) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| En Funciones, la app propone a quién darle una función y muestra lo pendiente de cada quien. Al crear una actividad, si dos personas sirven por igual, pregunta entre las dos (opción recomendada). La plantilla y el Excel muestran quién haría cada actividad antes de crearla (funciones F2, F3, F5, F6, F8 y F10) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | En Carga, la semana en que alguien no está dice su ausencia ("Vacaciones") y cuántas actividades tiene. Al tocarla se elige quién la ve o se pasa al día en que vuelve. Tocar un ajuste sugerido lo muestra en el gráfico antes de aplicarlo, sin ventana de confirmación (criterio de Claude, personas y carga CH6 y CH7) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | En Horarios, los días y las ausencias se escriben en una frase ("vacaciones del 4 al 15 ene") y se ve cómo quedó leída antes de guardar. Al elegir responsable se avisa si esa persona no está en esas fechas, sin impedirlo. Solo lo ve quien asigna (criterio de Claude, carga CH8 y CH9) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Chat: nombrar a alguien con @ le deja un aviso en Novedades que lleva al mensaje. Es solo en la app, sin correo (opción recomendada). No sale por un nombre escrito a mano ni en un mensaje directo de dos, y no queda pendiente si ya se leyó en el chat (chat CH3) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
@@ -366,3 +365,6 @@ abiertas» con las resueltas tachadas o anotadas).
 | Chat: una pregunta propia a alguien que en un día hábil no contestó, no reaccionó ni escribió después ahí se recuerda arriba de la conversación. Solo la ve quien preguntó, por 14 días, y se quita con un toque (criterio de Claude, chat CH8) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Chat: en un proyecto, @ empieza por su gente y # por sus tres entregas más próximas. Nadie sale de la lista (chat CH19) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Chat: una conversación ya vista se muestra enseguida al volver y lo nuevo se suma debajo. Se guarda solo mientras la pestaña está abierta (chat CH14) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+
+Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
+abiertas» con las resueltas tachadas o anotadas).

@@ -47,7 +47,7 @@ export function propuestaDeFuncion(data, proyectoId, funcion) {
   if (funcion === 'coordina') {
     const [uno, otro] = [...vecesConFuncion(data, proyectoId, 'coordina')].filter(([id]) => activas.has(id)).sort((a, b) => b[1] - a[1]);
     if (!uno || otro?.[1] === uno[1]) return null;
-    return { personaId: uno[0], motivo: uno[1] === 1 ? 'Coordina otro proyecto' : `Coordina otros\u00a0${uno[1]}` };
+    return { personaId: uno[0], motivo: `Coordina ${uno[1]} más` };
   }
   const suyas = trabajoPorFuncion(data, proyectoId).get(funcion) ?? [];
   const [uno, otro] = contarPorPersona(suyas).filter(([id]) => activas.has(id));

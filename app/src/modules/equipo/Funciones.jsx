@@ -137,12 +137,12 @@ export default function Funciones({ data, tablero, mutate, abrirProyecto, lectur
                       <dt>{rotulo(id)}</dt>
                       <Caras lista={lista} cara={(x) => cara(p, id, x)} llena={llenas.get(`${p.id}:${id}`) ?? null}>
                         {falta && propuestas[id] && (
-                          <button type="button" className="fun-persona fun-propuesta" title={porId.get(propuestas[id].personaId).nombre}
+                          <button type="button" className="fun-persona fun-propuesta" data-tono={id === 'coordina' ? 'warn' : undefined} title={porId.get(propuestas[id].personaId).nombre}
                             aria-label={`Confirmar a ${porId.get(propuestas[id].personaId).nombre} en ${rotulo(id)} de ${p.nombre}. ${propuestas[id].motivo}`}
                             onClick={() => confirmar(p, [id])}>
                             <Avatar resp={porId.get(propuestas[id].personaId)} title="" />
                             <span>{nombreCorto(porId.get(propuestas[id].personaId), data.responsables)}<small className="tnum">{propuestas[id].motivo}</small></span>
-                            <IconActual aria-hidden="true" />
+                            <IconAgregar aria-hidden="true" />
                           </button>
                         )}
                         {falta && !propuestas[id] && <Hueco Icon={IconAgregar} data-tono={id === 'coordina' ? 'warn' : undefined} aria-label={`Asignar ${rotulo(id)} en ${p.nombre}`} onClick={() => setEditando({ proyectoId: p.id, funcion: id })}>Asignar</Hueco>}

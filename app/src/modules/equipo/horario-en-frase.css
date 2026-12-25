@@ -2,7 +2,7 @@
 .hfr { --hfr-letra: var(--text-body); display: grid; padding: 0 var(--space-4) var(--space-3); }
 .hfr-linea { position: relative; display: grid; min-width: 0; }
 .app-shell .app-main .hfr-linea > .input { width: 100%; height: var(--h-cta); padding-inline: var(--space-3); font-size: var(--hfr-letra); }
-@media (pointer: coarse) { .hfr { --hfr-letra: 16px; } }
+@media (pointer: coarse) { .hfr { --hfr-letra: 16px; } .app-shell .app-main .hfr-linea > .input { height: var(--toque-minimo); } }
 /* El gris va encima de lo escrito, con la misma letra y el mismo sitio. */
 .hfr-gris { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; padding-inline: calc(var(--space-3) + 1px); font-size: var(--hfr-letra); white-space: pre; pointer-events: none; }
 .hfr-gris > span { visibility: hidden; }
@@ -19,5 +19,6 @@
 .hfr-pregunta > p { margin: 0 var(--space-1) 0 0; font-size: var(--text-note); }
 .hfr-problema { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-3) 0 0; color: var(--warn-fg); font-size: var(--text-note); }
 .hfr-problema > svg { flex: none; width: 15px; height: 15px; }
-@media (max-width: 767px) { .hfr-pregunta > p, .hfr-datos > .btn-cta { flex: 1 0 100%; } }
+@media (pointer: coarse) { .hfr :is(.hfr-datos, .hfr-pregunta) > :is(.capsula, .btn-cta) { min-height: var(--toque-minimo); } }
+@media (max-width: 767px) { .hfr-datos > .btn-cta { margin-top: var(--space-2); } .hfr-pregunta > p, .hfr-datos > .btn-cta { flex: 1 0 100%; } }
 @media (prefers-reduced-motion: reduce) { .hfr-leido { transition: none; } .hfr-pregunta { animation: none; } }

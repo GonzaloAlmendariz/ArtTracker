@@ -16,7 +16,7 @@ test('propone a quien hace casi todo lo de una función, y dice por qué', () =>
   const d = base([macro('1', 'Reporte 1', ['b']), macro('2', 'Reporte 2', ['b'], { estado: 'hecha' }), macro('3', 'Reporte 3', ['c']), macro('4', 'Piloto', ['c'])]);
   assert.deepEqual(propuestaDeFuncion(d, 'p', 'informa'), { personaId: 'b', motivo: 'Hace 2 de 3' });
   assert.equal(propuestaDeFuncion(d, 'p', 'campo'), null, 'una sola actividad no alcanza');
-  assert.deepEqual(propuestaDeFuncion(d, 'p', 'coordina'), { personaId: 'a', motivo: 'Coordina otros\u00a02' });
+  assert.deepEqual(propuestaDeFuncion(d, 'p', 'coordina'), { personaId: 'a', motivo: 'Coordina 2 más' });
   assert.deepEqual(Object.keys(propuestasDeFunciones(d, 'p', ['coordina', 'campo', 'informa'])), ['coordina', 'informa']);
 });
 
