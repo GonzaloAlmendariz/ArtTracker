@@ -144,7 +144,10 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
   const escribir = (texto) => {
     setEscrito(texto);
     const s = texto.trim() ? sugerenciasDeFecha(texto, hoy).find((c) => permitido(c.valor, lim)) : null;
-    if (s) { setPendiente(s.valor); irAlMes(s.valor); }
+    // Lo que no se entiende no deja puesta la propuesta de las primeras letras.
+    const dia = s?.valor ?? (valor || null);
+    setPendiente(dia);
+    irAlMes(dia ?? hoy);
   };
   const teclaEscrito = (event) => {
     if (event.key === 'Enter') { event.preventDefault(); if (leida) onUsar(leida.valor); }
