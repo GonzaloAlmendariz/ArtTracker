@@ -132,9 +132,12 @@ export default function EscribirEvento({ ref, data, eventos, inicial, saliendo =
   const desde = dijo.fecha ? campos.fecha : conDia ? base.fecha : inicial.fecha;
   const dura = campos.horaInicio && campos.horaFin ? minutos(campos.horaFin) - minutos(campos.horaInicio) : 60;
   const personas = campos.responsableIds.join();
-  const libres = useMemo(() => (proponeHoras ? horasEnComun(data, eventos, {
-    responsableIds: personas.split(','), dura, desde, soloEseDia, hoy: diaEnLima(), ahora: horaEnLima(),
+  const posiblesHoras = useMemo(() => (proponeHoras ? horasEnComun(data, eventos, {
+    responsableIds: personas.split(','), dura, desde, soloEseDia, hoy: diaEnLima(), ahora: horaEnLima(), n: 4,
   }) : []), [proponeHoras, data, eventos, personas, dura, desde, soloEseDia]);
+  // La hora con la que se abre no se ofrece, salvo que sea la mejor: puesta entre
+  // las libres parecía recomendada aunque alguien entregue ese día.
+  const libres = posiblesHoras.filter((o, i) => i === 0 || o.fecha !== desde || o.horaInicio !== inicial.horaInicio).slice(0, 3);
   const esLaPuesta = (o) => o.fecha === campos.fecha && o.horaInicio === campos.horaInicio;
 
   useEffect(() => { const t = setTimeout(() => setEnPausa(true), 350); return () => clearTimeout(t); }, [texto]);
@@ -238,7 +241,7 @@ export default function EscribirEvento({ ref, data, eventos, inicial, saliendo =
           <span className="cal-sugerencia-rotulo">Libre en ArtTracker</span>
           {libres.map((o, i) => (
             <Capsula key={`${o.fecha} ${o.horaInicio}`} tipo="fecha" aria-pressed={esLaPuesta(o)} onClick={() => usarLibre(o)}
-              detalle={o.entregan.length > 0 && `${nombres(data, o.entregan)} ${o.entregan.length > 1 ? 'entregan' : 'entrega'} ese día`}>
+              detalle={!esLaPuesta(o) && o.entregan.length > 0 && `${nombres(data, o.entregan)} ${o.entregan.length > 1 ? 'entregan' : 'entrega'} ese día`}>
               {`${conDiaDicho(o.fecha)}, ${horaLegible(o.horaInicio)}`}
               {i === 0 && !sugerencia && conTab && <kbd className="cal-pista-puntero" aria-hidden="true">Tab</kbd>}
             </Capsula>

@@ -1129,7 +1129,7 @@ function Inspector({ data, evento, soloLectura = false, onLlegoRespuesta = null,
       </dl>
 
       {propuestos.length > 0 && <section className="cal-propuestos" aria-labelledby="cal-propuestos-titulo">
-        <h3 id="cal-propuestos-titulo">Puntos propuestos</h3>
+        <h3 id="cal-propuestos-titulo">Puntos propuestos para la agenda</h3>
         <ul>{propuestos.map((punto) => (
           <li key={punto.id}>
             <span><strong>{punto.texto}</strong><small className="tnum">{punto.detalle}</small></span>

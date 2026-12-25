@@ -117,7 +117,7 @@
   display: grid; place-items: center; border-radius: var(--radius-control);
   transition: background var(--dur-fast) var(--ease-out), transform var(--dur-pop) var(--ease-arrive);
 }
-.sf-dia:hover:not(:disabled) > span { background: var(--surface-mist); }
+.sf-dia:hover:not(:disabled, [data-elegido]) > span { background: var(--surface-mist); }
 .sf-dia:focus-visible { outline: none; }
 .sf-dia:focus-visible > span { box-shadow: 0 0 0 2px var(--primary); }
 .sf-dia[data-finde] { color: var(--text-faint); }

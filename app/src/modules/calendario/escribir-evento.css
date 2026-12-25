@@ -28,6 +28,7 @@
 .cal-escribir .btn-cta[aria-disabled] { opacity: .5; }
 .cal-escribir-datos, .cal-escribir-opciones, .cal-sugerencia { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-caption); }
 .cal-escribir-opciones .capsula { cursor: pointer; }
+.cal-libres kbd { box-shadow: inset 0 0 0 1px var(--border-strong); }
 /* La opción puesta se distingue por el fondo lleno, no solo por el borde. */
 .cal-escribir-opciones .capsula[aria-pressed="true"] { background: var(--primary); box-shadow: none; color: var(--on-primary); }
 .cal-escribir-opciones .capsula > small { color: inherit; }
@@ -50,7 +51,7 @@
 .cal-dato-horas > span ~ .cal-dato .sf-disparador-ico, .cal-dato-horas > span ~ * .sf-disparador-ico { display: none; }
 .cal-dato-proyecto { position: relative; display: inline-flex; max-width: 100%; }
 .cal-dato-proyecto > svg { position: absolute; left: var(--space-2); top: calc(50% - var(--icon-compact) / 2); width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); pointer-events: none; }
-.cal-escribir-datos .cal-dato-proyecto > .cal-dato { appearance: none; padding-inline-start: calc(var(--space-2) + var(--icon-compact) + var(--space-1)); max-width: 18rem; text-overflow: ellipsis; background-image: none; }
+.cal-escribir-datos .cal-dato-proyecto > .cal-dato { appearance: none; padding-inline-start: calc(var(--space-2) + var(--icon-compact) + var(--space-1)); max-width: 18rem; text-overflow: ellipsis; background-image: none !important; }
 .cal-escribir-datos .cal-dato-proyecto[data-vacio] > .cal-dato { width: 6.75rem; }
 @media (hover: hover) { .cal-escribir-datos .cal-dato:hover { background-color: var(--surface-2); } }
 .cal-personas-lista { display: grid; gap: 2px; min-width: 14rem; max-height: 20rem; overflow: auto; }
@@ -88,6 +89,7 @@
   .cal-escribir > .cal-escribir-cerrar { grid-area: 1 / 2 / auto / -1; align-self: start; }
   .cal-escribir > .cal-escribir-acciones { grid-area: auto / 1 / auto / -1; }
   .cal-escribir-acciones > * { flex: 1; justify-content: center; }
+  .cal-libres > .cal-sugerencia-rotulo { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cal-escribir, .cal-event.es-borrador, .cal-timed-block.es-borrador { animation: none; transition: none; }
