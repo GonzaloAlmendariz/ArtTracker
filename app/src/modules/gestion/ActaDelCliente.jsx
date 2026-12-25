@@ -21,6 +21,19 @@ export default function ActaDelCliente({ data, sesion, hoy, restoreFocusRef, alC
   const partes = useMemo(() => (proyecto ? actaDelCliente(data, sesion, proyecto.id, { hoy }) : []), [data, sesion, hoy, proyecto]);
   const quedan = partes.map((p) => ({ ...p, items: p.items.filter((x) => !quitados.has(`${proyecto.id}:${x.id}`)) })).filter((p) => p.items.length);
   const falta = partes.some((p) => p.items.some((x) => quitados.has(`${proyecto.id}:${x.id}`)));
+  // Lo que se quita se lleva su botón: el foco pasa al renglón que sigue, no se pierde.
+  const quitar = (e, clave) => {
+    const cuerpo = e.currentTarget.closest('.acta');
+    const botones = [...cuerpo.querySelectorAll('.acta-quitar button')];
+    const aqui = botones.indexOf(e.currentTarget);
+    setQuitados((q) => new Set(q).add(clave));
+    requestAnimationFrame(() => (botones[aqui + 1] ?? botones[aqui - 1] ?? cuerpo.querySelector('.acta-volver-a-poner'))?.focus());
+  };
+  const restaurar = (e) => {
+    const cuerpo = e.currentTarget.closest('.acta');
+    setQuitados((q) => new Set([...q].filter((c) => !c.startsWith(`${proyecto.id}:`))));
+    requestAnimationFrame(() => cuerpo.querySelector('.acta-quitar button')?.focus());
+  };
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(actaEnTexto(quedan, { proyecto, sesion }));
@@ -52,14 +65,14 @@ export default function ActaDelCliente({ data, sesion, hoy, restoreFocusRef, alC
                 <li key={x.id}>
                   <span className="acta-que">{x.texto}</span>
                   {x.fecha && <span className="acta-dia tnum">{conDia(deIso(x.fecha))}</span>}
-                  <span className="acta-quitar"><IconButton label={`Quitar ${x.texto}`} tooltip="Quitar" Icon={IconCerrar} onClick={() => setQuitados((q) => new Set(q).add(`${proyecto.id}:${x.id}`))} /></span>
+                  <span className="acta-quitar"><IconButton label={`Quitar ${x.texto}`} tooltip="Quitar" Icon={IconCerrar} onClick={(e) => quitar(e, `${proyecto.id}:${x.id}`)} /></span>
                 </li>
               ))}
             </ul>
           </section>
         ))}
         <div className="dialog-actions">
-          {falta && <button type="button" className="btn-quiet acta-volver-a-poner" onClick={() => setQuitados((q) => new Set([...q].filter((c) => !c.startsWith(`${proyecto.id}:`))))}>Restaurar</button>}
+          {falta && <button type="button" className="btn-quiet acta-volver-a-poner" onClick={restaurar}>Restaurar</button>}
           <button type="button" className="btn-ghost" onClick={alCerrar}>Volver</button>
           <button type="button" className="btn-cta" disabled={!quedan.length} onClick={copiar}><IconCopiar aria-hidden="true" />Copiar</button>
         </div>
