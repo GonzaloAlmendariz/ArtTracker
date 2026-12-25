@@ -1,7 +1,7 @@
 // Fechas dichas como se dicen: "el lunes", "del 2 al 8 de febrero", "fines de
 // enero", "antes de navidad", "el 25, no, el 26". Un día es un número (días
 // desde 1970), y lo que cae en feriado o fin de semana pasa al hábil anterior.
-import { crearCalendario, deFecha, dia, dow, DOW, MES, MESES } from './dias.js';
+import { aIso, crearCalendario, deFecha, deIso, dia, dow, DOW, MES, MESES } from './dias.js';
 
 const NUM = {
   un: 1,
@@ -157,6 +157,15 @@ export function crearFechas({ hoy, esHabil }) {
         const v = m[2] === 'ultimo' ? fin - ((dow(fin) - k + 7) % 7) : primero + ((k - dow(primero) + 7) % 7) + 7 * ['primer', 'segundo', 'tercer', 'cuarto'].indexOf(m[2]);
         return { v, conMes: true };
       },
+    ],
+    [
+      `${PRE}ultimo\\s+dia\\s+(?:habil\\s+)?(?:de\\s+${ME}|del?\\s+(?:este\\s+)?mes)`,
+      (m, c) => ({ v: m[2] ? ultimo(mesN(m[2]), c.pas) : deFecha(anio, mesHoy + 1, 0), conMes: Boolean(m[2]) }),
+    ],
+    [
+      // "El jueves en ocho": no el que viene, el siguiente.
+      `${PRE}${DL}\\s+en\\s+ocho\\b(?!\\s+(?:dias?|semanas?|casos))`,
+      (m) => ({ v: hoy + ((ds(m[2]) - dow(hoy) + 6) % 7) + 8 }),
     ],
     [
       `${PRE}semana\\s+del\\s+(?:${DS}\\s+)?${NN}(?:\\s+de\\s+${ME})?`,
@@ -381,4 +390,30 @@ export function crearFechas({ hoy, esHabil }) {
   const fecha = (z, cerca) => fechas(z, { cerca })[0],
     durac = (z) => durs(z)[0];
   return { fechas, durs, fecha, durac };
+}
+
+// Las maneras de decir un día que solo entendían las notas. Con esto se leen
+// igual en un campo de fecha, en el título de un evento, en el reporte y en una
+// reunión: ahí cada lectura conserva lo suyo ("el lunes", "15/1") y le pide
+// el resto a esta. Un día que cae en feriado se deja como se dijo.
+const NUMERO_EN_LETRAS = Object.keys(NUM).sort((a, b) => b.length - a.length).join('|');
+const DE_OTRA_MANERA = [
+  `(?:el\\s+)?(?:primer|segundo|tercer|cuarto|ultimo)\\s+${DL}\\s+(?:de\\s+${ME}|del?\\s+(?:este\\s+)?(?:proximo\\s+|siguiente\\s+)?mes(?:\\s+que\\s+viene)?)`,
+  `(?:la\\s+)?(?:primera|segunda|tercera|cuarta|ultima)\\s+semana\\s+de\\s+${ME}`,
+  `(?:el\\s+)?ultimo\\s+dia\\s+(?:habil\\s+)?(?:de\\s+${ME}|del?\\s+(?:este\\s+)?mes)`,
+  `(?:el\\s+)?${DL}\\s+en\\s+ocho(?!\\s+(?:dias?|semanas?|casos))`,
+  `(?:a\\s+)?(?:mediados|mitad|inicios|principios|comienzos)\\s+de\\s+(?:mes|${ME})`,
+  `(?:a\\s+)?(?:fines|finales|fin)\\s+de\\s+(?:semana|${ME})`,
+  `(?:la\\s+)?quincena(?:\\s+de\\s+${ME})?`,
+  `(?:antes|despues)\\s+de\\s+(?:ano nuevo|navidad)`,
+  `(?:en|dentro de|de aqui a|de aca a)\\s+${NN}\\s+(?:dia|semana|mes)(?:e?s)?`,
+  `(?:el\\s+)?(?:${NUMERO_EN_LETRAS})\\s+de\\s+${ME}`,
+].map((x) => `(?:${x})`).join('|');
+export const PATRON_DE_OTRA_MANERA = `(?:${DE_OTRA_MANERA})`;
+
+// `texto` llano (sin tildes ni mayúsculas) y `hoy` en ISO. Null si no es una de esas.
+export function fechaDeOtraManera(texto, hoy) {
+  const { fechas } = crearFechas({ hoy: deIso(hoy), esHabil: (n) => dow(n) % 6 !== 0 });
+  const dicha = fechas(texto)[0];
+  return dicha ? aIso(dicha.v0) : null;
 }

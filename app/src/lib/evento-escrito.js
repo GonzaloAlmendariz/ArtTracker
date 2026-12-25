@@ -8,6 +8,7 @@
 // Lectura pura: `hoy` (y `ahora`, en minutos) siempre entran como argumento.
 import { MES_DE, MES_PATRON } from './fechas-naturales.js';
 import { addDays, parseISO, toISO } from './domain.js';
+import { fechaDeOtraManera, PATRON_DE_OTRA_MANERA } from './notas-plan/fechas-dichas.js';
 
 // Letra por letra: así los índices sirven para recortar el título original.
 const plano = (texto) => [...texto].map((c) => { const p = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return p.length === c.length ? p : c; }).join('');
@@ -220,6 +221,9 @@ function leerDia(r, dias, hoy, esHabil) {
   }
   m = r.buscar(`(?:el\\s+)?(primer|segundo|tercer|cuarto|ultimo)\\s+(${DIA})\\s+(?:de|del)\\s+(${MES}|proximo mes|mes)`);
   if (m) return { fecha: dias.enesimo(m[1], m[2], m[3]) };
+  // "La quincena", "el jueves en ocho", "a mediados de enero": como en las notas.
+  m = r.mirar(PATRON_DE_OTRA_MANERA);
+  if (m) { const fecha = fechaDeOtraManera(m[0], hoy); if (fecha) { r.tomar(m); return { fecha }; } }
   if (r.buscar('pasado manana')) return { fecha: addDays(hoy, 2) };
   // "En la mañana" es un momento del día, no el día siguiente.
   m = r.buscar('esta (?:misma )?(?:manana|tarde|noche)');
