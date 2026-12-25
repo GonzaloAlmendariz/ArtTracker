@@ -1,0 +1,8 @@
+/* El margen de un insumo y la pregunta cuando se acaba (MargenDeInsumo.jsx). */
+.insumo-hace-falta { justify-self: start; }
+.insumo-margen { color: var(--text-soft); font-size: var(--text-caption); overflow-wrap: anywhere; }
+.insumo-margen b { color: var(--text); font-weight: 600; }
+.insumo-aviso { grid-column: 1 / -1; }
+.insumo-aviso p { margin: 0; }
+.insumo-aviso ul { display: grid; gap: 2px; color: var(--text); }
+.insumo-aviso-botones { display: flex; flex-wrap: wrap; gap: var(--space-1); }

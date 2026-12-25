@@ -1,3 +1,8 @@
+// `subiendo`: [{ clave, nombre, bytes, avance }]. `fallidos`: lo que no se pudo
+// subir, con su archivo para volver a intentarlo; no se guarda, porque el
+// navegador no deja conservarlo al recargar. `vaAsi`: los Excel con un aviso que
+// la persona decidió enviar igual.
+//
 // Lo que se prepara para enviar es de un solo producto: al mirar otro y volver
 // sigue ahí, con lo que se esté subiendo, y nunca pasa al otro. Vive fuera de la
 // pantalla porque una subida puede terminar mientras se mira otro producto. Lo
@@ -6,13 +11,13 @@
 import { borrarBorrador, guardarBorrador, leerBorrador } from './borrador.js';
 
 export const SIN_ENVIO = Object.freeze({
-  abierto: false, archivo: null, adjuntos: Object.freeze([]), subiendo: Object.freeze([]), errores: Object.freeze([]), nota: '', marcados: Object.freeze([]), noVa: Object.freeze([]),
+  abierto: false, archivo: null, adjuntos: Object.freeze([]), subiendo: Object.freeze([]), fallidos: Object.freeze([]), errores: Object.freeze([]), nota: '', marcados: Object.freeze([]), noVa: Object.freeze([]), vaAsi: Object.freeze([]),
 });
 const envios = new Map();
 const oyentes = new Set();
 
 const enElEquipo = (clave) => `arttracker:borrador-envio:${clave}`;
-const CAMPOS = ['nota', 'adjuntos', 'archivo', 'marcados'];
+const CAMPOS = ['nota', 'adjuntos', 'archivo', 'marcados', 'vaAsi'];
 const deEnvio = (envio) => Object.fromEntries(CAMPOS.map((campo) => [campo, envio[campo]]));
 
 export const tieneBorrador = (envio) => Boolean(envio.nota.trim() || envio.adjuntos.length || envio.archivo);

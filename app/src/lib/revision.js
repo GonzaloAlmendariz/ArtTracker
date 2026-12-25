@@ -122,7 +122,10 @@ const CAMPOS_RONDA = Object.freeze([
 export const MAX_TEXTO_CAMBIOS = 1000;
 // Tope de una observación guardada; el editor pone uno menor al enunciado.
 export const MAX_TEXTO_OBSERVADO = 2000;
-const CAMPOS_OBSERVACION = Object.freeze(['id', 'texto', 'detalle', 'estado']);
+// Lo que cambió, en palabras de quien corrigió, y lo que falta de una
+// observación resuelta en parte, en las de quien revisa.
+export const MAX_RESPUESTA = 500;
+const CAMPOS_OBSERVACION = Object.freeze(['id', 'texto', 'detalle', 'estado', 'respuesta', 'falta']);
 
 // Normaliza las rondas guardadas: numeradas en orden, con fechas válidas.
 export function normalizarRondas(valor) {
@@ -164,6 +167,8 @@ export function normalizarObservaciones(valor) {
       texto: texto(o?.texto, MAX_TEXTO_OBSERVADO),
       ...(texto(o?.detalle, MAX_DETALLE) ? { detalle: texto(o.detalle, MAX_DETALLE) } : {}),
       estado: ESTADOS_OBSERVACION.includes(o?.estado) ? o.estado : 'pendiente',
+      ...(texto(o?.respuesta, MAX_RESPUESTA) ? { respuesta: texto(o.respuesta, MAX_RESPUESTA) } : {}),
+      ...(texto(o?.falta, MAX_RESPUESTA) ? { falta: texto(o.falta, MAX_RESPUESTA) } : {}),
     }))
     .filter((o) => o.texto)
     .slice(0, 50);

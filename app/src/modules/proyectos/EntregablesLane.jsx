@@ -19,7 +19,7 @@ import HistorialVersiones from '../../components/HistorialVersiones.jsx';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { esVistaDelEquipo } from '../../lib/como-equipo.js';
 import AccionesDelEquipo, { usePersonaDelEquipo } from '../../components/AccionesDelEquipo.jsx';
-import { IconButton, PeopleGroup } from '../../components/ui.jsx';
+import { IconButton, PeopleGroup, ViewSwitch } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
   entregableCerrado, entregableNoAplica,
@@ -45,7 +45,13 @@ import {
   IconSiguiente,
 } from '../../lib/icons.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import HojaDetalle from '../../components/HojaDetalle.jsx';
 import { entregablesPorPlan } from '../../lib/entregables-plan.js';
+import { entregablesPorFecha, loTieneCoordinacion } from '../../lib/entregables-por-fecha.js';
+import { fechaAcordada } from '../../lib/fecha-acordada.js';
+import { useConsultaMedios } from '../../lib/use-en-telefono.js';
+import { useOrdenDeEntregables } from '../../lib/use-orden-de-entregables.js';
+import { useSalida } from '../../lib/use-salida.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import * as mut from '../../lib/mutators.js';
 import {
@@ -187,16 +193,16 @@ export default function EntregablesLane({
   // El entregable recién creado llega con una marca y queda a la vista.
   const recientes = useRecienAgregados((proyecto.entregables ?? []).map((item) => item.id));
   const [nombrando, setNombrando] = useState(null);
+  // Sin sitio a un lado, el detalle sube como hoja sobre la lista: se abre al
+  // tocar una entrega (o al llegar con una señalada), nunca solo.
+  const enHoja = useConsultaMedios('(max-width: 1160px)');
+  const [hojaAbierta, setHojaAbierta] = useState(Boolean(entregableId));
   const seleccionar = (id, { quieto = false } = {}) => {
     setElegidoId(id);
-    if (quieto) return;
-    // En una sola columna el inspector queda bajo la lista: se lleva a la vista.
-    if (window.matchMedia?.('(max-width: 900px)').matches) {
-      requestAnimationFrame(() => document.getElementById('entregables-inspector')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
-    }
+    if (!quieto) setHojaAbierta(true);
   };
   useEffect(() => {
-    if (entregableId) setElegidoId(entregableId);
+    if (entregableId) { setElegidoId(entregableId); setHojaAbierta(true); }
   }, [entregableId]);
   const porOmision = entregablesOrdenados.find(porRevisar) ?? entregablesOrdenados.find((item) => FASES_CON_PANEL.has(cicloDe(item).fase))
     ?? siguienteEntregable ?? entregablesOrdenados[0] ?? null;
@@ -249,9 +255,15 @@ export default function EntregablesLane({
   };
   // Orden profesional (dueño, 1 oct): por fase y, dentro, por la macro o micro
   // de la que sale cada entregable; lo que no cuelga de nada, al final.
-  const { secciones, avances: sangrados } = conSusAvances(entregablesPorPlan({
+  // Por fecha, lo que pide algo va primero (dueño, 25 dic 2026).
+  const [orden, setOrden] = useOrdenDeEntregables();
+  const plan = conSusAvances(entregablesPorPlan({
     etapas: proyecto.etapas, macros, micros: listaMicros, entregables: entregablesOrdenados,
   }));
+  const porFecha = orden === 'fecha';
+  const origenes = new Map(plan.secciones.flatMap((s) => s.grupos.flatMap((g) => g.entregables.map((e) => [e.id, g]))));
+  const { secciones, avances: sangrados } = porFecha ? { secciones: entregablesPorFecha(entregablesOrdenados, fechaReferencia), avances: new Set() } : plan;
+  const coordinacion = responsables.find((r) => r.id === datosCamino.ajustes?.miResponsableId) ?? null;
   // Propuestas: el tipo que dice el nombre y los envíos del plan sin entregable.
   const [descartadas, descartar] = useDescartadas(proyecto.id);
   const [tipoUnoPorUno, setTipoUnoPorUno] = useState(false);
@@ -311,6 +323,8 @@ export default function EntregablesLane({
   // En la línea de cinco pasos solo cabe la forma corta.
   const rotuloPaso = (paso) => (paso === 'aprobado' ? 'Visto bueno' : ESTADO_ENTREGABLE[paso].label);
   const seleccionado = proyecto.entregables.find((item) => item.id === seleccionadoId) ?? null;
+  const { mostrado: enLaHoja, saliendo: hojaSaliendo, terminar: quitarHoja } = useSalida(enHoja && hojaAbierta ? seleccionado?.id ?? null : null);
+  const cerrarHoja = () => { setHojaAbierta(false); nombresEntregableRef.current.get(seleccionadoId)?.focus({ preventScroll: true }); };
   const hoyCierre = revision?.hoy ?? hoyISO();
   const cierreRapido = useCierreRapido({ data: revision?.data ?? { proyectos: [proyecto] }, hoy: hoyCierre });
   const renderInspector = (entregable) => {
@@ -342,14 +356,16 @@ export default function EntregablesLane({
         onKeyDown={(evento) => {
           // Los diálogos y menús que se abren desde aquí cierran lo suyo.
           if (evento.key !== 'Escape' || evento.defaultPrevented || !evento.currentTarget.contains(evento.target) || evento.target.closest('input, textarea, select, [aria-expanded="true"]')) return;
-          nombresEntregableRef.current.get(entregable.id)?.focus();
+          if (enHoja) cerrarHoja();
+          else nombresEntregableRef.current.get(entregable.id)?.focus();
         }}>
         <header className="entregables-inspector-cabeza">
           <NombreDelDetalle key={entregable.id} nombre={entregable.nombre} palabra={palabra} editando={nombrando === entregable.id}
             onCerrar={() => setNombrando(null)} onGuardar={(cambios) => guardarDatos(entregable.id, cambios)} />
           {/* Al dedo la fila queda limpia: editar y eliminar van en el detalle. */}
-          {!soloLectura && nombrando !== entregable.id && (
+          {(!soloLectura || enHoja) && nombrando !== entregable.id && (
             <span className="entregables-inspector-acciones">
+              {!soloLectura && (<>
               <IconButton label={`Cambiar el nombre de ${entregable.nombre}`} tooltip="Cambiar el nombre" Icon={IconEditar} onClick={() => setNombrando(entregable.id)} />
               <MenuMas label={`Más acciones para ${entregable.nombre}`} items={[
                 ...(entregableCerrado(entregable) ? [] : [{ label: 'Mover fecha', icon: <IconMoverFecha aria-hidden="true" />, onClick: () => cierreRapido.abrirMover(itemRapido) }]),
@@ -358,6 +374,8 @@ export default function EntregablesLane({
                   .map((paso) => ({ label: ESTADO_ENTREGABLE[paso].label, onClick: () => onSolicitarCambioEstado(entregable, paso) })) }, { type: 'divider' }]),
                 { label: `Eliminar ${palabra}`, icon: <IconEliminar aria-hidden="true" />, onClick: () => onSolicitarEliminacion({ kind: 'entregable', item: entregable }) },
               ]} />
+              </>)}
+              {enHoja && <IconButton label="Cerrar el detalle" tooltip="Cerrar" Icon={IconCerrar} onClick={cerrarHoja} />}
             </span>
           )}
         </header>
@@ -369,6 +387,7 @@ export default function EntregablesLane({
           personas={responsables}
           personaDe={personaDe}
           soloLectura={soloLectura || delEquipo}
+          hoy={fechaReferencia}
           abrirEn={editarAlLlegar && entregable.id === entregableId ? 'fecha' : null}
           vencido={temporal.vencido}
           lecturaFecha={fechaDeEntrega(entregable) ? fmtSegunAnio(entregable.fecha, fechaReferencia) : 'Por definir'}
@@ -719,6 +738,11 @@ export default function EntregablesLane({
         </form>
       )}
 
+      {entregablesOrdenados.length > 1 && !creandoEntregable && (
+        <ViewSwitch className="entregables-orden" label="Orden de la lista" value={orden} onChange={setOrden}
+          options={[{ id: 'fecha', label: 'Por fecha' }, { id: 'fase', label: 'Por fase' }]} />
+      )}
+
       {tiposPropuestos.length > 0 && !creandoEntregable && (
         <TipoPorNombre propuesta={tiposPropuestos[0]} unoPorUno={tipoUnoPorUno} onAsignar={asignarTipo} onUnoPorUno={setTipoUnoPorUno}
           onAhoraNo={() => {
@@ -733,7 +757,7 @@ export default function EntregablesLane({
           ref={entregablesListaRef}
           className="entregables-plan"
           role="region"
-          aria-label={`${vistaDelEquipo ? 'Productos' : 'Entregables'} por fase y actividad`}
+          aria-label={`${vistaDelEquipo ? 'Productos' : 'Entregables'} ${porFecha ? 'por fecha' : 'por fase y actividad'}`}
           onScroll={medirScrollEntregables}
           onKeyDown={alTeclear}
           onKeyUp={() => { sinRelevo.current = false; }}
@@ -744,12 +768,12 @@ export default function EntregablesLane({
           />
           {secciones.map((seccion) => {
             const cantidad = seccion.grupos.reduce((total, grupo) => total + grupo.entregables.length, 0);
-            const tituloSeccion = seccion.sinActividad ? 'Sin actividad vinculada' : seccion.etapa?.nombre ?? 'Sin fase';
+            const tituloSeccion = seccion.titulo ?? (seccion.sinActividad ? 'Sin actividad vinculada' : seccion.etapa?.nombre ?? 'Sin fase');
             return (
               <section key={seccion.clave} className="entregables-fase" aria-label={`${seccion.etapa ? 'Fase ' : ''}${tituloSeccion}`}>
                 <header className="entregables-fase-cabeza">
                   <span className="entregables-fase-copia">
-                    <span className="micro-label">{seccion.etapa ? 'Fase' : seccion.sinActividad ? 'Aparte' : 'Fuera de las fases'}</span>
+                    {!seccion.titulo && <span className="micro-label">{seccion.etapa ? 'Fase' : seccion.sinActividad ? 'Aparte' : 'Fuera de las fases'}</span>}
                     <strong>{tituloSeccion}</strong>
                   </span>
                   {seccion.etapa?.inicio && seccion.etapa?.fin && (
@@ -761,7 +785,7 @@ export default function EntregablesLane({
                   <div key={grupo.clave} className="entregables-actividad">
                     <ol
                       className="entregables-rows"
-                      aria-label={grupo.tipo === 'sin' ? `${vistaDelEquipo ? 'Productos' : 'Entregables'} sin actividad vinculada` : `${vistaDelEquipo ? 'Productos' : 'Entregables'} de ${grupo.actividad.nombre}, ordenados por fecha`}
+                      aria-label={grupo.tipo === 'fecha' ? `${tituloSeccion}, por fecha` : grupo.tipo === 'sin' ? `${vistaDelEquipo ? 'Productos' : 'Entregables'} sin actividad vinculada` : `${vistaDelEquipo ? 'Productos' : 'Entregables'} de ${grupo.actividad.nombre}, ordenados por fecha`}
                     >
                       {filasDeEntregables(grupo.entregables, fechaReferencia).map((fila) => {
                         const serie = fila.tipo === 'serie' ? fila : null;
@@ -769,6 +793,7 @@ export default function EntregablesLane({
                         const { temporal, estado, esSiguiente, ciclo, cicloTexto } = vistaDe(entregable);
                         const elegida = seleccionadoId === entregable.id;
                         const esAvance = sangrados.has(entregable.id);
+                        const acordada = soloLectura || delEquipo ? null : fechaAcordada(entregable);
                         const parte = serie ? parteDeSerie(entregable.nombre) : null;
                         const tipoPropuesto = tipoUnoPorUno ? tipoPropuestoDe.get(entregable.id) : null;
                         const deLaFila = serie ? serie.entregables.map((e) => e.id) : [entregable.id];
@@ -788,7 +813,7 @@ export default function EntregablesLane({
                           >
                             <NombreListaEditable
                               nombre={serie ? serie.base : entregable.nombre}
-                              detalle={esAvance ? null : origenDe(grupo)}
+                              detalle={esAvance ? null : origenDe(porFecha ? origenes.get(entregable.id) : grupo)}
                               tipo={palabra}
                               Icon={IconEntregable}
                               tabIndex={elegida ? 0 : -1}
@@ -823,11 +848,14 @@ export default function EntregablesLane({
                                 </span>
                                 {serie && !cicloTexto && <small className="entregable-meta"><span>{`${parte.unidad.charAt(0).toUpperCase()}${parte.unidad.slice(1)} ${parte.n} de ${serie.total}`}</span></small>}
                                 {!serie && temporal.texto && (temporal.vencido || !cicloTexto) && <small className="entregable-meta"><span>{temporal.texto}</span></small>}
+                                {acordada?.dias > 0 && <small className="entregable-meta"><span>{`Acordada: ${fmtSegunAnio(acordada.fecha, fechaReferencia)}`}</span></small>}
                                 {cicloTexto && <small className="entregable-ciclo-texto" data-fase={ciclo.fase}>{cicloTexto}</small>}
                               </span>
-                              {/* Quién lo entrega, junto a su fecha (U19). */}
+                              {/* Quién lo tiene ahora, junto a su fecha: en revisión o por
+                                  enviar, coordinación; si no, quien lo entrega (U19). */}
                               <PeopleGroup
-                                people={responsablesDeEntregable(entregable).map((id) => responsables.find((persona) => persona.id === id)).filter(Boolean)}
+                                people={coordinacion && loTieneCoordinacion(entregable) ? [coordinacion]
+                                  : responsablesDeEntregable(entregable).map((id) => responsables.find((persona) => persona.id === id)).filter(Boolean)}
                                 limit={2}
                                 className="entregable-responsables"
                                 empty={<span className="entregable-sin-responsable">Sin responsable</span>}
@@ -887,7 +915,11 @@ export default function EntregablesLane({
         </footer>
       )}
     </section>
-    {seleccionado ? renderInspector(seleccionado) : proyecto.entregables.length > 0 && (
+    {enHoja ? enLaHoja && proyecto.entregables.some((e) => e.id === enLaHoja) && (
+      <HojaDetalle clave={enLaHoja} saliendo={hojaSaliendo} alSalir={quitarHoja} onClose={cerrarHoja}>
+        {renderInspector(proyecto.entregables.find((e) => e.id === enLaHoja))}
+      </HojaDetalle>
+    ) : seleccionado ? renderInspector(seleccionado) : proyecto.entregables.length > 0 && (
       <aside id="entregables-inspector" className="entregables-inspector entregables-inspector--vacio" aria-label="Detalle del entregable">
         <p>Elige un entregable para ver su detalle, su revisión y cambiar su estado.</p>
       </aside>

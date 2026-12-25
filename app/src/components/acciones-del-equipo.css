@@ -61,3 +61,7 @@
 /* Una versión empezada y sin enviar. */
 .acciones-equipo-borrador { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600; }
 .acciones-equipo-borrador svg { width: var(--icon-compact); height: var(--icon-compact); }
+
+/* Decir qué cambió: empieza donde el texto de la observación, como sus preguntas. */
+.acciones-equipo-responder { display: inline-flex; align-items: center; gap: var(--space-1); margin-left: calc(var(--icon-standard)); font-size: var(--text-note); }
+.acciones-equipo-responder svg { width: var(--icon-micro); height: var(--icon-micro); }

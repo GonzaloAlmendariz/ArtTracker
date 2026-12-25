@@ -7,6 +7,8 @@
 //
 // Lectura y edición separadas: el detalle se lee arriba; cada acción es un
 // botón explícito y lo que pide datos (plazo, envío) abre su formulario.
+import { pasarA } from '../lib/pasar-a.js';
+import NotaDeObservacion from './NotaDeObservacion.jsx';
 import PreguntasDeObservacion from './PreguntasDeObservacion.jsx';
 import { useMensajeDeEntregable } from '../lib/use-mensaje-entregable.js';
 import TextoObservacion, { MensajeDevolucion } from './TextoObservacion.jsx';
@@ -83,9 +85,13 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const [preguntaVacio, setPreguntaVacio] = useState(false);
   const [hecho, setHecho] = useState('');
   const [preguntado, setPreguntado] = useState(false);
+  // La observación cuya respuesta se escribe, y lo escrito en una que se desmarcó.
+  const [respondiendo, setRespondiendo] = useState(null);
+  const respuestas = useRef(new Map());
   // «Entregar» en Mi día llega con ?enviar=1: el formulario ya abierto y a la vista.
   const [parametros, setParametros] = useSearchParams();
   const caja = useRef(null);
+  const formulario = useRef(null);
   const pideEnviar = parametros.get('enviar') === '1' && parametros.get('entregable') === entregable?.id;
   const desplazar = useRef(false);
   useEffect(() => {
@@ -118,11 +124,13 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   // Antes de enviar una corrección se ve lo que falta (23 dic). No impide enviar.
   const porMarcar = lectura ? lectura.puntos.filter((p) => !p.resuelta && !p.atendida).length : 0;
   const conArchivos = adjuntos.length > 0 || Boolean(archivo);
+  const sinSubir = envio.fallidos.length && (envio.fallidos.length === 1 ? '1 archivo sin subir' : `${envio.fallidos.length} archivos sin subir`);
   const falta = porCorregir ? [
     // Con archivos por incluir, cada uno ya dice "Falta".
     !conArchivos && !subiendo && !piezasDe(entregable).length && 'Sin archivos',
     !nota.trim() && 'Sin descripción',
-  ].filter(Boolean) : [];
+    sinSubir,
+  ].filter(Boolean) : [sinSubir].filter(Boolean);
   const pauta = pautaDeEntregable(data, entregable);
   const args = { proyectoId: proyecto.id, entregableId: entregable.id };
   // Lo que incluye la entrega y qué falta. Se pregunta una vez, al enviar.
@@ -131,7 +139,8 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   const faltan = reparto?.faltan ?? [];
   const sinResponder = faltan.filter((p) => !envio.noVa.includes(p));
 
-  const correr = async (clave, operaciones, mensaje) => {
+  // `conserva`: marcar una observación no cierra el envío que se prepara.
+  const correr = async (clave, operaciones, mensaje, { conserva = false } = {}) => {
     setOcupado(clave);
     setError('');
     setHecho('');
@@ -139,7 +148,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     setOcupado(null);
     if (!r?.ok) { setError(r?.error || 'No se pudo guardar. Vuelve a intentarlo.'); return false; }
     setHecho(mensaje);
-    setAbierto(null);
+    if (!conserva) setAbierto(null);
     return true;
   };
 
@@ -148,7 +157,9 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     else if (!conArchivos && !porCorregir && !piezasDe(entregable).length) setPreguntaVacio(true);
     else void enviar();
   };
-  const enviar = () => correr('enviar', [{
+  const enviar = () => {
+    const desde = formulario.current?.getBoundingClientRect();
+    return correr('enviar', [{
     op: 'equipo.enviar_version',
     args: {
       ...args,
@@ -161,7 +172,15 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
   }], adjuntos.length
     ? `Versión enviada con ${adjuntos.length === 1 ? '1 archivo' : `${adjuntos.length} archivos`}. Coordinación la verá en su bandeja.`
     : 'Versión enviada. Coordinación la verá en su bandeja.')
-    .then((ok) => { if (ok) { borrarEnvio(claveEnvio); setPreguntaVacio(false); } });
+    .then((ok) => {
+      if (!ok) return;
+      borrarEnvio(claveEnvio);
+      setPreguntaVacio(false);
+      // Lo enviado pasa a su fila en las versiones.
+      const n = (lista(entregable.rondas).at(-1)?.n ?? 0) + 1;
+      requestAnimationFrame(() => requestAnimationFrame(() => pasarA(desde, document.querySelector(`.version[data-version="${n}"]`))));
+    });
+  };
   // Lo enviado vuelve al formulario tal como estaba, para corregir y enviar otra vez.
   const retirar = async () => {
     const enviada = lista(entregable.rondas).at(-1);
@@ -183,10 +202,19 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
     const atendida = !punto.atendida;
     const ids = porCorregir.observaciones
       .filter((o) => punto.ids.includes(o.id) && o.estado !== 'resuelta' && Boolean(o.atendidaEn) !== atendida).map((o) => o.id);
-    return correr(`obs:${punto.ids[0]}`, ids.map((observacionId) => ({
-      op: 'equipo.marcar_atendida', args: { ...args, observacionId, ronda: porCorregir.n, atendida },
-    })), atendida ? 'Marcada como corregida. Coordinación la confirma al revisar.' : 'Observación desmarcada.');
+    const clave = punto.ids[0];
+    if (!atendida) respuestas.current.set(clave, punto.respuesta);
+    const recordada = atendida ? respuestas.current.get(clave) : '';
+    // Al marcarla se abre su renglón, opcional, para decir qué cambió.
+    return correr(`obs:${clave}`, ids.map((observacionId) => ({
+      op: 'equipo.marcar_atendida', args: { ...args, observacionId, ronda: porCorregir.n, atendida, ...(recordada && observacionId === clave ? { respuesta: recordada } : {}) },
+    })), atendida ? 'Marcada como corregida. Coordinación la confirma al revisar.' : 'Observación desmarcada.', { conserva: true })
+      .then((ok) => { if (ok) setRespondiendo(atendida && !recordada ? clave : null); return ok; });
   };
+  // La respuesta se guarda en la primera de las que reúne el punto.
+  const responder = (punto, respuesta) => correr(`resp:${punto.ids[0]}`, [{
+    op: 'equipo.marcar_atendida', args: { ...args, observacionId: punto.ids[0], ronda: porCorregir.n, respuesta },
+  }], respuesta ? 'Respuesta guardada.' : 'Respuesta quitada.', { conserva: true });
 
   // Con visto bueno o entregado no queda nada por hacer aquí.
   if (cerrado && !enEspera && !hecho && !error) return null;
@@ -229,6 +257,16 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
                       <small>{confirmada ? 'Confirmada por coordinación' : atendida ? 'Corregida' : 'Por corregir'}</small>
                     </TextoObservacion>
                   </button>
+                  {atendida && (
+                    <NotaDeObservacion rotulo="Qué cambió:" valor={punto.respuesta} numero={lectura.puntos.indexOf(punto) + 1} ejemplo="Opcional"
+                      escribiendo={!confirmada && respondiendo === clave} onEscribir={(abrir) => setRespondiendo(abrir ? clave : null)}
+                      onGuardar={confirmada ? null : (texto) => responder(punto, texto)} />
+                  )}
+                  {atendida && !confirmada && !punto.respuesta && respondiendo !== clave && (
+                    <button type="button" className="btn-quiet acciones-equipo-responder" aria-label={`Decir qué cambió: ${punto.texto}`} onClick={() => setRespondiendo(clave)}>
+                      <IconEditar aria-hidden="true" />Qué cambió
+                    </button>
+                  )}
                   <PreguntasDeObservacion entregable={entregable} punto={punto} numero={lectura.puntos.indexOf(punto) + 1} hoy={hoy}
                     personaDe={(id) => lista(data.responsables).find((r) => r.id === id) ?? null} mensaje={mensaje} puedePreguntar={!confirmada} />
                 </li>
@@ -268,7 +306,7 @@ export default function AccionesDelEquipo({ data, proyecto, entregable, hoy }) {
       )}
 
       {abierto === 'enviar' && (
-        <div className="acciones-equipo-formulario" role="group" aria-label="Enviar versión para revisión">
+        <div ref={formulario} className="acciones-equipo-formulario" role="group" aria-label="Enviar versión para revisión">
           {/* Qué entrega, en sus palabras, antes que los archivos (dueño, 21 dic). */}
           <TextArea label="Descripción de la entrega" placeholder="Contenido de cada archivo y cambios respecto a la versión anterior" value={nota} rows={3} onChange={(v) => cambiar({ nota: v })} />
           <SubirArchivos proyecto={proyecto} entregable={entregable} envio={envio} cambiar={cambiar} reparto={reparto} preguntar={preguntado ? sinResponder : []} />

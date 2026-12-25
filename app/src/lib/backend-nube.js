@@ -59,6 +59,21 @@ export class VersionVieja extends Error {
 
 // Cabeceras de toda escritura de la app (PUT /api/datos, POST /api/cambios y
 // POST /api/operaciones).
+// Un envío que dice cuánto lleva: fetch no informa lo que ya subió.
+// `alAvanzar(parte)`, de 0 a 1. Responde como fetch, con lo que aquí se usa.
+export function enviarConAvance(direccion, { headers, body, alAvanzar, Peticion = globalThis.XMLHttpRequest }) {
+  return new Promise((bien, mal) => {
+    const peticion = new Peticion();
+    peticion.open('POST', direccion);
+    for (const [nombre, valor] of Object.entries(headers)) peticion.setRequestHeader(nombre, valor);
+    peticion.upload.onprogress = (e) => { if (e.lengthComputable && e.total) alAvanzar(e.loaded / e.total); };
+    peticion.onload = () => bien({ ok: peticion.status >= 200 && peticion.status < 300, status: peticion.status, json: async () => JSON.parse(peticion.responseText) });
+    peticion.onerror = () => mal(new TypeError('Sin conexión'));
+    peticion.onabort = peticion.onerror;
+    peticion.send(body);
+  });
+}
+
 export function cabecerasDeEscritura(version = VERSION_APP, extra = {}) {
   return { 'content-type': 'application/json', ...(version ? { [CABECERA_VERSION]: String(version) } : {}), ...extra };
 }
@@ -363,18 +378,17 @@ export function crearBackendNube({
     },
     // Subir un archivo para entregarlo con una versión (POST /api/archivos;
     // servicios/web/src/archivos.js). Los bytes van tal cual en el cuerpo.
-    // { ok, archivo } o { ok: false, codigo, error }; nunca lanza.
-    async subirArchivo(archivo, { proyectoId, entregableId }) {
+    // Con `alAvanzar` dice cuánto lleva. { ok, archivo } o { ok: false, codigo, error }; nunca lanza.
+    async subirArchivo(archivo, { proyectoId, entregableId }, { alAvanzar = null } = {}) {
       const q = `?proyecto=${encodeURIComponent(proyectoId)}&entregable=${encodeURIComponent(entregableId)}`;
       try {
-        const respuesta = await fetchImpl(url(`/api/archivos${q}`), {
-          method: 'POST', credentials: 'same-origin', cache: 'no-store',
-          headers: cabecerasDeEscritura(version, {
-            'content-type': archivo.type || 'application/octet-stream',
-            'x-nombre': encodeURIComponent(archivo.name ?? 'archivo'),
-          }),
-          body: archivo,
+        const headers = cabecerasDeEscritura(version, {
+          'content-type': archivo.type || 'application/octet-stream',
+          'x-nombre': encodeURIComponent(archivo.name ?? 'archivo'),
         });
+        const respuesta = await (alAvanzar && globalThis.XMLHttpRequest
+          ? enviarConAvance(url(`/api/archivos${q}`), { headers, body: archivo, alAvanzar })
+          : fetchImpl(url(`/api/archivos${q}`), { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers, body: archivo }));
         if (respuesta.status === 426) { marcarVersionVieja(); return { ok: false, codigo: 'version_vieja', error: new VersionVieja().message }; }
         const r = await respuesta.json().catch(() => ({}));
         if (respuesta.ok && r?.archivo) return { ok: true, archivo: r.archivo };

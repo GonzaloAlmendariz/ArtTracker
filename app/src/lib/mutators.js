@@ -40,7 +40,7 @@ import {
 import { normalizarPresupuestoProyecto, presupuestoConCierre, presupuestoEditado } from './project-budget.js';
 import { AJUSTES_CIERRE_DEFAULT, ajustesCierreDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
-import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
+import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, MAX_RESPUESTA, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
 import { limpiarMensaje, observacionesEscritas } from './devolucion.js';
 import { textoDeCambios } from './historial-versiones.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
@@ -901,13 +901,13 @@ const nombreSubValido = (nombre) => String(nombre ?? '').trim();
 // se limpian como siempre, así que uno omitido a propósito sigue omitido.
 const CAMPOS_SUBLISTA = Object.freeze({
   etapas: Object.freeze(['id', 'nombre', 'inicio', 'fin']),
-  insumos: Object.freeze(['id', 'nombre', 'estado', 'de', 'esperadoPara', 'llegoEn', 'rondaMacroId']),
+  insumos: Object.freeze(['id', 'nombre', 'estado', 'de', 'esperadoPara', 'llegoEn', 'rondaMacroId', 'actividadClave', 'seMantiene']),
   entregables: Object.freeze([
     'id', 'nombre', 'fecha', 'estado', 'microId', 'macroId', 'responsableIds', 'responsableId', 'encargadoEntregaId',
     'importSource', 'transiciones', 'clase', 'anticipacionDias', 'rondas', 'cambiosFecha', 'avanceDe', 'conformidad',
     // `noAplica` es conocido: si no trae fecha válida (o un patch lo quita al
     // reabrir) se descarta a propósito, aunque el original lo tuviera.
-    'noAplica', 'aprobacionFinal', 'carpeta', 'incluye', 'conCliente',
+    'noAplica', 'aprobacionFinal', 'carpeta', 'incluye', 'conCliente', 'fechaComprometida',
   ]),
 });
 // `desconocidosDe`: de dónde salen los campos desconocidos. Al editar es el
@@ -936,6 +936,10 @@ const normalizarSubConocidos = (key, item) => {
       ...(fechaIsoValida(item.esperadoPara) ? { esperadoPara: item.esperadoPara } : {}),
       ...(recibido && fechaIsoValida(item.llegoEn) ? { llegoEn: item.llegoEn } : {}),
       ...(recibido && typeof item.rondaMacroId === 'string' && item.rondaMacroId ? { rondaMacroId: item.rondaMacroId } : {}),
+      // La actividad que lo necesita para empezar (lib/insumo-que-mueve.js).
+      ...(typeof item.actividadClave === 'string' && /^(macro|micro):.+/.test(item.actividadClave) ? { actividadClave: item.actividadClave } : {}),
+      // Sin margen, se decidió no mover la actividad que empieza ese día.
+      ...(fechaIsoValida(item.seMantiene) ? { seMantiene: item.seMantiene } : {}),
     };
   }
   if (!fechaIsoValida(item.fecha) || !ESTADOS_ENTREGABLE.has(item.estado)) return null;
@@ -1007,6 +1011,8 @@ const normalizarSubConocidos = (key, item) => {
     ...(normalizarCarpeta(item.carpeta) != null ? { carpeta: normalizarCarpeta(item.carpeta) } : {}),
     // Lo que pasa después de enviarlo al cliente (lib/con-el-cliente.js).
     ...(normalizarConCliente(item.conCliente) ? { conCliente: normalizarConCliente(item.conCliente) } : {}),
+    // La fecha acordada con el cliente (lib/fecha-acordada.js).
+    ...(fechaIsoValida(item.fechaComprometida) ? { fechaComprometida: item.fechaComprometida } : {}),
     // Lo que incluye la entrega (lib/piezas-de-entrega.js). Vacía también dice algo:
     // nada en particular. Sin el campo, sale de su nombre.
     ...(Array.isArray(item.incluye) ? { incluye: normalizarPiezas(item.incluye) } : {}),
@@ -1228,6 +1234,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       // Igual con «ya no aplica»: al reabrir, la marca se quita de verdad.
       ...(Object.hasOwn(patch, 'noAplica') ? { noAplica: limpio.noAplica ?? null } : {}),
       ...(Object.hasOwn(patch, 'conformidad') ? { conformidad: limpio.conformidad ?? null } : {}),
+      ...(Object.hasOwn(patch, 'fechaComprometida') ? { fechaComprometida: limpio.fechaComprometida ?? null } : {}),
       ...(Object.hasOwn(patch, 'conCliente') ? { conCliente: limpio.conCliente ?? null } : {}),
       ...(Object.hasOwn(patch, 'aprobacionFinal') ? { aprobacionFinal: limpio.aprobacionFinal ?? null } : {}),
       // «Por definir» (Lo que entregamos) termina al darle fecha o actividad.
@@ -1531,15 +1538,22 @@ export const devolverConComentarios = ({ proyectoId, entregableId, comentarios =
 };
 
 // El dueño verifica una observación de una ronda devuelta: resuelta o
-// pendiente todavía.
-export const marcarObservacion = ({ proyectoId, entregableId, ronda, observacionId, estado }) => (d) => {
+// pendiente todavía. `falta`: lo que queda de una resuelta en parte; null no
+// lo toca y vacío lo quita. Marcarla resuelta lo conserva, por si fue un error.
+export const marcarObservacion = ({ proyectoId, entregableId, ronda, observacionId, estado, falta = null }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   if (!e || !ESTADOS_OBSERVACION.includes(estado)) return d;
   const rondas = e.rondas ?? [];
   const indice = Number(ronda) - 1;
   const objetivo = rondas[indice];
-  if (!objetivo?.observaciones?.some((o) => o.id === observacionId && o.estado !== estado)) return d;
-  const observaciones = objetivo.observaciones.map((o) => (o.id === observacionId ? { ...o, estado } : o));
+  const dicho = falta === null ? null : String(falta).trim().slice(0, MAX_RESPUESTA);
+  if (!objetivo?.observaciones?.some((o) => o.id === observacionId && (o.estado !== estado || (dicho !== null && dicho !== (o.falta ?? ''))))) return d;
+  const observaciones = objetivo.observaciones.map((o) => {
+    if (o.id !== observacionId) return o;
+    const { falta: antes, ...resto } = o;
+    const queda = dicho ?? antes;
+    return { ...resto, estado, ...(queda ? { falta: queda } : {}) };
+  });
   return updSub(proyectoId, 'entregables', entregableId, {
     rondas: rondas.map((r, i) => (i === indice ? { ...r, observaciones } : r)),
   })(d);

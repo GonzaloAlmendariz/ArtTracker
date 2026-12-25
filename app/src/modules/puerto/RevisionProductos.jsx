@@ -4,11 +4,9 @@
 // vencidos aparte); y las revisiones de los próximos días se ven antes de
 // que lleguen (lib/revision.js).
 import { EntregaRecibida } from '../../components/SubirArchivos.jsx';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
-import { Dialog } from '../../components/DialogoFormulario.jsx';
-import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import ObservacionesRonda from '../../components/ObservacionesRonda.jsx';
 import { observacionesEscritas } from '../../lib/devolucion.js';
@@ -16,7 +14,7 @@ import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { useCorreoAlCerrar } from '../../components/useCorreoDeDevolucion.jsx';
 import { hayBorradorDevolucion, useBorradorDevolucion } from '../../components/useBorradorDevolucion.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
-import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { Avatar, EmptyState, IconButton, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { fechaDeEntrega, feriadosSet } from '../../lib/domain.js';
 import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, normalizarRondas, proximasPorDia } from '../../lib/revision.js';
 import { IconDesplegar, IconEditar, IconEntregable, IconEstadoVencido, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
@@ -24,6 +22,7 @@ import Indicadores from '../../components/Indicadores.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { carpetaDeEntregable } from '../../lib/drive-versiones.js';
 import { textoPauta } from '../../lib/pautas-revision.js';
+import { alAnotarFalta, alMarcarPunto } from '../../lib/verificar-observaciones.js';
 import { estadoDelCiclo, lecturaDePlazo, nombreVersion, observacionesDeRonda } from '../../lib/ciclo-a-la-vista.js';
 import { puntualidadDeRonda, textoPuntualidad } from '../../lib/recorrido-entregable.js';
 import { resumenConversacion } from '../../lib/conversacion-entregable.js';
@@ -31,7 +30,7 @@ import PreguntasDeObservacion from '../../components/PreguntasDeObservacion.jsx'
 import PuntosSinMarcar from '../../components/PuntosSinMarcar.jsx';
 import VersionEnDrive from '../../components/VersionEnDrive.jsx';
 import { useAyudasAlDevolver } from '../../components/useAyudasAlDevolver.js';
-import { plazoAlDevolver, puntosSinMarcar } from '../../lib/ayudas-al-devolver.js';
+import { agregarObservaciones, plazoAlDevolver, puntosSinMarcar } from '../../lib/ayudas-al-devolver.js';
 import { useMensajeDeEntregable } from '../../lib/use-mensaje-entregable.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import EtapasRevision from './EtapasRevision.jsx';
@@ -40,45 +39,42 @@ import { devolverYAlargar, textoDeDevolucion } from '../../lib/ronda-con-plazo.j
 import './revision-productos.css';
 import { TEXTO_FUERA_DE_HORARIO, fueraDeHorario } from '../../lib/momento-dia.js';
 import Reacomodo from '../../components/Reacomodo.jsx';
-import { vecinaEnfocable } from '../../lib/salida.js';
+import { useSalida } from '../../lib/use-salida.js';
+import { elegirAbierta, siguienteAbierta } from '../../lib/una-abierta.js';
 
-
-function DevolverDialog({ item, agregar, data, mutate, hoy, feriados, alargueDe, onDevolver, onClose }) {
+// Lo que se devuelve, escrito junto a los archivos: ocupa el lugar de la lista
+// que se verifica (dueño, 25 dic 2026). Al volver, lo escrito queda.
+function Devolucion({ item, agregar, data, mutate, hoy, feriados, alargueDe, onDevolver, onClose }) {
   // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
   // verifican una a una en el panel de revisión del entregable.
   const conCorreo = Boolean(useStoreOpcional()?.correoDeDevolucion);
   const [salida] = useState(() => plazoAlDevolver(data, { conCorreo }));
+  const rondas = normalizarRondas(item.entregable.rondas);
   const borrador = useBorradorDevolucion({
     entregableId: item.entregable.id, ronda: item.ciclo.ronda, hoy, agregar, plazoPropuesto: () => salida.plazo,
-    observado: observacionesDeRonda(normalizarRondas(item.entregable.rondas).at(-2)),
+    observado: observacionesDeRonda(rondas.at(-2)),
   });
   const { devolucion, setDevolucion, plazo, setPlazo } = borrador;
-  const ayudas = useAyudasAlDevolver({ data, proyecto: item.proyecto, entregable: item.entregable, ronda: normalizarRondas(item.entregable.rondas).at(-1), hoy, mutate });
+  const ayudas = useAyudasAlDevolver({ data, proyecto: item.proyecto, entregable: item.entregable, ronda: rondas.at(-1), hoy, mutate });
   const escritas = observacionesEscritas(devolucion.observaciones);
   const listo = escritas.length > 0 && plazo;
   // Lo interno se alarga hasta la nueva fecha: se dice antes de devolver.
   const alarga = plazo ? alargueDe(plazo) : null;
   return (
-    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" conserva width="var(--dialog-width-form)">
-      <AppDialogHeader title={`Ronda ${item.ciclo.ronda} de observaciones`} onClose={onClose} />
-      <form
-        className="astryx-dialog-cuerpo form-stack revision-devolver"
-        onSubmit={(event) => { event.preventDefault(); if (listo) { borrador.entregar(); onDevolver({ mensaje: devolucion.mensaje, observaciones: escritas, plazo }, borrador.recuperar); } }}
-      >
-        <p className="revision-devolver-producto">
-          <strong>{item.entregable.nombre}</strong>
-          <span>{item.proyecto.nombre}</span>
-        </p>
-        <EditorObservaciones value={devolucion} onChange={setDevolucion} autoFocus {...ayudas} />
-        <PlazoDevolucion value={plazo} onChange={setPlazo} hoy={hoy} feriados={feriados} alargue={alarga} cuandoSaleElCorreo={salida.cuando} />
-        <div className="dialog-actions">
-          <span style={{ flex: 1 }} />
-          {borrador.cambiada && <Button label="Descartar" variant="ghost" onClick={() => { borrador.descartar(); onClose(); }} />}
-          <Button label={borrador.cambiada ? 'Cerrar' : 'Cancelar'} variant="ghost" onClick={onClose} />
-          <Button label={escritas.length > 1 ? `Devolver con ${escritas.length} observaciones` : 'Devolver al equipo'} variant="primary" type="submit" isDisabled={!listo} />
-        </div>
-      </form>
-    </Dialog>
+    <form
+      className="revision-observado revision-devolver" aria-label={`Devolver ${item.entregable.nombre} con observaciones`}
+      onSubmit={(event) => { event.preventDefault(); if (listo) { borrador.entregar(); onDevolver({ mensaje: devolucion.mensaje, observaciones: escritas, plazo }, borrador.recuperar); } }}
+    >
+      <h5>Observaciones de la ronda {item.ciclo.ronda}</h5>
+      <PuntosSinMarcar ronda={rondas.at(-1)} onAgregar={(textos) => setDevolucion((actual) => agregarObservaciones(actual, textos))} />
+      <EditorObservaciones value={devolucion} onChange={setDevolucion} autoFocus {...ayudas} />
+      <PlazoDevolucion value={plazo} onChange={setPlazo} hoy={hoy} feriados={feriados} alargue={alarga} cuandoSaleElCorreo={salida.cuando} />
+      <div className="revision-acciones">
+        {borrador.cambiada && <Button label="Descartar" variant="ghost" size="sm" onClick={() => { borrador.descartar(); onClose(); }} />}
+        <Button label="Volver" variant="secondary" size="sm" onClick={onClose} />
+        <Button label={escritas.length > 1 ? `Devolver con ${escritas.length} observaciones` : 'Devolver al equipo'} variant="primary" size="sm" type="submit" isDisabled={!listo} />
+      </div>
+    </form>
   );
 }
 
@@ -106,29 +102,37 @@ function Datos({ datos, className = '' }) {
 
 // La fecha de entrega va junto al nombre, que es lo que ordena la lista; debajo,
 // quién la lleva. La etapa la dicen las etapas: aparte, solo el atraso.
-function Cabeza({ item, estado = null, entrega = null, datos = [], onAbrir }) {
+// Con `pliegue`, contraída es una línea que abre la entrega.
+function Cabeza({ item, estado = null, entrega = null, datos = [], sinEnviar = false, onAbrir, pliegue = null }) {
+  const contraida = pliegue && !pliegue.abierta;
   return (
     <>
       <div className="revision-fila-cabeza">
         <ProyectoIdentidad proyecto={item.proyecto} size="micro" mostrarCodigo={false} className="revision-fila-proyecto" />
-        {(item.clase === 'cliente' || estado) && (
+        {(item.clase === 'cliente' || estado || sinEnviar) && (
           <span className="revision-fila-marcas">
             {item.clase === 'cliente' && <span className="revision-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
             {estado && <span className="revision-estado" data-tono={estado.tono}><IconEstadoVencido aria-hidden="true" />{estado.texto}</span>}
+            {sinEnviar && <span className="revision-estado" data-tono="warn"><IconEditar aria-hidden="true" />Observaciones sin enviar</span>}
           </span>
         )}
       </div>
       <div className="revision-fila-nombre">
-        <button type="button" className="revision-fila-titulo" onClick={onAbrir} title="Abrir en Entregables">
+        <button type="button" className="revision-fila-titulo" onClick={contraida ? pliegue.cambiar : onAbrir} title={contraida ? undefined : 'Abrir en Entregables'} aria-expanded={contraida ? false : undefined}>
           <IconEntregable aria-hidden="true" />
           {item.entregable.nombre}
         </button>
         {entrega && <p className="revision-entrega tnum" data-tono={entrega.tono}><span>Entrega</span> <strong>{entrega.fecha}</strong></p>}
+        {contraida && <IconDesplegar className="revision-fila-abre" aria-hidden="true" />}
+        {pliegue?.abierta && <IconButton label={`Contraer ${item.entregable.nombre}`} tooltip="Contraer" Icon={IconDesplegar} className="revision-fila-contrae" onClick={pliegue.cambiar} />}
       </div>
       {datos.length > 0 && <Datos datos={datos} className="revision-datos-cabeza" />}
     </>
   );
 }
+
+// Lo que dura el avance de la línea de etapas, para verlo antes de pasar a la siguiente.
+const ESPERA_AL_AVANZAR = 900;
 
 // Una versión y lo que se observó de ella, una al lado de la otra.
 function Version({ item, ronda, hoy, data, personaDe, vigente = false }) {
@@ -156,7 +160,7 @@ function Version({ item, ronda, hoy, data, personaDe, vigente = false }) {
         {fueraDeRonda(ronda) && <small>{fueraDeRonda(ronda)}</small>}
       </h5>
       {datos.length > 0 && <Datos datos={datos} />}
-      <EntregaRecibida producto={entregable.nombre} ronda={ronda} quien={quien} plana />
+      <EntregaRecibida producto={entregable.nombre} ronda={ronda} anterior={normalizarRondas(entregable.rondas).find((r) => r.n === ronda.n - 1)} quien={quien} plana />
       {vigente && !ronda.adjuntos?.length && !ronda.cambios && !ronda.archivo && <p className="revision-vacio">Sin archivos ni descripción</p>}
     </div>
   );
@@ -166,7 +170,7 @@ const cuandoDeRonda = (ronda, hoy) => (ronda.llegoSinHora ? fechaDato(ronda.envi
 const fueraDeRonda = (ronda) => (!ronda.llegoSinHora && fueraDeHorario(ronda.enviadoEn) ? TEXTO_FUERA_DE_HORARIO : null);
 const contarObservaciones = (n) => (n === 1 ? '1 observación' : `${n} observaciones`);
 
-function Observaciones({ observaciones, titulo, hoy, personaDe, onMarcar = null, preguntas = null }) {
+function Observaciones({ observaciones, titulo, hoy, personaDe, onMarcar = null, onFalta = null, preguntas = null }) {
   const { puntos, resueltas, marcable, devueltaEn } = observaciones;
   return (
     <div className="revision-observado">
@@ -174,7 +178,7 @@ function Observaciones({ observaciones, titulo, hoy, personaDe, onMarcar = null,
         {titulo}
         <small className="tnum">{(onMarcar && marcable) || resueltas ? `${resueltas} de ${puntos.length} resueltas` : cuandoConHora(devueltaEn, hoy)}</small>
       </h5>
-      <ObservacionesRonda observaciones={observaciones} nombreDe={(id) => personaDe(id)?.nombre ?? null} onMarcar={marcable ? onMarcar : null} preguntas={preguntas} />
+      <ObservacionesRonda observaciones={observaciones} nombreDe={(id) => personaDe(id)?.nombre ?? null} onMarcar={marcable ? onMarcar : null} onFalta={onFalta} preguntas={preguntas} />
     </div>
   );
 }
@@ -203,7 +207,7 @@ function RondaPrevia({ ronda, hoy, personaDe, ...resto }) {
 
 // Un producto que ya entró a revisión: su etapa, sus datos y sus rondas, de la
 // primera a la última. La ronda en curso va abierta; las anteriores se abren.
-function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onEntregado, onInterno, onMarcar, onAbrir }) {
+function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, pliegue, escribiendo, onEmpezar, onVistoBueno, onDevolver, onRecibir, onEntregado, onInterno, onMarcar, onFalta, onAbrir }) {
   const { entregable, ciclo, proyecto } = item;
   const rondas = normalizarRondas(entregable.rondas);
   const ultima = rondas.at(-1);
@@ -233,9 +237,17 @@ function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, onEmpezar, on
   const sinVerificar = porComprobar?.marcable ? porComprobar.puntos.length - porComprobar.resueltas : 0;
   const observado = corrigen ? observacionesDeRonda(ultima) : null;
   const deRonda = { item, hoy, data, personaDe };
+  const { mostrado, saliendo, terminar } = useSalida(pliegue.abierta);
+  // La que ya estaba abierta al llegar no se despliega de nuevo.
+  const [deEntrada, setDeEntrada] = useState(pliegue.abierta);
+  if (deEntrada && !pliegue.abierta) setDeEntrada(false);
   return (
     <li className="revision-fila revision-caso" data-grupo={grupo} data-pieza={entregable.id}>
-      <Cabeza item={item} estado={grupo === 'vencidas' ? estadoDelCiclo(entregable, hoy) : null} entrega={entrega} datos={datos} onAbrir={onAbrir} />
+      <Cabeza item={item} estado={grupo === 'vencidas' ? estadoDelCiclo(entregable, hoy) : null} entrega={entrega} datos={pliegue.abierta ? datos : []}
+        sinEnviar={!pliegue.abierta && enRevision && hayBorradorDevolucion(entregable.id, ciclo.ronda)} onAbrir={onAbrir} pliegue={pliegue} />
+      {mostrado && (
+      <div className="revision-pliegue" data-quieto={deEntrada || undefined} data-saliendo={saliendo || undefined} inert={saliendo || undefined} onAnimationEnd={(evento) => { if (evento.target === evento.currentTarget) terminar(); }}>
+      <div className="revision-pliegue-cuerpo">
       <EtapasRevision entregable={entregable} hoy={hoy} />
 
       {ultima && (
@@ -245,9 +257,10 @@ function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, onEmpezar, on
             <section className="revision-ronda-cuerpo" aria-label={`Ronda ${ultima.n}`}>
               <Version {...deRonda} ronda={ultima} vigente={enRevision} />
               {observado && <Observaciones observaciones={observado} titulo={`Tus observaciones, ronda ${ultima.n}`} hoy={hoy} personaDe={personaDe} preguntas={preguntas} />}
-              {porComprobar && (
+              {escribiendo}
+              {porComprobar && !escribiendo && (
                 <Observaciones observaciones={porComprobar} titulo={`Tus observaciones, ronda ${anterior.n}, por verificar`} hoy={hoy} personaDe={personaDe}
-                  preguntas={preguntas} onMarcar={(punto) => onMarcar(anterior.n, punto)} />
+                  preguntas={preguntas} onMarcar={(punto) => onMarcar(anterior.n, punto)} onFalta={(punto, falta) => onFalta(anterior.n, punto, falta)} />
               )}
             </section>
           )}
@@ -263,9 +276,9 @@ function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, onEmpezar, on
         </div>
       )}
 
-      {enRevision && <PuntosSinMarcar ronda={ultima} onAgregar={onDevolver} />}
+      {enRevision && !escribiendo && <PuntosSinMarcar ronda={ultima} onAgregar={onDevolver} />}
       {grupo === 'por_enviar' && <VersionEnDrive data={data} proyecto={completo} entregable={entregable} soloLoQueFalta />}
-      {enRevision && (
+      {enRevision && !escribiendo && (
         <div className="revision-acciones" role="group" aria-label={`Revisión de ${entregable.nombre}`}>
           {hayBorradorDevolucion(entregable.id, ciclo.ronda) && (
             <button type="button" className="revision-sin-enviar" onClick={() => onDevolver()}><IconEditar aria-hidden="true" />Observaciones sin enviar</button>
@@ -284,6 +297,9 @@ function CasoRevision({ item, grupo, hoy, data, mutate, personaDe, onEmpezar, on
           {/* Nadie dijo para quién es: si es interno, ya terminó. */}
           {!entregable.clase && <Button label="Es interno, no se envía" variant="secondary" size="sm" onClick={onInterno} />}
         </div>
+      )}
+      </div>
+      </div>
       )}
     </li>
   );
@@ -346,17 +362,15 @@ function RegionRevision({ title, label, grupos, acciones, className }) {
           return (
             <CasoRevision key={item.id} item={item} grupo={grupo} hoy={acciones.hoy} data={acciones.data} mutate={acciones.mutate} personaDe={acciones.personaDe}
               onEmpezar={() => acciones.onEmpezar(item)}
-              onVistoBueno={(evento) => {
-                // Se guarda al tocar; la fila viaja a su grupo y el foco pasa a la siguiente.
-                const siguiente = vecinaEnfocable(evento?.currentTarget?.closest?.('.revision-fila') ?? null, '.revision-acciones .astryx-button.primary');
-                acciones.onVistoBueno(item);
-                requestAnimationFrame(() => { if (siguiente?.isConnected && document.activeElement === document.body) siguiente.focus({ preventScroll: true }); });
-              }}
+              pliegue={{ abierta: acciones.abierta === item.entregable.id, cambiar: () => acciones.onDesplegar(item.entregable.id) }}
+              escribiendo={acciones.escribiendo(item)}
+              onVistoBueno={() => acciones.onVistoBueno(item)}
               onDevolver={(agregar) => acciones.onDevolver({ item, agregar })}
               onRecibir={() => acciones.onRecibir(item)}
               onEntregado={() => acciones.onEntregado(item)}
               onInterno={() => acciones.onInterno(item)}
               onMarcar={(ronda, punto) => acciones.onMarcar(item, ronda, punto)}
+              onFalta={(ronda, punto, falta) => acciones.onFalta(item, ronda, punto, falta)}
               onAbrir={() => acciones.onAbrir(item)} />
           );
         })}
@@ -374,6 +388,28 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
   const ids = (item) => ({ proyectoId: item.proyecto.id, entregableId: item.entregable.id });
 
+  // Una entrega abierta a la vez; las demás, en una línea (dueño, 25 dic 2026).
+  const enLista = ['esperando', 'revisando', 'por_enviar', 'vencidas', 'corrigiendo'].flatMap((grupo) => bandeja[grupo].map((i) => ({ id: i.entregable.id, grupo })));
+  const [elegida, setElegida] = useState(null);
+  const abierta = elegirAbierta(enLista, elegida);
+  const reloj = useRef(null);
+  useEffect(() => () => clearTimeout(reloj.current), []);
+  const desplegar = (id) => { clearTimeout(reloj.current); setElegida(id === abierta ? '' : id); };
+  // Tras responder, la entrega queda a la vista mientras avanza su línea de
+  // etapas; después se abre la siguiente por revisar, y el foco pasa a ella.
+  const pasarALaSiguiente = (id) => {
+    const siguiente = siguienteAbierta(enLista, id);
+    setElegida(id);
+    clearTimeout(reloj.current);
+    reloj.current = setTimeout(() => {
+      setElegida(siguiente);
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) document.querySelector(`.revision-page [data-pieza="${CSS.escape(siguiente)}"] .revision-fila-titulo`)?.focus({ preventScroll: true });
+      });
+    }, ESPERA_AL_AVANZAR);
+  };
+  const volverA = (id) => { clearTimeout(reloj.current); setElegida(id); };
+
   const empezar = (item) => mutate(mut.empezarRevision(ids(item)));
   const correoDeDevolucion = useCorreoAlCerrar('devolucion');
   const correoDeVistoBueno = useCorreoAlCerrar('visto_bueno');
@@ -381,8 +417,9 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     const correo = correoDeVistoBueno({ ...ids(item), ronda: item.ciclo.ronda });
     aplicarConDeshacer({
       toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos', 'macros', 'micros'],
-      mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno', alDeshacer: correo.cancelar, alCerrar: correo.salir,
+      mensaje: `Visto bueno a "${item.entregable.nombre}"`, uniqueID: 'revision-visto-bueno', alDeshacer: () => { correo.cancelar(); volverA(item.entregable.id); }, alCerrar: correo.salir,
     });
+    pasarALaSiguiente(item.entregable.id);
   };
   const entregado = (item) => aplicarConDeshacer({
     toast, mutate, cambio: mut.updSub(item.proyecto.id, 'entregables', item.entregable.id, { estado: 'entregado' }), colecciones: ['proyectos', 'micros'],
@@ -403,14 +440,20 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
       toast, mutate, cambio: devolverYAlargar({ ...ids(item), mensaje, observaciones, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
       mensaje: `"${item.entregable.nombre}" vuelve al equipo con ${observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`}`, uniqueID: 'revision-devolver',
       // Al deshacer, la lista vuelve a abrirse como estaba y el correo no sale.
-      alDeshacer: () => { correo.cancelar(); recuperar(); setDevolviendo({ item }); }, alCerrar: correo.salir,
+      alDeshacer: () => { correo.cancelar(); recuperar(); volverA(item.entregable.id); setDevolviendo({ item }); }, alCerrar: correo.salir,
     });
+    pasarALaSiguiente(item.entregable.id);
   };
-  // Un punto puede reunir varias observaciones guardadas: se marcan juntas.
-  const marcar = (item, ronda, punto) => mutate((d) => punto.ids.reduce((datos, observacionId) => (
-    mut.marcarObservacion({ ...ids(item), ronda, observacionId, estado: punto.resuelta ? 'pendiente' : 'resuelta' })(datos)), d));
+  const marcar = (item, ronda, punto) => mutate(alMarcarPunto(ids(item), ronda, punto));
+  const anotarFalta = (item, ronda, punto, falta) => mutate(alAnotarFalta(ids(item), ronda, punto, falta));
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
-  const acciones = { hoy, data, mutate, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onEntregado: entregado, onInterno: interno, onMarcar: marcar, onAbrir: abrir };
+  const acciones = { hoy, data, mutate, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onEntregado: entregado, onInterno: interno, onMarcar: marcar, onFalta: anotarFalta, onAbrir: abrir, abierta, onDesplegar: desplegar,
+    escribiendo: (item) => devolviendo?.item.entregable.id === item.entregable.id && (
+      <Devolucion item={item} agregar={devolviendo.agregar} data={data} mutate={mutate} hoy={hoy} feriados={feriados}
+        alargueDe={(plazo) => textoDeDevolucion(data, item.proyecto.id, item.entregable.id, plazo, hoy)}
+        onDevolver={(datos, recuperar) => devolver(item, datos, recuperar)} onClose={() => setDevolviendo(null)} />
+    ),
+  };
 
   const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length + bandeja.por_enviar.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
@@ -468,20 +511,6 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
           </div>
           )}
         </ViewGrid>
-      )}
-
-      {devolviendo && (
-        <DevolverDialog
-          item={devolviendo.item}
-          agregar={devolviendo.agregar}
-          data={data}
-          mutate={mutate}
-          hoy={hoy}
-          feriados={feriados}
-          alargueDe={(plazo) => textoDeDevolucion(data, devolviendo.item.proyecto.id, devolviendo.item.entregable.id, plazo, hoy)}
-          onDevolver={(datos, recuperar) => devolver(devolviendo.item, datos, recuperar)}
-          onClose={() => setDevolviendo(null)}
-        />
       )}
     </ViewGrid>
   );

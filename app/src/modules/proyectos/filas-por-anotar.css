@@ -1,0 +1,22 @@
+/* Entregables por anotar, uno por fila (FilasPorAnotar.jsx). */
+.filas-por-anotar { display: grid; margin: 0; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-control); list-style: none; }
+.filas-por-anotar > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-1) var(--space-2); animation: fila-por-anotar var(--dur-base) var(--ease-out); }
+.filas-por-anotar > li + li { border-top: 1px solid var(--border); }
+.filas-por-anotar > li:focus-within { background: var(--surface-subtle); }
+.filas-por-anotar input { flex: 1 1 0; min-width: 0; min-height: var(--h-control); padding: 0 var(--space-1); border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 600; }
+.filas-por-anotar > li:has(> input:focus-visible) { box-shadow: inset 0 0 0 2px var(--primary); }
+.filas-por-anotar > li:first-child { border-radius: var(--radius-control) var(--radius-control) 0 0; }
+.filas-por-anotar > li:last-child { border-radius: 0 0 var(--radius-control) var(--radius-control); }
+.filas-por-anotar > li:only-child { border-radius: var(--radius-control); }
+.filas-por-anotar input::placeholder { color: var(--text-soft); font-weight: 400; }
+.filas-por-anotar-datos { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: 0 var(--space-1) var(--space-1); }
+.filas-por-anotar-datos > small { color: var(--text-soft); font-size: var(--text-caption); }
+@keyframes fila-por-anotar { from { opacity: 0; transform: translateY(calc(-1 * var(--space-1))); } }
+@media (prefers-reduced-motion: reduce) { .filas-por-anotar > li { animation: none; } }
+@media (max-width: 767px) {
+  .filas-por-anotar input { font-size: 16px; }
+  /* La fecha a lo ancho, y para quién es y el tipo en el renglón siguiente. */
+  .filas-por-anotar-fecha > * { width: 100%; }
+  .filas-por-anotar-datos > * { flex: 1 1 0; }
+  .filas-por-anotar-datos > :is(small, .filas-por-anotar-fecha) { flex-basis: 100%; }
+}
