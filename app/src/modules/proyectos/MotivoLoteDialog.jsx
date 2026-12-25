@@ -6,13 +6,14 @@ import { Button } from '@astryxdesign/core/Button';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import CampoMotivoCambio, { motivoValido } from '../../components/CampoMotivoCambio.jsx';
-import { fmtCorto } from '../../lib/domain.js';
+import { fmtSegunAnio, hoyISO } from '../../lib/domain.js';
 import './motivo-lote.css';
 
 const A_LA_VISTA = 6;
 
 export default function MotivoLoteDialog({ movidas: { lista, oficial }, onClose, onMover }) {
   const [motivo, setMotivo] = useState('');
+  const hoy = hoyISO();
   const listo = oficial ? motivoValido(motivo) : Boolean(motivo.trim());
   const aLaVista = lista.length > A_LA_VISTA + 1 ? lista.slice(0, A_LA_VISTA) : lista;
   return (
@@ -23,7 +24,7 @@ export default function MotivoLoteDialog({ movidas: { lista, oficial }, onClose,
           {aLaVista.map((x) => (
             <li key={`${x.kind}:${x.id}`}>
               <span>{x.nombre}</span>
-              <span className="motivo-lote-fechas tnum"><s>{fmtCorto(x.de)}</s> <b>{fmtCorto(x.a)}</b></span>
+              <span className="motivo-lote-fechas tnum"><s>{fmtSegunAnio(x.de, hoy)}</s> <b>{fmtSegunAnio(x.a, hoy)}</b></span>
             </li>
           ))}
           {aLaVista.length < lista.length && <li className="motivo-lote-resto">y {lista.length - aLaVista.length} más</li>}

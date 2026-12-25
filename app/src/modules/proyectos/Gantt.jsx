@@ -76,7 +76,7 @@ import { productoEsDe } from '../../lib/que-te-toca.js';
 import GanttEntregableInspector from './GanttEntregableInspector.jsx';
 import { estadoDeActividad } from '../../lib/estado-actividad.js';
 import { duracionCss } from '../../lib/duracion-css.js';
-import { guardarVistaCronograma, leerVistaCronograma } from '../../lib/vista-cronograma.js';
+import { acotarVentana, guardarVistaCronograma, leerVistaCronograma } from '../../lib/vista-cronograma.js';
 import { useSalida } from '../../lib/use-salida.js';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
@@ -653,8 +653,7 @@ export default function Gantt({
 
   const modelo = useMemo(() => {
     if (!rangoNatural) return null;
-    const desde = ventanaVigente?.inicio ?? rangoNatural.inicio;
-    const hasta = ventanaVigente?.fin ?? rangoNatural.fin;
+    const { inicio: desde, fin: hasta } = acotarVentana(ventanaVigente ?? rangoNatural, hoy);
     const dias = [];
     for (let d = desde; d <= hasta; d = addDays(d, 1)) dias.push(d);
     const idx = new Map(dias.map((d, i) => [d, i]));

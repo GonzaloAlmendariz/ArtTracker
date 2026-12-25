@@ -54,6 +54,11 @@ export const rangoCorto = (a, b) => `${fmtCorto(a)} al ${fmtCorto(b)}`;
 export const permitido = (iso, limite) => !limite
   || ((!limite.inicio || iso >= limite.inicio) && (!limite.fin || iso <= limite.fin));
 
+// Un año mal escrito ("15 ene 2207") no es una fecha de trabajo: se guardaba y
+// el Cronograma intentaba dibujar todos los días hasta ahí (25 dic 2026).
+const ANIOS_AL_ESCRIBIR = 10;
+export const anioPosible = (iso, hoy) => Math.abs(Number(iso.slice(0, 4)) - Number(hoy.slice(0, 4))) <= ANIOS_AL_ESCRIBIR;
+
 export function acotar(iso, limite) {
   if (!limite) return iso;
   if (limite.inicio && iso < limite.inicio) return limite.inicio;

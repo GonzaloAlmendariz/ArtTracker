@@ -20,7 +20,7 @@ import { agendaPorDia } from '../lib/carga-del-dia.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { avisoDiaNoLaborable } from '../lib/jornada.js';
 import {
-  INICIALES_SEMANA, atajosDeFecha, casillasDelMes, fechaCorta, fichasDeFecha, intersectarLimites, mesDe, mesMas,
+  INICIALES_SEMANA, anioPosible, atajosDeFecha, casillasDelMes, fechaCorta, fichasDeFecha, intersectarLimites, mesDe, mesMas,
   nombreDeMes, permitido, rangoCorto, relativo,
 } from '../lib/selector-fecha.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
@@ -137,13 +137,18 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
   // Escribir la fecha como se diría («viernes», «22», «fin de mes», «a
   // mediados de enero»): marca el día y Enter la usa. Solo para un día.
   const [escrito, setEscrito] = useState('');
-  const leida = useMemo(() => {
-    if (modoRango || !escrito.trim()) return null;
-    return sugerenciasDeFecha(escrito, hoy).find((s) => permitido(s.valor, lim)) ?? null;
-  }, [escrito, hoy, modoRango, lim]);
+  const leer = (texto) => {
+    const fechas = texto.trim() && !modoRango ? sugerenciasDeFecha(texto, hoy) : [];
+    const posibles = fechas.filter((s) => anioPosible(s.valor, hoy));
+    return {
+      leida: posibles.find((s) => permitido(s.valor, lim)) ?? null,
+      motivo: posibles.length ? 'Ese día no se puede elegir aquí' : fechas.length ? 'Revisa el año' : 'No la entendí: prueba "viernes", "22" o "15 ene"',
+    };
+  };
+  const { leida, motivo } = leer(escrito);
   const escribir = (texto) => {
     setEscrito(texto);
-    const s = texto.trim() ? sugerenciasDeFecha(texto, hoy).find((c) => permitido(c.valor, lim)) : null;
+    const s = leer(texto).leida;
     // Lo que no se entiende no deja puesta la propuesta de las primeras letras.
     const dia = s?.valor ?? (valor || null);
     setPendiente(dia);
@@ -281,7 +286,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
               onKeyDown={teclaEscrito}
             />
             <span id="sf-escribir-lectura" className="sf-escribir-lectura tnum" aria-live="polite">
-              {escrito.trim() && !leida ? 'No la entendí: prueba "viernes", "22" o "15 ene"' : ''}
+              {!escrito.trim() || leida ? '' : motivo}
             </span>
           </label>
         )}

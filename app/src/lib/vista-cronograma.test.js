@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guardarVistaCronograma, leerVistaCronograma, olvidarVistasEnMemoria } from './vista-cronograma.js';
+import { acotarVentana, guardarVistaCronograma, leerVistaCronograma, olvidarVistasEnMemoria } from './vista-cronograma.js';
 
 const almacen = () => {
   const datos = new Map();
@@ -31,4 +31,16 @@ test('sin almacenamiento no falla', () => {
   olvidarVistasEnMemoria();
   guardarVistaCronograma('todos', { zoom: 2, nivel: 'detalle' }, '2026-12-23', null);
   assert.equal(leerVistaCronograma('todos', '2026-12-23', null).zoom, 2);
+});
+
+test('un año mal escrito no pide miles de días, y un plan normal se ve entero', () => {
+  const hoy = '2026-12-25';
+  const normal = { inicio: '2026-09-01', fin: '2027-06-30' };
+  assert.deepEqual(acotarVentana(normal, hoy), normal);
+  const lejos = acotarVentana({ inicio: '2026-12-18', fin: '2207-01-19' }, hoy);
+  assert.equal(lejos.inicio, '2026-12-18');
+  assert.ok(lejos.fin < '2032-01-01');
+  const antiguo = acotarVentana({ inicio: '1800-01-13', fin: '2027-03-01' }, hoy);
+  assert.ok(antiguo.inicio > '2025-01-01');
+  assert.equal(antiguo.fin, '2027-03-01');
 });

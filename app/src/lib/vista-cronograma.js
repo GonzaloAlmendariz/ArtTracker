@@ -1,6 +1,8 @@
 // El Cronograma vuelve como estaba. Mientras la app sigue abierta se conserva
 // todo (escala, vista, filas contraídas, lugar y detalle); al recargar, solo la
 // escala y la vista. Vence con el día: a la mañana siguiente abre en hoy.
+import { addDays, diffDays, lunesDe } from './domain.js';
+
 const CLAVE = 'arttracker:vista-cronograma';
 const enMemoria = new Map();
 
@@ -31,3 +33,15 @@ export function leerVistaCronograma(clave, hoy, almacen = almacenPorDefecto()) {
 
 // Para las pruebas: lo mismo que recargar la página.
 export const olvidarVistasEnMemoria = () => enMemoria.clear();
+
+// Los días que se dibujan, como mucho. Una fecha con el año mal escrito pedía
+// miles de columnas y la pantalla dejaba de responder (25 dic 2026). Si no caben
+// todos, se muestra desde hace un año; lo de más allá conserva su fila, sin barra.
+const DIAS_QUE_SE_DIBUJAN = 5 * 366;
+export function acotarVentana({ inicio, fin }, hoy) {
+  if (diffDays(inicio, fin) <= DIAS_QUE_SE_DIBUJAN) return { inicio, fin };
+  const haceUnAnio = lunesDe(addDays(hoy, -365));
+  const desde = inicio < haceUnAnio && fin > haceUnAnio ? haceUnAnio : inicio;
+  const hasta = addDays(desde, DIAS_QUE_SE_DIBUJAN);
+  return { inicio: desde, fin: fin < hasta ? fin : hasta };
+}
