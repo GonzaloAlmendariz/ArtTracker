@@ -463,6 +463,11 @@ export function StoreProvider({ children }) {
   // Reemplaza todo. Devuelve cómo deshacerlo, o null si antes no se había podido
   // leer nada: importar es entonces la recuperación, y no hay a qué volver.
   const importar = useCallback((nuevos) => {
+    // Pudo pasar a solo lectura con la confirmación abierta: no se guardaría.
+    if (soloLecturaRef.current) {
+      setError(avisoGuardado({ soloConsulta: true }));
+      return false;
+    }
     const recupera = cargaFallida.current;
     cargaFallida.current = false;
     setError(null);

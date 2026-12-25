@@ -926,6 +926,7 @@ function Shell({ tema, onCambiarTema }) {
   const confirmarImport = () => {
     const deshacer = importar(porImportar.datos);
     setPorImportar(null);
+    if (deshacer === false) return;
     if (deshacer) avisarConDeshacer({ toast, deshacer, mensaje: 'Datos importados', uniqueID: 'import' });
     else toast({ body: 'Datos importados', uniqueID: 'import' });
   };
