@@ -378,6 +378,12 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | En iPhone y iPad vertical, Pendiente se resume en cifras y las notas quedan más arriba. Tocar una cifra abre su lista | 25 dic 2026 | Ídem |
 | Con el teclado del iPhone abierto, la sugerencia y Guardar van en una barra sobre el teclado | 25 dic 2026 | Ídem |
 | Cada lección dice qué proyectos en curso llegan a su etapa: los que están en ella o en la anterior. Al cambiar de etapa, el Resumen del proyecto muestra dos semanas las lecciones de otros, dos como máximo. "No aplica" la quita de ese proyecto (las dos semanas las eligió Claude) | 25 dic 2026 | Ídem |
+| La lista de proyectos dice qué venció y cuándo, en lugar de un motivo general. Una respuesta "Trabada" del equipo sube el proyecto a "Necesitan atención" sin cambiar el estado que calcula la app, y vale hasta la siguiente pregunta semanal (opciones recomendadas por Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Una entrega o un paso vencido se pregunta en su fila: "Sí" con su fecha, "Otro día" o "Todavía no". Una entrega antigua se pregunta solo si el trabajo que seguía ya está hecho y tiene su visto bueno | 25 dic 2026 | Ídem |
+| El Resumen tiene una sola lista de fechas, el plan. "Fechas clave" se retira: las entregas se abren desde su fila, y lo que no pertenece a una actividad tiene fila propia | 25 dic 2026 | Ídem |
+| El Resumen marca los feriados, propone el día de trabajo anterior o, si ya pasó, el siguiente, y cuenta los plazos en días de trabajo | 25 dic 2026 | Ídem |
+| El plan del Resumen muestra lo que cambió desde la última reunión registrada o, si no hay, desde hace siete días | 25 dic 2026 | Ídem |
+| En el Resumen, quien es del equipo ve primero lo suyo y lo demás en segundo plano | 25 dic 2026 | Ídem |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

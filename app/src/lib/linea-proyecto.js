@@ -1,7 +1,7 @@
 // El plan de un proyecto como una línea de tiempo: sus tramos de trabajo, sus
 // entregas y su fecha final, sobre una escala que comparten todos los
 // proyectos a la vista. Solo lee; la dibuja components/LineaProyecto.jsx.
-import { addDays, diffDays, entregableCerrado, fmtCorto, hoyISO, macrosDe } from './domain.js';
+import { addDays, diffDays, entregableCerrado, fmtCorto, hoyISO, macrosDe, responsablesDeEntregable } from './domain.js';
 import { esperaActiva } from './esperas.js';
 import { entregableVencido } from './revision.js';
 
@@ -50,7 +50,7 @@ export function lineaDeProyecto(data, proyecto, hoy = hoyISO()) {
   const entregas = lista(proyecto.entregables)
     .filter((e) => e?.fecha && !e.porDefinir && !e.noAplica)
     .map((e) => ({
-      id: e.id, nombre: e.nombre, fecha: e.fecha,
+      id: e.id, nombre: e.nombre, fecha: e.fecha, responsableIds: responsablesDeEntregable(e),
       estado: entregableCerrado(e) ? 'hecha' : entregableVencido(e, hoy) ? 'atrasada' : 'por-venir',
     }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
@@ -110,7 +110,9 @@ export function lineaEnTexto(linea) {
 
 // Las macros con lo que cada una entrega. Una entrega vinculada a una micro va
 // en la fila de su macro; la que no tiene actividad, en la que corre ese día.
-export function planPorMacro(linea, proyecto, micros = []) {
+// Si ninguna corre, tiene su propia fila (`suelta`), y también las `aparte`: las
+// fechas que no son del plan, como los controles.
+export function planPorMacro(linea, proyecto, micros = [], aparte = []) {
   const macroDeMicro = new Map(micros.map((m) => [m.id, m.macroId]));
   const vinculo = new Map(lista(proyecto.entregables).map((e) => [e.id, e.macroId ?? macroDeMicro.get(e.microId) ?? null]));
   const ids = new Set(linea.tramos.map((t) => t.id));
@@ -119,5 +121,25 @@ export function planPorMacro(linea, proyecto, micros = []) {
     if (ids.has(directa)) return directa;
     return linea.tramos.filter((t) => t.inicio <= e.fecha && t.fin >= e.fecha).at(-1)?.id ?? null;
   };
-  return linea.tramos.map((t) => ({ ...t, entregas: linea.entregas.filter((e) => filaDe(e) === t.id) }));
+  const filas = linea.tramos.map((t) => ({ ...t, entregas: linea.entregas.filter((e) => filaDe(e) === t.id) }));
+  const sueltas = linea.entregas.filter((e) => !filaDe(e)).map((e) => ({
+    id: `entregable:${e.id}`, nombre: e.nombre, inicio: e.fecha, fin: e.fecha, estado: e.estado,
+    responsableIds: e.responsableIds, entregas: [e], suelta: 'entregable', refId: e.id,
+  }));
+  if (!sueltas.length && !aparte.length) return filas;
+  return [...filas, ...sueltas, ...aparte].sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin));
+}
+
+// Qué se entrega en una fila, en pocas palabras. Con una, su nombre; con varias,
+// cuántas faltan y cuándo es la próxima. Si la fila ya lo dice, nada.
+export function entregaDeFila(fila) {
+  if (fila.suelta) return null;
+  const abiertas = fila.entregas.filter((e) => e.estado !== 'hecha');
+  const suyas = abiertas.length ? abiertas : fila.entregas;
+  if (!suyas.length) return null;
+  if (suyas.length > 1) return abiertas.length ? `${suyas.length} entregas, la próxima el ${fmtCorto(suyas[0].fecha)}` : `${suyas.length} entregas hechas`;
+  const [e] = suyas;
+  const mismoNombre = e.nombre.trim().toLocaleLowerCase('es') === fila.nombre.trim().toLocaleLowerCase('es');
+  if (mismoNombre) return e.fecha === fila.fin ? 'Entrega' : `Entrega el ${fmtCorto(e.fecha)}`;
+  return e.fecha === fila.fin ? `Entrega: ${e.nombre}` : `Entrega: ${e.nombre}, ${fmtCorto(e.fecha)}`;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineaDeProyecto, lineaEnTexto, lugarEn, planPorMacro, ventanaDeLineas } from './linea-proyecto.js';
+import { entregaDeFila, lineaDeProyecto, lineaEnTexto, lugarEn, planPorMacro, ventanaDeLineas } from './linea-proyecto.js';
 
 const HOY = '2026-12-22';
 const proyecto = {
@@ -83,4 +83,18 @@ test('lo que espera a alguien de fuera no va tarde y lo que ya no aplica no se d
   ], micros: [] }, p, HOY);
   assert.deepEqual(linea.tramos.map((t) => [t.nombre, t.estado]), [['A', 'en-curso'], ['B', 'atrasada']]);
   assert.deepEqual(linea.entregas, []);
+});
+
+test('una entrega fuera de toda actividad tiene su propia fila, en orden de fecha', () => {
+  const p = { id: 'p1', entregables: [{ id: 'a', nombre: 'Anexo', fecha: '2027-01-05', estado: 'pendiente' }, { id: 'b', nombre: 'Informe', fecha: '2027-02-05', estado: 'pendiente' }] };
+  const filas = planPorMacro(lineaDeProyecto(data, p, HOY), p, [], [{ id: 'control:x', nombre: 'Control', inicio: '2027-01-02', fin: '2027-01-02', entregas: [], suelta: 'control' }]);
+  assert.deepEqual(filas.map((f) => f.id), ['m0', 'm1', 'control:x', 'entregable:a', 'm2']);
+  assert.equal(entregaDeFila(filas[3]), null);
+  assert.equal(entregaDeFila(filas[4]), 'Entrega: Informe');
+});
+
+test('con varias entregas dice cuántas faltan y la próxima', () => {
+  const e = (fecha, estado = 'por-venir') => ({ nombre: 'Reporte', fecha, estado });
+  assert.equal(entregaDeFila({ nombre: 'Campo', fin: '2027-01-30', entregas: [e('2026-12-01', 'hecha'), e('2027-01-08'), e('2027-01-15')] }), '2 entregas, la próxima el 8 ene');
+  assert.equal(entregaDeFila({ nombre: 'Reporte', fin: '2027-01-30', entregas: [e('2027-01-15')] }), 'Entrega el 15 ene');
 });
