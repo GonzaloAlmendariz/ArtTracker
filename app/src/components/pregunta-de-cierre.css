@@ -1,0 +1,13 @@
+/* La pregunta de lo vencido, bajo su fila (PreguntaDeCierre.jsx). */
+.pregunta-cierre {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  color: var(--text-soft); font-size: var(--text-note);
+  animation: pieza-sube var(--dur-panel) var(--ease-asienta) backwards;
+}
+.pregunta-cierre b { color: var(--text); font-weight: 600; }
+.pregunta-cierre > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.pregunta-cierre-opciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.pregunta-cierre-opciones small { flex: 1 0 100%; color: var(--warn-fg); }
+.pregunta-cierre-opciones .app-date-field { display: flex; align-items: center; gap: var(--space-2); }
+@media (pointer: coarse) { .pregunta-cierre-opciones > button { min-height: var(--toque-minimo); } }
+@media (prefers-reduced-motion: reduce) { .pregunta-cierre { animation: none; } }

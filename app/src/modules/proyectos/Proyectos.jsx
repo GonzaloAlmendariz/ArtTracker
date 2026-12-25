@@ -49,7 +49,7 @@ import { useConsultaMedios, useEnTelefono } from '../../lib/use-en-telefono.js';
 import { useRecorridoTeclado } from '../../lib/use-recorrido-teclado.js';
 import {
   Avatar, ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel, textoFactorEsfuerzo,
-  IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
+  IconButton, PeopleGroup, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
 } from '../../components/ui.jsx';
 import {
   IconActividades, IconAgregar, IconCerrar, IconHecha, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta, IconRepetir,
@@ -75,7 +75,7 @@ import { detectarProyecto, esEvento, feriadoDe, feriadosSet, horarioEventoTexto 
 import { cambioDeEtapa, estadoQueSigueALaEtapa } from '../../lib/estado-sigue-etapa.js';
 import { fechaFinalConEntrega } from '../../lib/fecha-final.js';
 import { revisarLista } from '../../lib/lo-que-entregamos.js';
-import { cicloDe, entregableVencido, faseSinAtraso } from '../../lib/revision.js';
+import { cicloDe } from '../../lib/revision.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import { destinoMacroAMicro, macroAMicro, microAMacro, puedeSerMacro } from '../../lib/convertir-actividad.js';
@@ -132,11 +132,10 @@ import BarraLote, { usePresionLarga } from './BarraLote.jsx';
 import { aplicarLote, movidasDelLote, primeraDelLote, resumenLote } from '../../lib/lote.js';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
-import FechasClaveFicha from './FechasClaveFicha.jsx';
+import FechasDeCabecera from './FechasDeCabecera.jsx';
 import PropuestaEconomicaFicha from './PropuestaEconomicaFicha.jsx';
 import { moduloActivo } from '../../lib/modulos.js';
 import DatosProyectoFicha from './DatosProyectoFicha.jsx';
-import { conDia, deIso } from '../../lib/notas-plan/dias.js';
 import PlanEnFicha from './PlanEnFicha.jsx';
 import { Destacado, Hueco } from '../../components/Piezas.jsx';
 import PropuestaTecnicaFicha from './PropuestaTecnicaFicha.jsx';
@@ -1182,9 +1181,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const hoy = hoyISO();
   const entregablesPorFecha = [...proyecto.entregables].sort((a, b) => a.fecha.localeCompare(b.fecha));
   const siguienteEntregable = entregablesPorFecha.find((item) => !entregableCerrado(item)) ?? null;
-  // Con la fecha por definir, la guardada es provisional: no se anuncia.
+  // Las fechas que se están mirando en el Plan, antes de guardarlas.
   const [ensayado, setEnsayado] = useState(null);
-  const proximaEntrega = entregablesPorFecha.find((item) => !entregableCerrado(item) && !item.porDefinir) ?? null;
   const insumosPendientes = proyecto.insumos.filter((item) => item.estado !== 'recibido').length;
   // Lo que se dijo del proyecto en reuniones y notas, sin ir a la bitácora.
   const conversado = useMemo(() => lecturaDeProyecto(data, proyecto.id), [data, proyecto.id]);
@@ -1413,7 +1411,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const conEquipoAsignado = asignaciones.length > 0;
   const porAgregar = esLectura || vistaDelEquipo || esFrente(proyecto) ? [] : [
     !conAlcance && { texto: 'Alcance', alTocar: () => setEscribiendoAlcance(true) },
-    sinConversar && botonBitacora && { texto: 'Nota', alTocar: onAbrirBitacora },
     !conEquipoAsignado && moduloActivo(data.ajustes, 'equipo') && { texto: 'Equipo', alTocar: () => onNavegar('roles') },
     proyecto.entregables.length === 0 && !faltaEntregamos && { texto: 'Entregables', alTocar: () => onNavegar('insumos-entregables') },
     !proyectoAprobado(proyecto) && { texto: 'Fecha de aprobación', alTocar: () => setEdicionDatos({ foco: 'f-aprobacion' }) },
@@ -1549,27 +1546,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               ))}
             </ol>
             </Destacado>
-            {proximaEntrega && !finalizado && (
-              <Destacado etiqueta="Próxima entrega" valor={conDia(deIso(proximaEntrega.fecha))} tono={entregableVencido(proximaEntrega, hoy) ? 'danger' : undefined} className="ficha-dato-entrega">
-                <small className="tnum">{faseSinAtraso(proximaEntrega, hoy) ?? textoFalta(diffDays(hoy, proximaEntrega.fecha))}</small>
-                <button type="button" className="ficha-dato-nombre" onClick={() => onNavegar(`insumos-entregables?entregable=${encodeURIComponent(proximaEntrega.id)}`)}>{proximaEntrega.nombre}</button>
-              </Destacado>
-            )}
-            {proyecto.deadline && (
-              <Destacado etiqueta={proyecto.confianzaFin === 'confirmada' ? 'Fecha final' : 'Fecha final estimada'} valor={conDia(deIso(proyecto.deadline))}
-                tono={finalizado ? undefined : proyecto.deadline < hoy ? 'danger' : undefined}>
-                {!finalizado && <small className="tnum">{textoFalta(diffDays(hoy, proyecto.deadline))}</small>}
-                {finConEntrega && (
-                  <span className="ficha-dato-union" data-tono={finConEntrega.relacion === 'despues' ? 'aviso' : undefined}>
-                    {finConEntrega.relacion === 'junto' ? 'Con la última entrega'
-                      : finConEntrega.relacion === 'antes' ? `${contar(finConEntrega.dias, 'día hábil', 'días hábiles')} después de la última entrega`
-                        : `La última entrega es el ${fmtCorto(finConEntrega.fecha)}`}
-                    {finConEntrega.relacion === 'despues' && !esLectura && !vistaDelEquipo && <button type="button" className="btn-ghost" onClick={moverFechaFinal}>Mover al {fmtCorto(finConEntrega.fecha)}</button>}
-                  </span>
-                )}
-                {avance > 0 && <span className="ficha-dato-avance"><Progress pct={avance} /><span className="tnum">{avance} % de avance</span></span>}
-              </Destacado>
-            )}
+            <FechasDeCabecera data={data} proyecto={proyecto} ensayo={ensayado} hoy={hoy} finalizado={finalizado} esLectura={esLectura} delEquipo={vistaDelEquipo}
+              avance={avance} union={finConEntrega} alMoverFinal={moverFechaFinal} mutate={mutate} onNavegar={onNavegar} />
           </div>
         )}
         {/* Dentro de la cabecera: al cambiar de proyecto no empuja lo demás. */}
@@ -1600,13 +1578,15 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         )}
       </section>
 
+      {/* El plan es la única lista de fechas y usa todo el ancho (25 dic). */}
+      {/* Vistas por rol (16 dic, E3): el equipo abre en lo suyo. */}
+      {vistaDelEquipo && !enTelefono && <TuParteProyecto data={data} proyecto={proyecto} />}
+      {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
+      {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
+      {!esFrente(proyecto) && <PlanEnFicha key={`plan-${proyecto.id}`} data={data} proyecto={proyecto} mutate={mutate} esLectura={esLectura || vistaDelEquipo} delEquipo={vistaDelEquipo} onNavegar={onNavegar} alEnsayar={setEnsayado} />}
+
       <div className="ficha-columnas">
         <div className="ficha-col-main">
-          {/* Vistas por rol (16 dic, E3): el equipo abre en lo suyo. */}
-          {vistaDelEquipo && !enTelefono && <TuParteProyecto data={data} proyecto={proyecto} />}
-          {!esFrente(proyecto) && <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={finalizado || (soloLectura && !vistaDelEquipo)} />}
-          {esFrente(proyecto) && <IniciativasFrente data={data} proyecto={proyecto} onNavegar={onNavegar} enPausa={enPausa} onAlternarPausa={esLectura || finalizado ? null : alternarPausa} />}
-          {!esFrente(proyecto) && <PlanEnFicha key={`plan-${proyecto.id}`} data={data} proyecto={proyecto} mutate={mutate} esLectura={esLectura || vistaDelEquipo} onNavegar={onNavegar} alEnsayar={setEnsayado} />}
           {/* La última fila se reparte: el alcance que se pactó y lo que se
               viene conversando del proyecto, lado a lado. Un frente interno
               no tiene alcance pactado con nadie. */}
@@ -1662,10 +1642,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
           {esFrente(proyecto) && regionConversado}
           {esFrente(proyecto) && datosFicha}
-          {!esFrente(proyecto) && <FechasClaveFicha data={data} proyecto={proyecto} ensayado={ensayado} onNavegar={onNavegar}
-            onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />}
           {moduloActivo(data.ajustes, 'presupuesto') && !esFrente(proyecto) && <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />}
-          {/* Con todo pendiente y sin insumos, repetía la cuenta de "Fechas clave". */}
+          {/* Con todo pendiente y sin insumos, repetía la cuenta del Plan. */}
           {(esFrente(proyecto) ? proyecto.entregables.length > 0
             : proyecto.entregables.length > 0 && (insumosPendientes > 0 || entregablesPor.pendiente !== proyecto.entregables.length)) && <ViewRegion
             title={proyecto.entregables.length === 0 ? `Sin ${palabraProducto}s todavía` : `${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? palabraProducto : `${palabraProducto}s`}`}
@@ -1697,7 +1675,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     </MarcaEstado>
                   ))}
                 </div>}
-                {/* El próximo ya encabeza «Fechas clave», con su fecha y su plazo. */}
+                {/* El próximo ya va arriba, con su fecha y su plazo. */}
                 {!siguienteEntregable && <p>Todos los {palabraProducto}s se entregaron.</p>}
               </>
             )}
@@ -1710,9 +1688,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     </div>
   );
 }
-
-const textoFalta = (dias) => (dias === 0 ? 'hoy' : dias === 1 ? 'mañana'
-  : dias > 0 ? `en ${dias} días` : `venció hace ${-dias} ${dias === -1 ? 'día' : 'días'}`);
 
 /* ---------- Equipo y roles ---------- */
 function EquipoRoles({ data, proyecto, mutate }) {

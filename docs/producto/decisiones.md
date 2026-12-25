@@ -377,6 +377,12 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Chat: una pregunta propia a alguien que en un día hábil no contestó, no reaccionó ni escribió después ahí se recuerda arriba de la conversación. Solo la ve quien preguntó, por 14 días, y se quita con un toque (criterio de Claude, chat CH8) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Chat: en un proyecto, @ empieza por su gente y # por sus tres entregas más próximas. Nadie sale de la lista (chat CH19) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Chat: una conversación ya vista se muestra enseguida al volver y lo nuevo se suma debajo. Se guarda solo mientras la pestaña está abierta (chat CH14) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| La lista de proyectos dice qué venció y cuándo, en lugar de un motivo general. Una respuesta "Trabada" del equipo sube el proyecto a "Necesitan atención" sin cambiar el estado que calcula la app, y vale hasta la siguiente pregunta semanal (opciones recomendadas por Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Una entrega o un paso vencido se pregunta en su fila: "Sí" con su fecha, "Otro día" o "Todavía no". Una entrega antigua se pregunta solo si el trabajo que seguía ya está hecho y tiene su visto bueno | 25 dic 2026 | Ídem |
+| El Resumen tiene una sola lista de fechas, el plan. "Fechas clave" se retira: las entregas se abren desde su fila, y lo que no pertenece a una actividad tiene fila propia | 25 dic 2026 | Ídem |
+| El Resumen marca los feriados, propone el día de trabajo anterior o, si ya pasó, el siguiente, y cuenta los plazos en días de trabajo | 25 dic 2026 | Ídem |
+| El plan del Resumen muestra lo que cambió desde la última reunión registrada o, si no hay, desde hace siete días | 25 dic 2026 | Ídem |
+| En el Resumen, quien es del equipo ve primero lo suyo y lo demás en segundo plano | 25 dic 2026 | Ídem |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
