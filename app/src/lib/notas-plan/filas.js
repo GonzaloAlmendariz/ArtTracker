@@ -112,6 +112,17 @@ export function filasDelPlan(plan, { hoy, dif, tocadas = new Set(), elegida = nu
   return { filas, masPendientes: resto.length - PENDIENTES_A_LA_VISTA };
 }
 
+// En una pantalla baja, la actividad que la nota cambia va primero, con sus pasos
+// (R40, 25 dic). Lo demás conserva su orden.
+export function loTocadoPrimero(filas, tocadas) {
+  const bloques = [];
+  for (const f of filas) {
+    if (f.tipo === 'paso' && !f.sola && bloques.length) bloques.at(-1).push(f); else bloques.push([f]);
+  }
+  const suyos = bloques.filter((b) => esActividad(b[0]) && b.some((f) => tocadas.has(f.id)));
+  return suyos.length ? [...suyos, ...bloques.filter((b) => !suyos.includes(b))].flat() : filas;
+}
+
 // Las decisiones anotadas en el proyecto, como marcas sobre el tiempo.
 export function decisionesDelProyecto(data, proyectoId, { desde, deIso }) {
   return (data?.bitacora ?? [])

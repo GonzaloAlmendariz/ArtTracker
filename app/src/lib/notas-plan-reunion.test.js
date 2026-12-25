@@ -59,6 +59,7 @@ test('lo que cambió desde la reunión: las fechas primero y sin repetir las mic
   const otro = data.proyectos.find((p) => p.codigo === 'DIG-2026').id;
   assert.deepEqual(cambiosDesdeReunion(data, otro, anterior, { aIso, dif }).cambios, [
     { que: 'decision', texto: 'Se aprueba ampliar la muestra a 1200 casos para mayor precisión.' },
+    { que: 'pendiente', nombre: 'Preparar la presentación de avances', de: 'Carla' },
   ]);
 });
 

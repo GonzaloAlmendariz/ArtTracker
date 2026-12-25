@@ -1,12 +1,12 @@
 // Las piezas del reporte del día alrededor de la hoja: qué pasó y qué viene en
 // cada proyecto, de cuál es lo que no lo dice, y lo ya guardado de ese día.
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import BitacoraFormattedContent from '../../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import { GrupoDeLineas, LineaConFecha, LineaDeCambio, seDice } from '../../../components/LineasDeProyecto.jsx';
 import { Avatar, IconButton } from '../../../components/ui.jsx';
-import { IconActual, IconCopiar, IconEditar } from '../../../lib/icons.js';
+import { IconActual, IconCopiar, IconEditar, IconMas, IconSecCalendario } from '../../../lib/icons.js';
 import { pideAlgo } from '../../../lib/reporte-del-dia.js';
 import { conColor } from '../ProyectosEnBarra.jsx';
 import EquipoDelDia from './EquipoDelDia.jsx';
@@ -50,16 +50,37 @@ export function ProyectosDelDia({ titulo, esHoy, filas, personas, notas, solo, a
 }
 
 // `conFrase`: hay más escrito y hace falta decir de qué parte se pregunta.
-export function DeQueProyecto({ suelto, conFrase, proyectos, alElegir }) {
+// Van los tres más probables y "Otro" muestra los demás. `probable`: el que se
+// confirma con Tab, solo si saca clara ventaja (lib/de-que-proyecto.js).
+const PROBABLES = 3;
+export function DeQueProyecto({ suelto, conFrase, proyectos, probable, conTab, alElegir }) {
+  const [todos, setTodos] = useState(null); // la frase de la que se pidieron todos
+  const aLaVista = proyectos.length <= PROBABLES + 1 || todos === suelto.frase ? proyectos : proyectos.slice(0, PROBABLES);
   return (
     <div className="dia-de-cual" role="group" aria-label="¿De qué proyecto es?">
       <p><b>¿De qué proyecto es?</b>{conFrase && <span>"{suelto.frase}"</span>}</p>
       <div>
-        {proyectos.map((p) => (
+        {aLaVista.map((p) => (
           <button key={p.id} type="button" title={p.nombre} style={conColor(p)} onClick={() => alElegir(p)}>
             <IconoProyecto proyecto={p} size="compacto" /><span>{p.codigo || p.nombre}</span>
+            {p.id === probable && conTab && <kbd>Tab</kbd>}
           </button>
         ))}
+        {aLaVista.length < proyectos.length && <button type="button" onClick={() => setTodos(suelto.frase)}><IconMas aria-hidden="true" /><span>Otro</span></button>}
+      </div>
+    </div>
+  );
+}
+
+// Lo que termina hoy y nadie contó, de una en una (lib/termina-hoy.js).
+export function TerminaHoy({ x, proyecto, alTerminar, alPasar, alDejar }) {
+  return (
+    <div className="dia-termina" role="group" aria-label={`Termina hoy: ${x.nombre}`}>
+      <p style={conColor(proyecto)}><IconoProyecto proyecto={proyecto} size="compacto" /><span><b>Termina hoy</b>{x.nombre}</span></p>
+      <div>
+        {x.t && <button type="button" onClick={alTerminar}><IconActual aria-hidden="true" />Terminó</button>}
+        <button type="button" onClick={(e) => alPasar(e.currentTarget)}><IconSecCalendario aria-hidden="true" />Otra fecha</button>
+        <button type="button" onClick={alDejar}>Dejar igual</button>
       </div>
     </div>
   );

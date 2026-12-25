@@ -133,3 +133,18 @@ test('primero los proyectos con trabajo esa semana; lo que espera a otro propone
   assert.match(proyectos[0].propuesta.nota, /^Informe, en espera/);
   assert.equal(proyectos[1].propuesta, null);
 });
+
+test('hasta tres motivos que la app ya conoce, solo de esa persona y ese proyecto (S6)', () => {
+  const d = datos();
+  d.macros[1].espera = { de: 'Cliente', que: 'la base', desde: '2026-12-15' };
+  d.reportesDia = [
+    { fecha: '2026-12-16', responsableId: 'r-ana', tareas: [{ clave: 'x', proyectoId: 'p2', titulo: 'Informe', avance: 'trabada', nota: 'Falta la base  del cliente' }, { clave: 'y', proyectoId: 'p1', titulo: 'Otra', avance: 'trabada', nota: 'Del otro proyecto' }] },
+    { fecha: '2026-12-16', responsableId: 'r-beto', tareas: [{ clave: 'x', proyectoId: 'p2', titulo: 'Informe', avance: 'trabada', nota: 'De otra persona' }] },
+    { fecha: '2026-12-09', responsableId: 'r-ana', tareas: [{ clave: 'x', proyectoId: 'p2', titulo: 'Informe', avance: 'trabada', nota: 'De la semana anterior' }] },
+  ];
+  const de = (id) => preguntaParaPersona(d, 'r-ana', a('2026-12-17', '16:00')).proyectos.find((p) => p.id === id).motivos;
+  assert.equal(de('p2').length, 2);
+  assert.match(de('p2')[0], /^Informe, en espera/);
+  assert.equal(de('p2')[1], 'Falta la base del cliente');
+  assert.ok(de('p1').includes('Del otro proyecto') && !de('p1').includes('Falta la base del cliente'));
+});

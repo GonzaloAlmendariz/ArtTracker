@@ -415,6 +415,17 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
         `- [x] ${de('Bruno')} Pedir los reemplazos a la empresa de campo`,
         `- [ ] ${de('Carla')} Revisar las encuestas rechazadas`,
       ]),
+      // Encargos sin fecha que nadie ha cerrado: de una reunión anterior y de un reporte.
+      {
+        id: 'b-demo-reunion-previa', tipo: 'reunion', reunionId: 'reunion-demo-previa', proyectoId: proyecto('SAT-2026'), fecha: addDays(hoy, -19), autorId,
+        texto: 'Bruno escribe al municipio por los permisos.', seguimientoEstado: 'requiere_accion', seguimientoResponsableId: persona('Bruno'),
+        plan: [{ que: 'pendiente', nombre: 'Escribir al municipio por los permisos', de: 'Bruno' }],
+      },
+      {
+        id: 'b-demo-reporte-previo', tipo: 'reporte', proyectoId: proyecto('DIG-2026'), fecha: addDays(hoy, -3), autorId,
+        texto: 'Carla prepara la presentación de avances.', seguimientoEstado: 'requiere_accion', seguimientoResponsableId: persona('Carla'),
+        plan: [{ que: 'pendiente', nombre: 'Preparar la presentación de avances', de: 'Carla' }],
+      },
       nota('CLI-2026', 'La contraparte aún no valida el plan de trabajo; se pidió respuesta para el viernes.', [
         '**Decisión:** Sin respuesta hasta el viernes, el plan de trabajo queda como está',
       ]),

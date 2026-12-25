@@ -24,8 +24,11 @@ export const agregarPunto = ({ proyectoId, texto, autorId = null, fecha = hoyISO
 };
 
 // `linea`: la del texto donde está el punto.
-export const quitarPunto = ({ entradaId, linea }) => (d) => {
+// Sin ella, salió de una frase confirmada en la nota ("vemos el presupuesto en la
+// siguiente reunión"): la nota queda como se escribió.
+export const quitarPunto = ({ entradaId, linea, texto: dicho }) => (d) => {
   const nota = (d.bitacora ?? []).find((n) => n.id === entradaId);
+  if (nota && linea == null) return { ...d, bitacora: d.bitacora.map((n) => (n === nota ? { ...n, plan: (n.plan ?? []).filter((c) => c.que !== 'tema' || c.nombre !== dicho) } : n)) };
   const lineas = String(nota?.texto ?? '').split('\n');
   if (!ES_TEMA.test(lineas[linea] ?? '')) return d;
   const texto = lineas.filter((_, i) => i !== linea).join('\n').trim();

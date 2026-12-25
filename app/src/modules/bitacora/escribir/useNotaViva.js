@@ -200,8 +200,15 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, aclarar 
   const elegirEnMenu = (que, valor) => {
     const { capsula, completa, frase, deLaPregunta } = menu;
     const { view } = editor;
+    if (menu.alElegirDia) { menu.alElegirDia(valor); return; }
     if (deLaPregunta) { contestar(deLaPregunta, { ...(deLaPregunta.sinEntender ? { o: 'fin', t: deLaPregunta.op.t } : deLaPregunta.op.c), ...(que === 'fecha' ? { v: valor } : { t: valor.id }) }); return; }
     const { nota: actual, anclas } = lecturaDe(editor);
+    if (menu.deLugar) {
+      const { ini, fin } = menu.deLugar;
+      conAnclas(view, [...anclas.filter((a) => !(a.k === 'en' && a.i >= ini && a.i < fin)), { k: 'en', i: ini, m: valor.id }]);
+      enfocar();
+      return;
+    }
     const poner = (cambio) => reemplazar(view, cambio);
     if (completa) {
       const [i, l, t] = que === 'persona' ? conQuien(actual.texto, completa, valor) : conFecha(actual.texto, completa, valor);

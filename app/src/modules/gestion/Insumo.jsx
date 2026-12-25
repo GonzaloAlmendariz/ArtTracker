@@ -4,7 +4,7 @@
 // (dueño, 23 dic): ver en resumen lo que pasó en la semana, ver lo que viene y
 // anotar los acuerdos. Abajo, lo que le toca a cada persona hasta la siguiente.
 // Se copia, se comparte o se imprime para quien no entra a la app.
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import ComoVa from '../../components/ComoVa.jsx';
@@ -12,13 +12,17 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import Indicadores from '../../components/Indicadores.jsx';
 import { GrupoDeLineas, LineaConFecha, LineaDeCambio, LineaDePunto, seDice } from '../../components/LineasDeProyecto.jsx';
+import RespuestasDeAcuerdo, { useResponderAcuerdo } from '../../components/RespuestasDeAcuerdo.jsx';
+import MenuMas from '../../components/MenuMas.jsx';
+import Plegable from '../../components/Plegable.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import { Avatar, EmptyState, IconButton } from '../../components/ui.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import {
-  IconAbrir, IconActual, IconAgregar, IconCalendario, IconCompartir, IconCopiar, IconEditar, IconImprimir,
+  IconAbrir, IconActual, IconAgregar, IconCalendario, IconCompartir, IconCopiar, IconDesplegar, IconEditar, IconImprimir, IconSecReuniones,
 } from '../../lib/icons.js';
 import { insumoEnTexto, juntarRepetidos, sinPendientes, tituloDePaso } from '../../lib/insumo-reunion.js';
+import { hoyISO } from '../../lib/domain.js';
 import { conDia, corta, deIso, enDias } from '../../lib/notas-plan/dias.js';
 import { agregarPunto, quitarPunto } from '../../lib/puntos-de-reunion.js';
 import { movimientoReducido } from '../../lib/reacomodo.js';
@@ -31,6 +35,11 @@ import './insumo.css';
 const dia = (iso) => conDia(deIso(iso));
 const conColor = (proyecto) => ({ '--p-color': colorPintado(proyecto?.color ?? 'var(--primary)') });
 const enTelefono = () => Boolean(window.matchMedia?.('(pointer: coarse)').matches && navigator.share);
+
+// En el teléfono la lista va con una fila por proyecto (R19, 25 dic).
+const TELEFONO = '(max-width: 767px)';
+const alGirar = (avisar) => { const m = window.matchMedia(TELEFONO); m.addEventListener('change', avisar); return () => m.removeEventListener('change', avisar); };
+const useTelefono = () => useSyncExternalStore(alGirar, () => window.matchMedia(TELEFONO).matches);
 
 function AgregarPunto({ nombre, alAgregar }) {
   const [texto, setTexto] = useState(null);
@@ -53,7 +62,7 @@ function AgregarPunto({ nombre, alAgregar }) {
 
 // Lo que hay que conversar de un proyecto. Al quitar un punto, la fila sale y las
 // demás suben.
-function PorConversar({ fila, porId, alAgregar, alQuitar, responderA }) {
+function PorConversar({ fila, porId, alAgregar, alQuitar, responderA, alResponder }) {
   const caja = useRef(null);
   const quitar = (p, boton) => {
     const linea = boton?.closest('.lin');
@@ -64,7 +73,11 @@ function PorConversar({ fila, porId, alAgregar, alQuitar, responderA }) {
     <div ref={caja}>
       <Reacomodo raiz={caja} piezas=".lin, .lin-accion" clave={fila.puntos.map((p) => p.id).join()} />
       <GrupoDeLineas titulo={fila.puntos.length > 0 ? 'Por conversar' : null} Titulo="h5" items={fila.puntos}
-        dibujar={(p) => <LineaDePunto key={p.id} p={p} porId={porId} alQuitar={p.que === 'tema' ? (e) => quitar(p, e?.currentTarget) : null} alResponder={p.que === 'respuesta' ? responderA(p.quien) : null} />}>
+        dibujar={(p) => (
+          <LineaDePunto key={p.id} p={p} porId={porId} alQuitar={p.que === 'tema' ? (e) => quitar(p, e?.currentTarget) : null} alResponder={p.que === 'respuesta' ? responderA(p.quien) : null}>
+            {p.que === 'acuerdo' && <RespuestasDeAcuerdo punto={p} alResponder={alResponder} />}
+          </LineaDePunto>
+        )}>
         <AgregarPunto nombre={fila.proyecto.nombre} alAgregar={alAgregar} />
       </GrupoDeLineas>
     </div>
@@ -81,6 +94,32 @@ function Termina({ fila }) {
   );
 }
 
+// Un proyecto en el teléfono: su nombre y lo que pide atención. El detalle se abre
+// en su lugar.
+function FilaDeTelefono({ fila, abierta, alTocar, children }) {
+  const cifras = [
+    { rotulo: 'Atrasado', valor: fila.paso.filter((c) => c.que === 'vencida' && !c.fase).length, tono: 'warn' },
+    { rotulo: 'Por conversar', valor: fila.puntos.length },
+    { rotulo: 'Acuerdos', valor: fila.acuerdos.length },
+  ].filter((c) => c.valor > 0);
+  return (
+    <article className="ins-fila" style={conColor(fila.proyecto)} aria-labelledby={`ins-${fila.id}`}>
+      <h3 id={`ins-${fila.id}`}>
+        <button type="button" aria-expanded={abierta} onClick={alTocar}>
+          <IconoProyecto proyecto={fila.proyecto} size="estandar" />
+          <span className="ins-fila-que">
+            {fila.proyecto.nombre}
+            {cifras.length > 0 && <small className="tnum">{cifras.map((c) => <span key={c.rotulo} data-tono={c.tono}><b>{c.valor}</b> {c.rotulo}</span>)}</small>}
+          </span>
+          {fila.conNota && <IconActual className="ins-con-nota" role="img" aria-label="Con nota" />}
+          <IconDesplegar className="ins-flecha" aria-hidden="true" />
+        </button>
+      </h3>
+      <Plegable abierto={abierta}><div className="ins-detalle">{children}</div></Plegable>
+    </article>
+  );
+}
+
 export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAbrir }) {
   const toast = useToast();
   const porId = (id) => (data.responsables ?? []).find((r) => r.id === id) ?? null;
@@ -91,7 +130,11 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
     const canal = chat?.estado?.personas?.find((p) => p.id === personaId)?.canal;
     return canal ? () => (chat.caben > 0 ? chat.abrir(canal) : irA(`/equipo/chat?canal=${encodeURIComponent(canal)}`)) : null;
   };
+  const responderAcuerdo = useResponderAcuerdo({ data, mutate });
   const comparte = enTelefono();
+  const telefono = useTelefono();
+  const [abiertos, setAbiertos] = useState(() => new Set());
+  const alternar = (id) => setAbiertos((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
   const llevar = async () => {
     const texto = insumoEnTexto(insumo, { persona: porId });
     if (comparte) { try { await navigator.share({ title: `Reunión del ${dia(insumo.fecha)}`, text: texto }); } catch { /* Se cerró la hoja de compartir. */ } return; }
@@ -126,11 +169,17 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
           <span className="ins-acciones">
             {/* La serie semanal se programa una vez; se ajusta en el Calendario. */}
             {serie && <IconButton label={`${etiquetaProgramacion(serie)}. Abrir en el calendario`} tooltip="Abrir en el calendario" Icon={IconCalendario} onClick={() => navegar?.(`/calendario/calendario?evento=${encodeURIComponent(serie.id)}`)} />}
-            {hayProyectos && <button type="button" className="btn-ghost" onClick={llevar}>{comparte ? <IconCompartir aria-hidden="true" /> : <IconCopiar aria-hidden="true" />}{comparte ? 'Compartir' : 'Copiar'}</button>}
-            {hayProyectos && <button type="button" className="btn-ghost" onClick={() => window.print()}><IconImprimir aria-hidden="true" />Imprimir</button>}
+            {hayProyectos && telefono && (
+              <MenuMas label="Más acciones de la reunión" items={[
+                { label: comparte ? 'Compartir' : 'Copiar', icon: comparte ? <IconCompartir aria-hidden="true" /> : <IconCopiar aria-hidden="true" />, onClick: llevar },
+                { label: 'Imprimir', icon: <IconImprimir aria-hidden="true" />, onClick: () => window.print() },
+              ]} />
+            )}
+            {hayProyectos && !telefono && <button type="button" className="btn-ghost" onClick={llevar}>{comparte ? <IconCompartir aria-hidden="true" /> : <IconCopiar aria-hidden="true" />}{comparte ? 'Compartir' : 'Copiar'}</button>}
+            {hayProyectos && !telefono && <button type="button" className="btn-ghost" onClick={() => window.print()}><IconImprimir aria-hidden="true" />Imprimir</button>}
           </span>
         </header>
-        <Indicadores label="Resumen de la semana" items={[
+        {!telefono && <Indicadores label="Resumen de la semana" items={[
           { etiqueta: 'Terminado', valor: cuantos(del('hecha', 'entregado')), tono: 'ok' },
           { etiqueta: 'Con otra fecha', valor: cuantos(del('fecha', 'inicio')) },
           { etiqueta: 'Atrasado', valor: cuantos((p) => p.paso.filter((c) => c.que === 'vencida' && !c.fase).length), tono: 'warn' },
@@ -138,35 +187,52 @@ export default function Insumo({ data, mutate, insumo, hoy, serie, navegar, alAb
           { etiqueta: 'Por conversar', valor: cuantos((p) => p.puntos.length) },
           { etiqueta: 'Equipo sin responder', valor: insumo.sinResponder },
           { etiqueta: 'Acuerdos', valor: cuantos((p) => p.acuerdos.length) },
-        ].filter((x) => x.valor > 0)} />
+        ].filter((x) => x.valor > 0)} />}
         {!hayProyectos && <EmptyState title="No hay proyectos en marcha" actions={<button type="button" className="btn-cta" onClick={() => navegar?.('/proyectos?nuevo=1')}><IconAgregar aria-hidden="true" />Nuevo proyecto</button>} />}
         {hayProyectos && (
           <div className="ins-tabla" data-sin-acuerdos={hayAcuerdos ? undefined : ''}>
             <div className="ins-titulos" aria-hidden="true"><span>Proyecto</span><span>{paso}</span><span>Lo que viene</span><span>{hayAcuerdos ? 'Acuerdos' : 'Por conversar'}</span></div>
-            {filas.map((fila) => (
-              <article key={fila.id} className="ins-proyecto" style={conColor(fila.proyecto)} aria-labelledby={`ins-${fila.id}`}>
-                <div className="ins-cabeza">
-                  <h3 id={`ins-${fila.id}`}>
-                    <button type="button" onClick={() => alAbrir(fila.id)} title="Abrir en la reunión">
-                      <IconoProyecto proyecto={fila.proyecto} size="estandar" /><span>{fila.proyecto.nombre}</span>
-                      {fila.conNota ? <IconActual className="ins-con-nota" role="img" aria-label="Con nota" /> : <IconAbrir className="ins-abrir" aria-hidden="true" />}
-                    </button>
-                  </h3>
-                  <ComoVa salud={fila.salud} equipo={fila.equipo} porId={porId} />
-                  <Termina fila={fila} />
-                </div>
-                <GrupoDeLineas titulo={paso} vacio="Sin cambios" items={juntarRepetidos(fila.paso).filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />} />
-                <GrupoDeLineas titulo="Lo que viene" vacio="Sin entregas con fecha" aLaVista={4} items={fila.viene} dibujar={(e) => <LineaConFecha key={e.id} e={e} porId={porId} />} />
-                <div className="ins-acuerdos">
-                  {(esHoy || fila.acuerdos.length > 0) && (
-                    <GrupoDeLineas titulo="Acuerdos" items={fila.acuerdos.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={{ ...c, enAcuerdos: true }} porId={porId} />}>
-                      {esHoy && <button type="button" className="lin-accion" aria-label={`Anotar un acuerdo de ${fila.proyecto.nombre}`} onClick={() => alAbrir(fila.id)}><IconEditar aria-hidden="true" />Anotar acuerdo</button>}
-                    </GrupoDeLineas>
-                  )}
-                  <PorConversar fila={fila} porId={porId} alAgregar={(texto) => agregar(fila.id, texto)} alQuitar={quitar} responderA={responderA} />
-                </div>
-              </article>
-            ))}
+            {filas.map((fila) => {
+              const detalle = (
+                <>
+                  <GrupoDeLineas titulo={paso} vacio="Sin cambios" items={juntarRepetidos(fila.paso).filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={c} porId={porId} />} />
+                  <GrupoDeLineas titulo="Lo que viene" vacio="Sin entregas con fecha" aLaVista={4} items={fila.viene} dibujar={(e) => <LineaConFecha key={e.id} e={e} porId={porId} />} />
+                  <div className="ins-acuerdos">
+                    {(esHoy || fila.acuerdos.length > 0) && (
+                      <GrupoDeLineas titulo="Acuerdos" items={fila.acuerdos.filter(seDice)} dibujar={(c, i) => <LineaDeCambio key={i} c={{ ...c, enAcuerdos: true }} porId={porId} />}>
+                        {esHoy && <button type="button" className="lin-accion" aria-label={`Anotar un acuerdo de ${fila.proyecto.nombre}`} onClick={() => alAbrir(fila.id)}><IconEditar aria-hidden="true" />Anotar acuerdo</button>}
+                      </GrupoDeLineas>
+                    )}
+                    <PorConversar fila={fila} porId={porId} alAgregar={(texto) => agregar(fila.id, texto)} alQuitar={quitar} responderA={responderA} alResponder={responderAcuerdo} />
+                  </div>
+                </>
+              );
+              if (telefono) {
+                return (
+                  <FilaDeTelefono key={fila.id} fila={fila} abierta={abiertos.has(fila.id)} alTocar={() => alternar(fila.id)}>
+                    <ComoVa salud={fila.salud} equipo={fila.equipo} porId={porId} />
+                    <Termina fila={fila} />
+                    {detalle}
+                    <button type="button" className="btn-ghost" onClick={() => alAbrir(fila.id)}><IconSecReuniones aria-hidden="true" />Abrir en la reunión</button>
+                  </FilaDeTelefono>
+                );
+              }
+              return (
+                <article key={fila.id} className="ins-proyecto" style={conColor(fila.proyecto)} aria-labelledby={`ins-${fila.id}`}>
+                  <div className="ins-cabeza">
+                    <h3 id={`ins-${fila.id}`}>
+                      <button type="button" onClick={() => alAbrir(fila.id)} title="Abrir en la reunión">
+                        <IconoProyecto proyecto={fila.proyecto} size="estandar" /><span>{fila.proyecto.nombre}</span>
+                        {fila.conNota ? <IconActual className="ins-con-nota" role="img" aria-label="Con nota" /> : <IconAbrir className="ins-abrir" aria-hidden="true" />}
+                      </button>
+                    </h3>
+                    <ComoVa salud={fila.salud} equipo={fila.equipo} porId={porId} />
+                    <Termina fila={fila} />
+                  </div>
+                  {detalle}
+                </article>
+              );
+            })}
             {libres.length > 0 && (
               <div className="ins-libres">
                 <h3>Sin pendientes</h3>
@@ -220,14 +286,16 @@ const enPapel = (c) => [
     juntas: c.que === 'juntas' && `${enDias(c.corrida)} ${c.corrida > 0 ? 'después' : 'antes'}`, hecha: 'Terminado', entregado: 'Entregado', llego: 'Recibido', decision: 'Acuerdo',
     vencida: c.que === 'vencida' && `${c.fase ?? 'Atrasado'}, era para el ${dia(c.fecha)}`,
     etapa: 'Etapa',
-    encargo: c.hecho ? 'Terminado' : c.fecha && `Para el ${dia(c.fecha)}`,
+    encargo: encargoEnPapel(c, c.fecha), pendiente: encargoEnPapel(c, c.a),
   }[c.que], c.motivo,
 ].filter(Boolean).join('. ');
+const encargoEnPapel = (c, fecha) => (c.hecho ? 'Terminado' : fecha && `${fecha < hoyISO() ? 'Atrasado, era para' : 'Para'} el ${dia(fecha)}`);
 
 // La hoja que sale al imprimir (o al guardar como PDF): lo mismo, con renglones
 // para apuntar a mano lo que se decida de cada proyecto.
 function InsumoImpreso({ insumo, porId, paso }) {
   const linea = (clave, cuando, texto, mas = '') => <li key={clave}>{cuando && <b>{cuando}</b>}<span>{texto}{mas && <i>{mas}</i>}</span></li>;
+  const deQuien = (ids) => { const n = (ids ?? []).map((id) => id && porId(id)?.nombre).filter(Boolean); return n.length ? `${n.join(' y ')}: ` : ''; };
   return createPortal(
     <div className="ins-hoja" aria-hidden="true">
       <h1>Reunión del {dia(insumo.fecha)} {insumo.fecha.slice(0, 4)}</h1>
@@ -238,12 +306,12 @@ function InsumoImpreso({ insumo, porId, paso }) {
             {(p.termina != null || p.salud) && <p>{p.salud && <b>{p.salud.texto}</b>}{p.termina != null && <>{p.salud && '. '}Termina el {conDia(p.termina)}{p.corrida ? ` (${conSigno(p.corrida)})` : ''}{p.sePasa ? `, se pasa ${enDias(p.sePasa)} de la fecha final` : ''}</>}</p>}
           </header>
           <div>
-            {p.paso.length > 0 && <div><h3>{paso}</h3><ul>{juntarRepetidos(p.paso).map((c, i) => linea(i, null, c.texto ?? c.nombre, enPapel(c)))}</ul></div>}
+            {p.paso.length > 0 && <div><h3>{paso}</h3><ul>{juntarRepetidos(p.paso).map((c, i) => linea(i, null, `${deQuien(c.quienes)}${c.texto ?? c.nombre}`, enPapel(c)))}</ul></div>}
             {p.viene.length > 0 && <div><h3>Lo que viene</h3><ul>{p.viene.map((e) => linea(e.id, dia(e.fecha), e.nombre, [e.fase, e.corrida && conSigno(e.corrida), e.dependeDe && `Depende de ${e.dependeDe}`].filter(Boolean).join(', ')))}</ul></div>}
-            {p.puntos.length > 0 && <div><h3>Por conversar</h3><ul>{p.puntos.map((x) => linea(x.id, null, `${x.quien ? `${porId(x.quien)?.nombre ?? ''}: ` : ''}${x.texto}`, [x.estado, ...detalleDePunto(x)].filter(Boolean).join('. ')))}</ul></div>}
+            {p.puntos.length > 0 && <div><h3>Por conversar</h3><ul>{p.puntos.map((x) => linea(x.id, null, `${deQuien([x.quien, ...(x.quienes ?? [])])}${x.texto}`, [x.segunPlan && `${x.segunPlan}, según el plan`, x.estado, ...detalleDePunto(x)].filter(Boolean).join('. ')))}</ul></div>}
           </div>
           <h3>Acuerdos</h3>
-          {p.acuerdos.length > 0 && <ul>{p.acuerdos.map((c, i) => linea(i, null, c.texto ?? c.nombre, enPapel(c)))}</ul>}
+          {p.acuerdos.length > 0 && <ul>{p.acuerdos.map((c, i) => linea(i, null, `${deQuien(c.quienes)}${c.texto ?? c.nombre}`, enPapel(c)))}</ul>}
           <hr /><hr />
         </section>
       ))}

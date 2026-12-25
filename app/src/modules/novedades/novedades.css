@@ -11,6 +11,8 @@
 .novedades-lista { display: grid; gap: var(--space-5); min-width: 0; }
 .novedades-dia { display: grid; gap: var(--space-2); }
 .novedades-dia h2 { margin: 0; }
+.novedades-parte { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-body); font-weight: 600; }
+.novedades-parte span { color: var(--text-soft); font-weight: 500; }
 .novedades-dia ul {
   display: grid;
   margin: 0;
