@@ -18,6 +18,8 @@ import AppDateField from '../../components/AppDateField.jsx';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { PLANTILLA_REUNION } from '../../lib/bitacora-format.js';
+import { cambiosDelFormulario } from '../../lib/cambios-del-formulario.js';
+import { unirTexto } from '../../lib/unir-texto.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import BitacoraEditor from './BitacoraEditor.jsx';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
@@ -56,6 +58,7 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
     fecha: entrada?.fecha ?? hoyISO(),
     texto: entrada?.texto ?? textoInicial,
   });
+  const [antes] = useState(form);
   useEffect(() => {
     if (entrada) return;
     guardarBorrador(CLAVE_BORRADOR, { proyectoId: form.proyectoId, tipo: form.tipo, fecha: form.fecha, texto: form.texto }, { campos: ['texto'] });
@@ -80,7 +83,12 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
   ];
   const registrar = () => {
     const campos = { ...form, texto: form.texto.trim() };
-    mutate(entrada ? mut.updEntrada(entrada.id, campos) : mut.addEntrada(campos));
+    if (entrada) {
+      const cambios = cambiosDelFormulario({ ...campos, antes: { ...antes, texto: antes.texto.trim() } });
+      const hoyDice = data.bitacora.find((e) => e.id === entrada.id)?.texto ?? antes.texto;
+      if (cambios.texto) cambios.texto = unirTexto(antes.texto.trim(), cambios.texto, hoyDice.trim());
+      if (Object.keys(cambios).length) mutate(mut.updEntrada(entrada.id, cambios));
+    } else mutate(mut.addEntrada(campos));
     if (!entrada) borrarBorrador(CLAVE_BORRADOR);
     if (!entrada) registrarMedicionOperativa(window.localStorage, medicionRef.current);
     toast({ body: entrada ? 'Nota actualizada' : `Nota guardada${sinEnvio?.() ? ' en este equipo, pendiente de envío' : ''}`, uniqueID: entrada ? 'entrada-editada' : 'entrada' });

@@ -8,6 +8,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AvisoBorrador from '../../components/AvisoBorrador.jsx';
 import { useBorrador } from '../../components/useBorrador.js';
+import { cambiosDelFormulario } from '../../lib/cambios-del-formulario.js';
 import { soloLoCambiado } from '../../lib/borrador.js';
 import AppDateField from '../../components/AppDateField.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
@@ -52,9 +53,7 @@ export default function FormularioLeccion({ data, mutate, leccion = null, propue
   const faltantes = [!form.titulo.trim() && 'el título', !form.proyectoId && 'el proyecto'];
   const deMas = { titulo: sobran(form.titulo, LIMITE_TITULO), quepaso: sobran(form.quepaso, LIMITE_TEXTO), aprendizaje: sobran(form.aprendizaje, LIMITE_TEXTO) };
   const guardar = () => {
-    const { antes: _, ...escrito } = form;
-    const campos = { ...escrito, autorId: leccion?.autorId ?? autorDeRegistro(data) };
-    mutate(leccion ? updLeccion(leccion.id, campos) : addLeccion(campos));
+    mutate(leccion ? updLeccion(leccion.id, cambiosDelFormulario(form)) : addLeccion({ ...form, autorId: autorDeRegistro(data) }));
     toast({ body: leccion ? 'Lección actualizada' : 'Lección registrada', uniqueID: 'leccion' });
     onCerrar();
   };

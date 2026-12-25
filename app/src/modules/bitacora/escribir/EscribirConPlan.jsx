@@ -21,6 +21,7 @@ import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import { aplicarConDeshacer } from '../../../components/avisoDeshacer.jsx';
 import { EmptyState, IconButton, ViewToolbar } from '../../../components/ui.jsx';
 import { CLAVE_NOTA, borrarBorrador, diaDelBorrador, guardarBorrador, leerBorrador } from '../../../lib/borrador.js';
+import { unirTexto } from '../../../lib/unir-texto.js';
 import { colorPintado } from '../../../lib/colorProyecto.js';
 import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { hoyISO } from '../../../lib/domain.js';
@@ -125,6 +126,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const CLAVE_BORRADOR = reporte ? `${CLAVE_REPORTE}${reporte.fecha}` : reunion ? (reunion.titulo ? `${CLAVE_REUNION}:${reunion.id}` : CLAVE_REUNION) : edicion ? `${CLAVE_NOTA}:${edicion.nota.id}` : CLAVE_NOTA;
   const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }));
   const [texto, setTexto] = useState(() => recuperado?.texto ?? edicion?.nota.texto ?? '');
+  // El texto del que partió esta corrección, por si otra persona cambia la nota.
+  const [partida, setPartida] = useState(() => recuperado?.partida ?? edicion?.nota.texto ?? '');
   // Lo que quedó sin guardar se lee con el día en que se escribió: "mañana"
   // sigue siendo el mismo día aunque se abra después o pase la medianoche.
   const escritoEl = useRef(null);
@@ -228,12 +231,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const algoEscrito = hayTexto && (!edicion || edicion.revisar || texto !== edicion.nota.texto) && (!reporte || !nota || conAlgoEscrito(nota));
 
   useEffect(() => {
-    guardarBorrador(CLAVE_BORRADOR, { texto: algoEscrito && texto !== edicion?.nota.texto ? texto : '', proyectoId: base, anclas: leido?.estado.anclas ?? [], ...(reemplazos.length ? { reemplazos } : {}), ...(edicion ? {} : { fecha: aIso(hoy) }) }, { campos: ['texto'] });
-  }, [CLAVE_BORRADOR, texto, algoEscrito, base, leido?.estado.anclas, hoy, edicion, reemplazos]);
+    guardarBorrador(CLAVE_BORRADOR, { texto: algoEscrito && texto !== edicion?.nota.texto ? texto : '', proyectoId: base, anclas: leido?.estado.anclas ?? [], ...(reemplazos.length ? { reemplazos } : {}), ...(edicion ? { partida } : { fecha: aIso(hoy) }) }, { campos: ['texto'] });
+  }, [CLAVE_BORRADOR, texto, algoEscrito, base, leido?.estado.anclas, hoy, edicion, partida, reemplazos]);
   // Con la misma hoja abierta en dos ventanas, al guardar en una se borra el
   // borrador: la otra vuelve a dejar el suyo.
   const mio = useRef(null);
-  useLayoutEffect(() => { mio.current = algoEscrito ? { texto, proyectoId: base, anclas: leido?.estado.anclas ?? [], reemplazos, fecha: aIso(hoy) } : null; });
+  useLayoutEffect(() => { mio.current = algoEscrito ? { texto, proyectoId: base, anclas: leido?.estado.anclas ?? [], reemplazos, ...(edicion ? { partida } : { fecha: aIso(hoy) }) } : null; });
   useEffect(() => {
     const alCambiar = (e) => { if (e.key === CLAVE_BORRADOR && e.newValue == null && mio.current) guardarBorrador(CLAVE_BORRADOR, mio.current, { campos: ['texto'] }); };
     window.addEventListener('storage', alCambiar);
@@ -523,6 +526,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const [correccion, setCorreccion] = useState(null);
   const corregir = ({ doc, documento, entera }) => {
     const { nota: guardada, movidas, revisar } = edicion;
+    if (guardada.texto !== partida) {
+      setTexto(unirTexto(partida, texto, guardada.texto));
+      setPartida(guardada.texto);
+      setError('Otra persona cambió esta nota. Se agregó lo suyo: revisa y guarda.');
+      return;
+    }
     const nueva = pedidosDeNota({ data, taller, doc, documento, nota: entera, hoy, tipo: guardada.tipo, solo: guardada.proyectoId });
     if (nueva.error) { setError(nueva.error); return; }
     const c = cambiosAlCorregir({ data: edicion.data, antes: data, nota: guardada, texto: nueva.notas[0].texto, leida: nueva, movidas, todo: revisar });
@@ -813,7 +822,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
           <div className="np-izquierda">
             <section className="np-hoja" aria-label={reunion ? 'Acuerdos' : reporte ? 'Reporte del día' : edicion ? 'Corregir nota' : 'Escribir nota'}>
               {(reunion || edicion) && <header className="np-hoja-titulo"><h2>{reunion ? 'Acuerdos' : `Nota del ${conDia(hoy)}`}</h2></header>}
-              <AvisoBorrador borrador={recuperado} onDescartar={() => { borrarBorrador(CLAVE_BORRADOR); setTexto(edicion?.nota.texto ?? ''); setRecuperado(null); }}
+              <AvisoBorrador borrador={recuperado} onDescartar={() => { borrarBorrador(CLAVE_BORRADOR); setTexto(edicion?.nota.texto ?? ''); setPartida(edicion?.nota.texto ?? ''); setRecuperado(null); }}
                 alPasarAHoy={reporte || edicion ? null : () => setRecuperado(null)} />
               <div ref={hoja} className="np-lienzo" onMouseDown={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); editor?.commands.focus('end'); } }}>
                 <EditorRico

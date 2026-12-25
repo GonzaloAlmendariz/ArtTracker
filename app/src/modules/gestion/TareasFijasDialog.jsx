@@ -16,6 +16,7 @@ import { fmtCorto } from '../../lib/domain.js';
 import { proyectosEnMarcha } from '../../lib/coordination.js';
 import { IconEditar, IconEliminar } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
+import { cambiosDelFormulario } from '../../lib/cambios-del-formulario.js';
 import './reporte-equipo.css';
 
 const VACIO = { id: null, titulo: '', dias: [1, 2, 3, 4, 5], proyectoId: '', macroId: '' };
@@ -42,9 +43,13 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
   });
   const faltantes = [!form.titulo.trim() && 'la tarea', form.dias.length === 0 && 'al menos un día'];
   const listo = !faltantes.some(Boolean);
+  const editar = (fija) => {
+    const antes = { id: fija.id, titulo: fija.titulo, dias: [...fija.dias], proyectoId: fija.proyectoId ?? '', macroId: fija.macroId ?? '' };
+    setForm({ ...antes, antes });
+  };
   const guardar = () => {
     if (!listo) return;
-    if (form.id) mutate(mut.updTareaFija(form.id, form));
+    if (form.id) mutate(mut.updTareaFija(form.id, cambiosDelFormulario(form)));
     else mutate(mut.addTareaFija({ ...form, responsableId, desde: hoy }));
     setForm(VACIO);
   };
@@ -82,7 +87,7 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
                 <IconButton
                   label={`Editar "${fija.titulo}"`}
                   Icon={IconEditar}
-                  onClick={() => setForm({ id: fija.id, titulo: fija.titulo, dias: [...fija.dias], proyectoId: fija.proyectoId ?? '', macroId: fija.macroId ?? '' })}
+                  onClick={() => editar(fija)}
                 />
                 <IconButton label={`Quitar "${fija.titulo}"`} Icon={IconEliminar} danger onClick={() => quitar(fija)} />
               </li>
