@@ -68,6 +68,7 @@ import EnCurso from './EnCurso.jsx';
 import AvisoBorrador from '../../components/AvisoBorrador.jsx';
 import { useBorrador } from '../../components/useBorrador.js';
 import { borrarBorrador, guardarBorrador, leerBorrador, soloVigentes } from '../../lib/borrador.js';
+import { cambiosDelFormulario } from '../../lib/cambios-del-formulario.js';
 import { ignorarSegundoClic } from '../../lib/toque.js';
 import EscribirEvento, { AvisosDelEvento, SugerenciaDeReunion, cambiosDeSugerencia, sinQuitadas } from './EscribirEvento.jsx';
 import { ID_BORRADOR, esBorrador, propuestaDeTitulo } from '../../lib/evento-borrador.js';
@@ -522,7 +523,12 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
   // con el cliente, y eso pide el motivo (U5).
   const proyectoVinculado = form.origenEntregable ? data.proyectos.find((p) => p.id === form.origenEntregable.proyectoId) : null;
   const entregableVinculado = proyectoVinculado?.entregables?.find((e) => e.id === form.origenEntregable.entregableId) ?? null;
-  const pideMotivo = Boolean(entregableVinculado && form.fecha && form.fecha !== entregableVinculado.fecha)
+  const previo = form.id ? data.eventos.find((evento) => evento.id === form.id) ?? null : null;
+  // Lo que se guarda: lo cambiado aquí sobre el evento como está ahora, por si
+  // otra persona lo corrigió con la ventana abierta.
+  const { antes, ...escrito } = { ...form, fecha: primerDiaDeSerie(form), titulo: form.titulo.trim(), descripcion: (form.descripcion ?? '').trim() };
+  const porGuardar = antes && previo ? { ...antes, ...previo, ...cambiosDelFormulario({ antes, ...escrito }) } : escrito;
+  const pideMotivo = Boolean(entregableVinculado && form.fecha && porGuardar.fecha !== entregableVinculado.fecha)
     && pideMotivoFechaEntregable(data, proyectoVinculado, entregableVinculado);
   const faltaMotivo = pideMotivo && !motivoValido(form.motivoCambio);
   const valido = form.titulo.trim() && form.fecha && recurrenciaValida && horarioValido && !faltaMotivo;
@@ -540,7 +546,6 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
   // Invitación por Google Calendar (y Meet), solo para eventos de un día:
   // las series no se mandan a Google desde aquí.
   const google = useGoogleCalendar();
-  const previo = form.id ? data.eventos.find((evento) => evento.id === form.id) ?? null : null;
   const [invitacion, setInvitacion] = useState(() => invitacionInicial(previo));
   const [enviando, setEnviando] = useState(false);
   const [errorGoogle, setErrorGoogle] = useState(null);
@@ -548,7 +553,7 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
 
   const enviar = async ({ sinGoogle = false } = {}) => {
     if (!valido || enviando) return;
-    const campos = { ...form, fecha: primerDiaDeSerie(form), titulo: form.titulo.trim(), descripcion: form.descripcion.trim(), motivoCambio: pideMotivo ? form.motivoCambio : '' };
+    const campos = { ...porGuardar, motivoCambio: pideMotivo ? form.motivoCambio : '' };
     if (conInvitacion && !sinGoogle) {
       setEnviando(true);
       setErrorGoogle(null);
@@ -2038,12 +2043,13 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     if (original) {
       recordarDisparadorInspector();
       cerrarFormulariosComite();
-      setFormulario({
+      const antes = {
         titulo: '', tipo: 'reunion', fecha: hoyISO(), horaInicio: '', horaFin: '',
         proyectoId: null, responsableIds: [], descripcion: '', ubicacion: '', enlace: '',
         recurrencia: 'ninguna', recurrenciaHasta: '', recordatorioMinutos: 0,
-        estado: 'pendiente', ...original, ...conCambios,
-      });
+        estado: 'pendiente', ...original,
+      };
+      setFormulario({ ...antes, ...conCambios, antes });
     }
   };
   // Agendar un entregable con hora (29 sep): el evento nace vinculado; mientras

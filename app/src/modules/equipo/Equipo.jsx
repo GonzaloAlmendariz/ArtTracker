@@ -6,6 +6,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useToast } from '@astryxdesign/core/Toast';
 import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { cambiosDelFormulario } from '../../lib/cambios-del-formulario.js';
 import { useFormularioConBorrador } from '../../components/useBorrador.js';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
@@ -150,10 +151,10 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
     id: null, nombre: '', rol: 'sin_definir', correo: '',
     grupoId: (data.gruposEquipo ?? []).length === 1 ? data.gruposEquipo[0].id : null,
   });
-  const abrirEdicion = (persona) => setFormPersona({
-    id: persona.id, nombre: persona.nombre, rol: persona.rol, grupoId: persona.grupoId ?? null,
-    correo: persona.correo ?? '',
-  });
+  const abrirEdicion = (persona) => {
+    const antes = { id: persona.id, nombre: persona.nombre, rol: persona.rol, grupoId: persona.grupoId ?? null, correo: persona.correo ?? '' };
+    setFormPersona({ ...antes, antes });
+  };
   const opcionesGrupo = [
     { value: '', label: 'Sin grupo' },
     ...(data.gruposEquipo ?? []).map((grupo) => ({ value: grupo.id, label: grupo.nombre })),
@@ -337,7 +338,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
                 {...motivoFaltante('faltante-persona', faltantesPersona)}
                 onClick={() => {
                   mutate(formPersona.id
-                    ? mut.updResponsable(formPersona.id, formPersona)
+                    ? mut.updResponsable(formPersona.id, cambiosDelFormulario(formPersona))
                     : mut.addResponsable(formPersona));
                   setFormPersona(null);
                 }} />
