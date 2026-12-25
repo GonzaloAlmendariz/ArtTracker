@@ -10,6 +10,7 @@
 .rec li { position: relative; display: grid; align-content: start; gap: 2px; min-width: 0; padding-left: var(--space-5); font-size: var(--text-note); line-height: 1.4; overflow-wrap: break-word; }
 .rec time { font-weight: 600; }
 .rec li > span { color: var(--text-soft); font-size: var(--text-caption); }
+.rec li > small { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
 .rec li > .es-tenue { color: var(--text-faint); }
 .rec li::before { content: ""; position: absolute; z-index: 1; top: calc(.7em - var(--space-1) - 1px); left: 0; width: var(--space-2); height: var(--space-2); box-sizing: content-box; border: 2px solid var(--rec-color); border-radius: 50%; background: var(--surface); }
 .rec li[aria-current]::before { background: var(--rec-color); }

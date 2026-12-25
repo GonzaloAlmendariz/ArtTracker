@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { senalar } from '../../../app/llegada.js';
 import Reacomodo from '../../../components/Reacomodo.jsx';
-import { EmptyState, IconButton, ViewToolbar } from '../../../components/ui.jsx';
+import { EmptyState, ViewToolbar } from '../../../components/ui.jsx';
 import { hoyISO } from '../../../lib/domain.js';
 import { palabrasBuscadas, llano } from '../../../lib/buscar.js';
 import { IconBitacora, IconCerrar, IconPegarReporte, IconSecReuniones } from '../../../lib/icons.js';
@@ -160,7 +160,7 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
                   )}
                   <Buscar valor={buscar} alCambiar={setBuscar} dice={ver === 'decisiones' ? 'Buscar una decisión' : 'Buscar en las notas'} filtros={puestos} alFiltrar={setPuestos} oferta={oferta} />
                   <span className="sr-only" role="status">{buscando ? `${encontradas} ${ver === 'decisiones' ? (encontradas === 1 ? 'decisión' : 'decisiones') : (encontradas === 1 ? 'nota' : 'notas')}` : ''}</span>
-                  <IconButton className="nt-pegar" label="Pegar un correo" Icon={IconPegarReporte} onClick={(e) => alPegarCorreo(e.currentTarget)} />
+                  <button type="button" className="btn-ghost nt-pegar" onClick={(e) => alPegarCorreo(e.currentTarget)}><IconPegarReporte aria-hidden="true" />Pegar correo</button>
                 </div>
               )}
               {visibles.map((d) => (

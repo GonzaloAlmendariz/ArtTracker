@@ -127,6 +127,13 @@ marcado, y en el reporte del día escribe la línea del equipo que lleva "Tab". 
 queda en la nota (si saliera, lo que se sigue tecleando caería en Guardar) y el segundo
 seguido pasa al siguiente control. Al guardar siempre se lee la nota entera.
 
+Con teclado en pantalla, lo gris y Guardar pasan a `BarraDeTeclado.jsx`, que se coloca con
+`visualViewport`. Chrome no la muestra sola: se comprueba en un iPhone.
+
+Una "Decisión:" que se parece a otra vigente del proyecto propone reemplazarla
+(`decisionParecida`, en `decisiones.js`). No se une sin un toque. Queda en la nota nueva,
+en `reemplaza`, y la anterior no se modifica.
+
 La hora (`notas-plan/horas.js`) acompaña a la fecha de la frase. Si alguien terminó
 una actividad y su envío todavía falta, lo que terminó es el paso anterior.
 

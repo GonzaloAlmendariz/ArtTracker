@@ -8,7 +8,7 @@ const signo = (n) => (n > 0 ? '+' : n < 0 ? '−' : '');
 
 export default function RecorridoDeFecha({ recorrido, alVerEnPlan = null }) {
   const { primera, pasos, dias, movidas } = recorrido;
-  const puntos = [{ iso: primera, dice: 'Primera fecha' }, ...pasos.map((p) => ({ iso: p.a, dice: p.frase }))];
+  const puntos = [{ iso: primera, dice: 'Primera fecha' }, ...pasos.map((p) => ({ iso: p.a, dia: p.dia, dice: p.frase }))];
   return (
     <div className="rec">
       <div className="rec-caja" data-largo={puntos.length > 5 || undefined} style={{ '--n': puntos.length }}>
@@ -22,6 +22,7 @@ export default function RecorridoDeFecha({ recorrido, alVerEnPlan = null }) {
           {puntos.map((p, i) => (
             <li key={i} aria-current={i === puntos.length - 1 || undefined}>
               <time className="tnum" dateTime={p.iso}>{corta(deIso(p.iso))}</time>
+              {p.dia && <small className="tnum">Cambio del {corta(deIso(p.dia))}</small>}
               <span className={p.dice ? undefined : 'es-tenue'}>{p.dice || 'Sin motivo anotado'}</span>
             </li>
           ))}

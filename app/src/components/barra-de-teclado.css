@@ -7,7 +7,7 @@
 .barra-teclado button { min-height: var(--toque-minimo); }
 .barra-teclado .btn-cta { flex: none; }
 .barra-teclado-sugerencia {
-  flex: 1; min-width: 0; padding: var(--space-1) var(--space-4); border-radius: var(--radius-control); background: var(--boton-tono);
+  margin-right: auto; min-width: 0; padding: var(--space-1) var(--space-4); border-radius: var(--radius-control); background: var(--boton-tono);
   color: var(--text); font: inherit; font-size: var(--text-body); font-weight: var(--control-weight); line-height: 1.25; text-align: left; overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion: no-preference) { .barra-teclado-sugerencia { animation: barra-teclado-entra var(--dur-base) var(--ease-out); } }

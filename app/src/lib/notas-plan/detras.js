@@ -46,7 +46,7 @@ export function detrasDeLaFecha(data, { kind, ref }) {
 const ES_DIA = /^\d{4}-\d{2}-\d{2}$/;
 export function recorridoDeFecha(data, { kind, ref, nota = null }) {
   const pasos = detrasDeLaFecha(data, { kind, ref }).reverse()
-    .flatMap((x) => x.cambios.filter((c) => c.que === 'fecha' && ES_DIA.test(c.de ?? '') && ES_DIA.test(c.a ?? '') && c.de !== c.a).map(({ de, a }) => ({ de, a, frase: x.frase })))
+    .flatMap((x) => x.cambios.filter((c) => c.que === 'fecha' && ES_DIA.test(c.de ?? '') && ES_DIA.test(c.a ?? '') && c.de !== c.a).map(({ de, a }) => ({ de, a, dia: x.fecha, frase: x.frase })))
     .filter((p, i, todos) => p.a !== todos[i - 1]?.a);
   if (!pasos.length) return null;
   const primera = pasos[0].de;

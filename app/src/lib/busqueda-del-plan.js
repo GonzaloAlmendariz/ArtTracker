@@ -33,7 +33,7 @@ export function porTerminar(data, hoy) {
       .filter((e) => !entregableCerrado(e) && fechaDeEntrega(e) && !e.microId && !e.macroId && !actividades.some((a) => llano(a.nombre).includes(llano(e.nombre))))
       .map((e) => fila('ent', e, fechaDeEntrega(e), responsablesDeEntregable(e), fechaDeEntrega(e) < hoy));
     return [...actividades, ...entregables];
-  }).filter((x) => x.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  }).filter((x) => x.fecha).sort((a, b) => Boolean(a.espera && !a.tarde) - Boolean(b.espera && !b.tarde) || a.fecha.localeCompare(b.fecha));
 }
 
 export const cuandoTermina = ({ fecha, tarde, espera }, hoy) => (tarde ? `Venció el ${fmtCorto(fecha)}` : espera ? 'En espera'

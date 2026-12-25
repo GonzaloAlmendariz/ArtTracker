@@ -28,6 +28,7 @@
 @media (hover: hover) { .nt-filtro:hover { background: var(--boton-tono-encima); } }
 @media (pointer: coarse) { .nt-filtro > kbd { display: none; } }
 .nt-pegar { display: none; }
+.nt-buscar:has(.nt-filtro:not(.es-oferta)) { flex-basis: calc(var(--space-9) * 7); max-width: none; }
 .nt-buscar:has(.nt-filtro) { row-gap: var(--space-1); padding-block: 3px; }
 ::highlight(buscado) { background-color: color-mix(in srgb, var(--warn) 26%, transparent); }
 
@@ -189,7 +190,7 @@
 }
 @media (max-width: 767px) {
   /* "Pegar un correo" va junto al buscador. */
-  .nt-pegar { display: inline-grid; }
+  .nt-pegar { display: inline-flex; flex: none; }
   .bitacora-frame:has(.nt-pegar) .bitacora-pegar { display: none; }
   /* Los selectores juntos, y el botón después. */
   .bitacora-frame > .page-header { display: contents; }

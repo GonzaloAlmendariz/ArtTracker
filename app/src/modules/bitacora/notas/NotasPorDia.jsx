@@ -14,7 +14,7 @@ import { Avatar, IconButton } from '../../../components/ui.jsx';
 import { alternarCompromiso } from '../../../lib/bitacora-format.js';
 import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
 import { addDays, fmtLargo } from '../../../lib/domain.js';
-import { IconBitacora, IconCronograma, IconEditar, IconEliminar, IconProyectos, IconRehacer, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecReporte, IconSecReuniones } from '../../../lib/icons.js';
+import { IconBitacora, IconCerrar, IconCronograma, IconEditar, IconEliminar, IconProyectos, IconRehacer, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecReporte, IconSecReuniones } from '../../../lib/icons.js';
 import { recorridoDeFecha } from '../../../lib/notas-plan/detras.js';
 import { comoFrase } from '../../../lib/decisiones.js';
 import * as mut from '../../../lib/mutators.js';
@@ -27,7 +27,7 @@ import { FormularioEntrada } from '../FormularioEntrada.jsx';
 import { TextoPlegable } from '../escribir/NotasDelProyecto.jsx';
 import { ListaDeCambios, rotulosDeNota } from '../escribir/rotulos.jsx';
 import EliminarNota from './EliminarNota.jsx';
-import ReemplazaDecision, { sePuedeReemplazar } from './ReemplazaDecision.jsx';
+import ReemplazaDecision, { sePuedeReemplazar, useReemplazo } from './ReemplazaDecision.jsx';
 import CambiaDecision, { sePuedeLigar } from './CambiaDecision.jsx';
 
 // "Hoy", "Ayer" o su día; con el año, si es de otro.
@@ -122,6 +122,7 @@ export function Hoja({ hoja, proyectos, personas, senaladaId, unidaId, conDestin
 export function Decision({ item, pieza, data, mutate, proyecto, personas, nota, alVerNota }) {
   const [editando, setEditando] = useState(false);
   const [eligiendo, setEligiendo] = useState(false);
+  const reemplazo = useReemplazo({ data, mutate, item });
   const quienes = item.responsableIds.map((id) => personas.get(id)).filter(Boolean);
   const caras = quienes.length ? quienes : [personas.get(item.autorId)].filter(Boolean);
   const reunion = item.origen === 'acta' || item.reunion ? item.reunion?.titulo ?? 'Reunión semanal' : null;
@@ -137,11 +138,12 @@ export function Decision({ item, pieza, data, mutate, proyecto, personas, nota, 
           ...(nota ? [{ label: 'Ver la nota', icon: <IconBitacora aria-hidden="true" />, onClick: () => alVerNota(nota) }] : []),
           ...(sePuedeLigar(item, nota) ? [{ label: 'Elegir qué cambia', icon: <IconCronograma aria-hidden="true" />, onClick: () => setEditando(true) }] : []),
           ...(!item.antes && sePuedeReemplazar(data, item, nota) ? [{ label: 'Elegir la decisión anterior', icon: <IconRehacer aria-hidden="true" />, onClick: () => setEligiendo(true) }] : []),
+          ...(item.antes && nota ? [{ label: 'Separar de la anterior', icon: <IconCerrar aria-hidden="true" />, onClick: reemplazo.separar }] : []),
         ]} />
       </header>
       <p>{comoFrase(item.texto)}</p>
       {item.puntos?.length > 0 && <ul>{item.puntos.map((punto, i) => <li key={i}>{comoFrase(punto)}</li>)}</ul>}
-      <ReemplazaDecision data={data} mutate={mutate} item={item} eligiendo={eligiendo} alListo={() => setEligiendo(false)} />
+      <ReemplazaDecision data={data} item={item} eligiendo={eligiendo} alElegir={reemplazo.reemplazar} alListo={() => setEligiendo(false)} />
       <CambiaDecision data={data} mutate={mutate} item={item} nota={nota} editando={editando} alListo={() => setEditando(false)} />
     </article>
   );

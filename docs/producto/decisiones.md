@@ -356,6 +356,16 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Un documento interno termina con el visto bueno: no se pregunta si se envió, y sus pasos del plan quedan hechos. Si nadie marcó para quién es, con el visto bueno se pregunta si va al cliente | 24 dic 2026 | «Luego me pregunta si lo envió pero eso no se envía, es un documento interno» |
 | El historial y los tiempos de un entregable se abren en una ventana, desde su detalle en Entregables y en el Cronograma. Las observaciones se leen ahí como en Por revisar | 24 dic 2026 | «esto se ve mal, aquixas seria meor una ventana emerjgente» |
 | Los periodos especiales ("Baja carga") se quitan del Calendario, el Cronograma y la Vista de árbol: ningún día se pinta por eso ni se puede marcar. Los feriados siguen. Los periodos ya guardados no se borran, solo dejan de verse (lectura de Claude) | 24 dic 2026 | «que los das esten pintados de moradod lo hace confusi [...] no lo pintemos, croe que es mejor no inckuir ese feutra» |
+| El buscador general entiende con una letra cambiada, junta lo de una persona, lo que termina en una fecha y lo atrasado, y abre con lo pendiente. Lo mal escrito solo se busca si lo escrito tal cual no encuentra nada | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Una fecha escrita ("el primer lunes de enero", "la quincena") se entiende igual en las notas, el buscador y los campos de fecha | 25 dic 2026 | Ídem |
+| Si al escribir una nota se elige dos veces la misma actividad para unas palabras, queda aprendido para todo el equipo, en ese proyecto. La lista está en Ajustes, Notas, y ahí se quita (opción recomendada) | 25 dic 2026 | Ídem |
+| Las notas se buscan por actividad, persona y mes: se ofrece al escribir y se acepta con Tab o tocando. Lo que se ofrece nunca oculta resultados | 25 dic 2026 | Ídem |
+| Tocar el cambio de fecha de una nota muestra por qué fechas pasó esa actividad, qué día cambió y el motivo | 25 dic 2026 | Ídem |
+| Una decisión puede reemplazar a otra anterior. Al escribirla se propone la más parecida y la une quien escribe. La anterior queda tachada en Decisiones y ya no sale como vigente | 25 dic 2026 | Ídem |
+| En Pendiente, lo atrasado va en su propio grupo, arriba. Una línea sin fecha la recibe ahí mismo | 25 dic 2026 | Ídem |
+| En iPhone y iPad vertical, Pendiente se resume en cifras y las notas quedan más arriba. Tocar una cifra abre su lista | 25 dic 2026 | Ídem |
+| Con el teclado del iPhone abierto, la sugerencia y Guardar van en una barra sobre el teclado | 25 dic 2026 | Ídem |
+| Cada lección dice qué proyectos en curso llegan a su etapa: los que están en ella o en la anterior. Al cambiar de etapa, el Resumen del proyecto muestra dos semanas las lecciones de otros, dos como máximo. "No aplica" la quita de ese proyecto (las dos semanas las eligió Claude) | 25 dic 2026 | Ídem |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).
