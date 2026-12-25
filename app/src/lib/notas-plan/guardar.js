@@ -3,6 +3,7 @@
 // como motivo, dueño, 22 dic: "Basta la frase escrita") y, junto a la nota, qué
 // cambió. Devuelve los pedidos para `aplicarLote`; no guarda nada por su cuenta.
 import { may, nor } from './palabras.js';
+import { macroParaEncargo } from '../encargos-de-nota.js';
 import { bloqueoFinalizacionActividad } from '../domain.js';
 import { aplicarLote } from '../operaciones/index.js';
 import { MAX_CAMBIOS_DE_NOTA } from '../plan-de-nota.js';
@@ -49,23 +50,17 @@ export function tipoDeNota(lecturas) {
   return hay('espera', 'enespera', 'quiza', 'sobre', 'sigue') ? 'observacion' : 'avance';
 }
 
-// Dónde va un pendiente con fecha: en la actividad que nombra la frase; si no,
-// en la que está en marcha ese día, primero la de su responsable.
-function macroDePendiente(plan, lecturas, x) {
-  const nombrada = lecturas.map((y) => y.frase === x.frase && y.op.t && plan.t.find((t) => t.id === y.op.t)).find(Boolean);
+// Dónde va un pendiente con fecha: en la macro que se eligió a mano (`op.en`), en
+// la actividad que nombra la frase o en la que le corresponde por sus palabras y
+// su día (lib/encargos-de-nota.js). La pantalla dice cuál es antes de guardar.
+export function macroDePendiente(plan, lecturas, x) {
   const macroDe = (t) => (t?.madre ? plan.t.find((y) => y.id === t.madre) : t);
+  const nombrada = macroDe(lecturas.map((y) => y.frase === x.frase && y.op.t && plan.t.find((t) => t.id === y.op.t)).find(Boolean));
   const abiertas = plan.t.filter((t) => t.kind === 'macro' && !t.hecho && !t.conHora);
-  const dia = x.op.v;
-  const quien = [].concat(x.op.r).filter(Boolean)[0];
-  const cubre = abiertas.filter((t) => t.a <= dia && dia <= t.b).sort((a, b) => (a.b - a.a) - (b.b - b.a));
-  const candidatas = [
-    macroDe(nombrada),
-    cubre.find((t) => quien && t.rs.includes(quien)),
-    ...cubre,
-    ...abiertas.filter((t) => t.b >= dia).sort((a, b) => a.a - b.a),
-    abiertas.at(-1),
-  ];
-  return candidatas.find((t) => t && !t.hecho) ?? null;
+  const elegida = x.op.en && abiertas.find((t) => t.id === x.op.en);
+  if (elegida) return elegida;
+  if (nombrada && !nombrada.hecho) return nombrada;
+  return macroParaEncargo(x.op.q, abiertas, { dia: x.op.v, quienes: [].concat(x.op.r ?? []).filter(Boolean) });
 }
 
 // El motivo es la oración completa ("se atrasa cinco días porque falta la

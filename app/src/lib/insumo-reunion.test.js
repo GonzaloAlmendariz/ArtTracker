@@ -20,8 +20,8 @@ test('de cada proyecto: qué pasó con su porqué, qué viene y qué falta conve
   assert.deepEqual(fechas, [...fechas].sort());
   const campo = sat.paso.find((c) => c.nombre === 'Trabajo de campo');
   assert.deepEqual([campo.de, campo.a, campo.motivo], ['2027-01-15', '2027-01-20', 'El campo se atrasa porque faltan encuestadores en Lima Sur']);
-  assert.deepEqual(sat.puntos.map((p) => p.que), ['tema', 'abierta', 'espera', 'espera']);
-  assert.equal(sat.puntos[1].detalle, 'Sigue hasta completar las cuotas de Lima Sur');
+  assert.deepEqual(sat.puntos.map((p) => p.que), ['tema', 'acuerdo', 'acuerdo', 'abierta', 'espera', 'espera']);
+  assert.equal(sat.puntos[3].detalle, 'Sigue hasta completar las cuotas de Lima Sur');
   assert.ok(!sat.paso.some((c) => c.que === 'abierta'), 'lo que falta conversar no se repite como cambio');
 });
 
@@ -68,10 +68,11 @@ test('lo que no salió en su día es de la semana que pasó, no de lo que viene'
 });
 
 test('los acuerdos de la reunión anterior son parte de lo que pasó, con lo que ya se hizo', () => {
-  const { paso } = de(insumoDeReunion(data, { hoy: HOY }), 'SAT-2026');
+  const { paso, puntos } = de(insumoDeReunion(data, { hoy: HOY }), 'SAT-2026');
   assert.ok(paso.some((c) => c.que === 'decision' && c.texto === 'Lima Sur se refuerza con dos encuestadores'));
   const encargos = paso.filter((c) => c.que === 'encargo');
-  assert.deepEqual(encargos.map((c) => [c.texto, c.hecho]), [['Pedir los reemplazos a la empresa de campo', true], ['Revisar las encuestas rechazadas', false]]);
+  assert.deepEqual(encargos.map((c) => [c.texto, c.hecho]), [['Pedir los reemplazos a la empresa de campo', true]]);
+  assert.deepEqual(puntos.filter((p) => p.que === 'acuerdo').map((p) => p.texto), ['Escribir al municipio por los permisos', 'Revisar las encuestas rechazadas'], 'lo que sigue abierto se responde en Por conversar');
   assert.ok(encargos.every((c) => c.quienes.length === 1));
 });
 
@@ -169,8 +170,8 @@ test('lo que se repite con otro número y los mismos días se dice una vez', () 
 test('un acuerdo corregido en la misma reunión se dice una vez, con el último dato', () => {
   const plan = (que, de, a) => ({ que, kind: 'micro', id: 'm1', nombre: 'Avance del informe', ...(de ? { de } : {}), a });
   const nota = (...cambios) => ({ id: `n${Math.random()}`, proyectoId: 'p', texto: 'x', plan: cambios });
-  const de = (...notas) => acuerdosDeSesion({ notas }, 'p');
-  assert.deepEqual(de(nota(plan('pendiente', '', '2027-01-04')), nota(plan('fecha', '2027-01-04', '2027-01-06'))).map((c) => [c.que, c.de, c.a]), [['pendiente', undefined, '2027-01-06']]);
+  const de = (...notas) => acuerdosDeSesion({ micros: [] }, { notas }, 'p');
+  assert.deepEqual(de(nota(plan('pendiente', '', '2027-01-04')), nota(plan('fecha', '2027-01-04', '2027-01-06'))).map((c) => [c.que, c.a]), [['pendiente', '2027-01-06']]);
   assert.deepEqual(de(nota(plan('fecha', '2027-01-04', '2027-01-06')), nota(plan('fecha', '2027-01-06', '2027-01-08'))).map((c) => [c.de, c.a]), [['2027-01-04', '2027-01-08']]);
   assert.equal(de(nota(plan('fecha', '2027-01-04', '2027-01-06')), nota(plan('fecha', '2027-01-06', '2027-01-04'))).length, 0, 'volver a la fecha de antes no es un cambio');
 });

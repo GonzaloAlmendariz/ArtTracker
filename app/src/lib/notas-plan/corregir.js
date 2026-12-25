@@ -152,6 +152,9 @@ export function cambiosAlCorregir({ data, antes, nota, texto, leida, movidas = n
   for (const { cambio, pedidos: suyos } of leida.grupos) {
     let [c, pedidos] = [cambio, suyos];
     if (SOLO_DICHO.has(c.que)) { fijos.push({ c }); continue; }
+    // Un encargo sin día al que después se le puso uno sigue en el plan.
+    const conDiaLuego = c.que === 'pendiente' && !c.a && viejos.find((x) => !usados.has(x) && x.que === 'pendiente' && x.id && x.a && plano(x.nombre) === plano(c.nombre));
+    if (conDiaLuego) { usados.add(conDiaLuego); fijos.push({ c: conDiaLuego }); continue; }
     // Lo que la nota ya había creado se cambia; no se crea otra vez.
     const creado = typeof c.id === 'object' && viejos.find((x) => !usados.has(x) && x.id && x.que === c.que && plano(x.nombre) === plano(c.nombre) && actual(data, x, pid));
     if (creado) { pedidos = sobreLoCreado(creado, pedidos[0]?.args ?? {}, { data, pid }); c = { ...c, kind: creado.kind, id: creado.id }; }
