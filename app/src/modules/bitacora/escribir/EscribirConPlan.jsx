@@ -13,6 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useToast } from '@astryxdesign/core/Toast';
 import { closeHistory } from '@tiptap/pm/history';
 import { Selection, TextSelection } from '@tiptap/pm/state';
+import BarraDeTeclado from '../../../components/BarraDeTeclado.jsx';
 import AvisoBorrador from '../../../components/AvisoBorrador.jsx';
 import { seDice } from '../../../components/LineasDeProyecto.jsx';
 import EditorRico from '../../../components/EditorRico.jsx';
@@ -32,6 +33,7 @@ import { IconActual, IconAgregar, IconCerrar, IconFijar, IconHecha, IconProyecto
 import { aIso, conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { alCorrerBarra } from '../../../lib/notas-plan/edicion.js';
 import { cambiosAlCorregir, lecturasAlCorregir } from '../../../lib/notas-plan/corregir.js';
+import { comoFrase, decisionParecida } from '../../../lib/decisiones.js';
 import { cifrasDelPlan, decisionesDelProyecto, filasDelPlan, loTocadoPrimero, ventanaDelPlan } from '../../../lib/notas-plan/filas.js';
 import { macroDePendiente, pedidosDeNota } from '../../../lib/notas-plan/guardar.js';
 import { opcionesDeLoQueSigue } from '../../../lib/notas-plan/lo-que-sigue.js';
@@ -150,6 +152,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const [todosLosPendientes, setTodos] = useState(false);
   const [moviendo, setMoviendo] = useState(false);
   const [fuera, setFuera] = useState([]);
+  // Las decisiones de esta hoja que dejan sin efecto a otra: [{ pid, decision, anterior }].
+  const [reemplazos, setReemplazos] = useState(() => recuperado?.reemplazos ?? []);
   const [saltados, setSaltados] = useState(() => new Set());
   const [error, setError] = useState(null);
   // Lo que quedó por confirmar y ya se mostró al guardar.
@@ -224,12 +228,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const algoEscrito = hayTexto && (!edicion || edicion.revisar || texto !== edicion.nota.texto) && (!reporte || !nota || conAlgoEscrito(nota));
 
   useEffect(() => {
-    guardarBorrador(CLAVE_BORRADOR, { texto: algoEscrito && texto !== edicion?.nota.texto ? texto : '', proyectoId: base, anclas: leido?.estado.anclas ?? [], ...(edicion ? {} : { fecha: aIso(hoy) }) }, { campos: ['texto'] });
-  }, [CLAVE_BORRADOR, texto, algoEscrito, base, leido?.estado.anclas, hoy, edicion]);
+    guardarBorrador(CLAVE_BORRADOR, { texto: algoEscrito && texto !== edicion?.nota.texto ? texto : '', proyectoId: base, anclas: leido?.estado.anclas ?? [], ...(reemplazos.length ? { reemplazos } : {}), ...(edicion ? {} : { fecha: aIso(hoy) }) }, { campos: ['texto'] });
+  }, [CLAVE_BORRADOR, texto, algoEscrito, base, leido?.estado.anclas, hoy, edicion, reemplazos]);
   // Con la misma hoja abierta en dos ventanas, al guardar en una se borra el
   // borrador: la otra vuelve a dejar el suyo.
   const mio = useRef(null);
-  useLayoutEffect(() => { mio.current = algoEscrito ? { texto, proyectoId: base, anclas: leido?.estado.anclas ?? [], fecha: aIso(hoy) } : null; });
+  useLayoutEffect(() => { mio.current = algoEscrito ? { texto, proyectoId: base, anclas: leido?.estado.anclas ?? [], reemplazos, fecha: aIso(hoy) } : null; });
   useEffect(() => {
     const alCambiar = (e) => { if (e.key === CLAVE_BORRADOR && e.newValue == null && mio.current) guardarBorrador(CLAVE_BORRADOR, mio.current, { campos: ['texto'] }); };
     window.addEventListener('storage', alCambiar);
@@ -324,6 +328,19 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (opcion) reemplazar(editor.view, opcion.poner, { cursor: 'final' });
     enfocar();
   };
+
+  // La decisión que se acaba de escribir y la anterior que se le parece: solo se
+  // unen si se toca "Reemplazar".
+  const decididas = lecturas.filter((x) => x.op.o === 'dec');
+  const decidida = decididas.length ? enElCursor(decididas).op.q : null;
+  const unida = reemplazos.find((r) => r.pid === pid && r.decision === decidida) ?? null;
+  const parecida = useMemo(() => (decidida && !tecleando && !unida
+    ? decisionParecida(data, decidida, { proyectoId: pid, fecha: aIso(hoy), entradaId: edicion?.nota.id ?? null }) : null), [data, decidida, tecleando, unida, pid, hoy, edicion?.nota.id]);
+  const reemplazable = unida?.anterior ?? (reemplazos.some((r) => r.anterior.id === parecida?.id) ? null : parecida);
+  // Solo cuentan las que siguen escritas tal cual al guardar.
+  const pedidosDeReemplazo = (notas, idDe) => notas.flatMap((n, i) => reemplazos
+    .filter((r) => r.pid === n.proyectoId && lecturasDe(nota, r.pid).some((x) => x.op.o === 'dec' && x.op.q === r.decision))
+    .map((r) => ({ op: 'decision.reemplazar', args: { entradaId: idDe(i), decision: r.decision, anteriorId: r.anterior.id } })));
 
   const activa = preguntas[0] ?? null;
   const { lugar, fantasma, sugerida } = useLoGris({ editor, leido, hoja });
@@ -515,6 +532,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const terminarCorreccion = (c, elecciones) => {
     setCorreccion(null);
     const { pedidos, fuera: noEntraron, error: motivo } = c.pedidosCon(elecciones);
+    if (!motivo) pedidos.push(...pedidosDeReemplazo([edicion.nota], () => edicion.nota.id));
     if (motivo || !aplicarLote(edicion.data, pedidos, CTX).ok) { setError(motivo ?? 'No se pudo guardar: los datos cambiaron. Vuelve a intentarlo.'); return; }
     if (pedidos.length) {
       aplicarConDeshacer({
@@ -540,11 +558,12 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     if (faltan.some((f) => !repasado?.includes(f))) { asentar(editor.view); setRepasado(faltan); enfocar(); return; }
     if (edicion) { corregir({ doc, documento, entera }); return; }
     const r = pedidosDeNota({ data, taller, doc, documento, nota: entera, hoy, reunion, reporte: Boolean(reporte) });
+    r.pedidos.push(...pedidosDeReemplazo(r.notas, (i) => ({ $creado: i })));
     if (r.error || !aplicarLote(data, r.pedidos, CTX).ok) {
       setError(r.error ?? 'No se pudo guardar: los datos cambiaron. Vuelve a intentarlo.');
       return;
     }
-    const antes = { texto, base, anclas, sola: r.notas.length === 1 && r.notas[0].proyectoId === base };
+    const antes = { texto, base, anclas, reemplazos, sola: r.notas.length === 1 && r.notas[0].proyectoId === base };
     if (reunion) viajaASuProyecto(editor.view.dom, pestanas.current?.querySelector(`[data-proyecto="${CSS.escape(r.notas[0].proyectoId)}"]`), proyecto);
     else if (!quieto() && hoja.current) {
       const copia = document.createElement('div');
@@ -587,6 +606,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
     setError(null);
     setRepasado(null);
     setFuera(r.fuera);
+    setReemplazos([]);
     if (reporte) { setVisto(null); if (!r.fuera.length) reporte.alGuardar?.(); return; }
     enfocar();
     if (!reunion) return;
@@ -603,6 +623,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   // Lo que se deshizo vuelve a la hoja. Lo que ya se escribe se conserva debajo.
   const devolver = (antes) => {
     puente.anclasPorPoner = antes.anclas;
+    setReemplazos((r) => [...r, ...(antes.reemplazos ?? [])]);
     setVisto(null);
     setBase(antes.base);
     setTexto(texto.trim() ? [antes.texto.trimEnd(), !reporte && !(antes.sola && antes.base === base) && `${taller.de(base)?.base.c ?? ''}:`, texto].filter(Boolean).join('\n') : antes.texto);
@@ -748,6 +769,9 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
   const filasVistas = pantallaBaja() && editor?.isFocused && !moviendo ? loTocadoPrimero(sinRepetidas, tocadas) : sinRepetidas;
   const cifrasVistas = cifras && { ...cifras, enEspera: cifras.enEspera - (filas.length - filasVistas.length) };
   const tratar = (p) => { if (!tratado(p)) escribir(`${p.texto}${/[.!?:]$/.test(p.texto) ? ' ' : ': '}`); editor?.view.focus(); };
+  const diceGuardar = repasando ? 'Guardar sin confirmar' : !reunion ? 'Guardar' : hayTexto ? (siguiente ? 'Guardar y seguir' : 'Guardar y terminar') : siguiente ? 'Siguiente' : 'Terminar';
+  // La palabra entera, no solo lo que falta: "campo" y no "mpo".
+  const palabraSugerida = lugar && sugerida ? `${nota?.texto.slice(0, leido.cursor).match(/[\p{L}\p{N}]*$/u)?.[0] ?? ''}${sugerida}`.trim() : '';
   // En qué macro queda un encargo con día; se puede elegir otra.
   const lugarDe = (x) => {
     const macro = x.op.o === 'pend' && x.op.v ? macroDePendiente(plan, activas, x) : null;
@@ -816,6 +840,16 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
               </div>
               <div className="np-leido"><ListaDeCambios rotulos={leidas} porNombre={porNombre} /></div>
               {!reporte && !tecleando && <LoDeEsaSemana data={data} encargos={encargos} porId={porId} />}
+              {reemplazable && (
+                <div className="np-antes" data-unida={unida ? '' : undefined}>
+                  <span>{unida ? 'Reemplaza a' : 'Antes'}</span>
+                  <p>{comoFrase(reemplazable.texto)}</p>
+                  <time dateTime={reemplazable.fecha}>{conDia(deIso(reemplazable.fecha))}</time>
+                  {unida
+                    ? <IconButton label="No reemplazar" Icon={IconCerrar} onClick={() => setReemplazos(reemplazos.filter((r) => r !== unida))} />
+                    : <button type="button" className="btn-ghost" onClick={() => { setReemplazos([...reemplazos, { pid, decision: decidida, anterior: { id: reemplazable.id, texto: reemplazable.texto, fecha: reemplazable.fecha } }]); enfocar(); }}>Reemplazar</button>}
+                </div>
+              )}
               {preguntas.length > 0 && (
                 <PorConfirmar preguntas={preguntas} faltan={dudas.length} elegida={elegidaAhora} conTab={conTab} conFrase={repasando || suyas.length > 1}
                   base={(id) => taller.de(id).base} mas={taller.mas} porNombre={porNombre} alMarcar={(x, n) => setMarcada({ clave: x.clave, n })} alElegir={contestar} alVerOtras={verOtras} />
@@ -867,7 +901,7 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
                 </div>
                 {edicion && <button type="button" className="btn-ghost" onClick={() => { borrarBorrador(CLAVE_BORRADOR); edicion.alTerminar(); }}>Cancelar</button>}
                 <button type="button" className="btn-cta" disabled={!algoEscrito && !reunion} aria-keyshortcuts="Meta+Enter Control+Enter" onClick={guardar}>
-                  {repasando ? 'Guardar sin confirmar' : !reunion ? 'Guardar' : hayTexto ? (siguiente ? 'Guardar y seguir' : 'Guardar y terminar') : siguiente ? 'Siguiente' : 'Terminar'}
+                  {diceGuardar}
                   {hayTexto && conTeclado() && <kbd aria-hidden="true">{ATAJO_GUARDAR}</kbd>}
                 </button>
               </footer>
@@ -891,6 +925,8 @@ export default function EscribirConPlan({ data, mutate, proyectoInicial = null, 
               />
             )}
           </div>
+          <BarraDeTeclado activa={hayTexto && !menu && !correccion} sugerencia={palabraSugerida} alAceptar={() => aceptarLoQueSigue(editor.view, puente)} guardar={guardar} dice={diceGuardar} puedeGuardar={algoEscrito}
+            hoja={hoja} renglon={leido?.firma} cursor={() => (editor?.view.hasFocus() ? editor.view.coordsAtPos(editor.state.selection.head).bottom : null)} />
           <Hilos medir={medirHilos} />
         </div>
         {correccion && <CambiosAlCorregir filas={correccion.filas} alCerrar={() => { setCorreccion(null); enfocar(); }} alGuardar={(e) => terminarCorreccion(correccion, e)} />}

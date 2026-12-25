@@ -16,6 +16,7 @@ import { ACCIONES_EN_LINEA, referenciaComoTexto, TIPOS_DE_LINEA } from './bitaco
 import { addDays, fmtLargo } from './domain.js';
 import { anioCercano, MES_DE, MES_PATRON, sugerenciasDeFecha } from './fechas-naturales.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
+import { fechaDeOtraManera, PATRON_DE_OTRA_MANERA } from './notas-plan/fechas-dichas.js';
 import { momentoDeTexto } from './momento-dia.js';
 import { esperaEnTexto } from './espera-en-texto.js';
 
@@ -294,6 +295,12 @@ const patronesFechaDe = () => (patronesFecha ??= [
     resolver: (_m, fecha) => addDays(fecha, 1),
     modo: 'anotar',
     contada: true,
+  },
+  {
+    // "El primer lunes de enero", "la quincena", "el jueves en ocho": como en las notas.
+    patron: new RegExp(String.raw`(?<![\p{L}\d])${PATRON_DE_OTRA_MANERA}(?![\p{L}\d])`, 'gu'),
+    resolver: (m, fecha) => fechaDeOtraManera(m[0], fecha),
+    modo: 'anotar',
   },
   {
     patron: new RegExp(String.raw`\b(${DIAS_SEMANA.join('|')})(?:\s+(\d{1,2}))?(\s+de\s+la\s+(?:proxima|siguiente|otra)\s+semana|\s+(?:proximo|que\s+viene))?\b`, 'g'),

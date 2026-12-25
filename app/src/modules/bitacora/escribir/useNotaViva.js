@@ -8,6 +8,7 @@ import { conFecha, conQuien, valeOfrecer } from '../../../lib/notas-plan/complet
 import { aTexto } from '../../../lib/notas-plan/documento.js';
 import { alCorrerCapsula, duracion, fechaComo, otraActividad } from '../../../lib/notas-plan/edicion.js';
 import { anclaDe, conSuPersona, conSuTipo, fraseEn, proyectoEn } from '../../../lib/notas-plan/nota.js';
+import { dichoEn, seAprende } from '../../../lib/notas-plan/nombres-aprendidos.js';
 import { conSuDia, conSuNombre } from '../../../lib/notas-plan/por-confirmar.js';
 import { claveDeEstampa } from './EstampasDeCapsulas.jsx';
 import { cajaDe, conAnclas, contestarCon, CorregirAlTerminar, CLAVE_LECTURA, LecturaDeNota, lecturaDe, reemplazar, releer } from './lectura-en-editor.js';
@@ -154,15 +155,17 @@ export function useNotaViva({ taller, base, temas = [], aparte = false, aclarar 
     const viva = actual.lecturas.find((y) => y.op.o === 'duda' && y.ini === x.ini && y.op.c.o === x.op.c.o) ?? x;
     if (op) entraEnSuFrase(view, viva, actual, boton);
     const t = op && taller.de(viva.pid).base.t.find((y) => y.id === op.t);
+    const dicho = seAprende(viva, op) ? dichoEn(actual.texto, viva, actual.capsulas) : '';
+    const ancla = { ...anclaDe(viva, op), ...(dicho ? { dicho } : {}) };
     const cambio = op?.o === 'leccion' ? conSuTipo(viva, op) : op?.o === 'quien' ? conSuPersona(viva, op) : op?.o === 'otro' ? null : t ? conSuNombre(actual.texto, viva, t) : op && conSuDia(actual.texto, viva, op);
     if (cambio) {
       const corre = cambio.t.length - cambio.l;
       const cursor = aTexto(CLAVE_LECTURA.getState(view.state).documento, view.state.selection.from);
       reemplazar(view, cambio, {
         cursor: cursor === cambio.i + cambio.l ? 'final' : null,
-        anclas: [...anclas.map((a) => (a.i >= cambio.i + cambio.l ? { ...a, i: a.i + corre, ...(a.f == null ? {} : { f: a.f + corre }) } : a)), { ...anclaDe(viva, op), i: cambio.i + cambio.t.length - 1 }],
+        anclas: [...anclas.map((a) => (a.i >= cambio.i + cambio.l ? { ...a, i: a.i + corre, ...(a.f == null ? {} : { f: a.f + corre }) } : a)), { ...ancla, i: cambio.i + cambio.t.length - 1 }],
       });
-    } else contestarCon(view, [...anclas, anclaDe(viva, op)]);
+    } else contestarCon(view, [...anclas, ancla]);
     setMarcada({ clave: null, n: 0 });
     enfocar();
   };

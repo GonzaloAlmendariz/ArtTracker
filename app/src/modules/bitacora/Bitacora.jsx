@@ -108,7 +108,7 @@ export default function Bitacora({
                 Sacar {automaticas} {automaticas === 1 ? 'nota automática' : 'notas automáticas'}
               </button>
             )}
-            <button ref={pegarRef} className="btn-ghost" onClick={() => setPegando(true)}>
+            <button ref={pegarRef} className="btn-ghost bitacora-pegar" onClick={() => setPegando(true)}>
               <IconPegarReporte aria-hidden="true" /> Pegar un correo
             </button>
           </>
@@ -122,7 +122,7 @@ export default function Bitacora({
       {seccion === 'escribir' && !aCorregir && <EscribirConPlan data={data} mutate={mutate} proyectoInicial={bitacoraProyectoId} frase={parametros.get('frase')} alPonerFrase={quitarFrase} modos={modos} />}
       {seccion === 'notas' && (
         <Notas data={data} mutate={mutate} modos={modos} proyectoId={bitacoraProyectoId ?? null} entradaId={bitacoraEntradaId}
-          abrirProyecto={abrirProyecto} alEscribir={() => irAEscribir(bitacoraProyectoId)} alAbrirNota={abrirNota} />
+          abrirProyecto={abrirProyecto} alEscribir={() => irAEscribir(bitacoraProyectoId)} alAbrirNota={abrirNota} alPegarCorreo={(boton) => { pegarRef.current = boton; setPegando(true); }} />
       )}
       {seccion === 'lecciones' && (
         <LeccionesAprendidas data={data} mutate={mutate} modos={modos} proyectoId={bitacoraProyectoId ?? null} abrirProyecto={abrirProyecto}

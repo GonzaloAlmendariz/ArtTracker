@@ -2,6 +2,7 @@
 // pasa. Se dice que no quedó claro y se ofrecen respuestas para escoger (dueño,
 // 23 dic: "debe aclarar que no se entendió bien de forma elegante y dar
 // sugerencias para escoger"). Mientras no se conteste, el plan no cambia.
+import { dia } from './dias.js';
 import { nor } from './palabras.js';
 
 const SUGERENCIAS = 2;
@@ -15,24 +16,30 @@ const NADA_PASA = /(?:^|\s)(?:sin\s+avances?|en\s+espera)(?=[\s,.:;]|$)|^\s*(?:y
 const EMPIEZA = /(?:^|\s)(?:empiez|empez|arranc|inici|comenz|comienz|desde\s)/;
 // "La empresa de campo" es una empresa, no la actividad.
 const DE_ALGO = /[\p{L}]{3,}\s+de\s+$/iu;
+// "Se envió el 22": el 22 que pasó, no el que viene.
+const YA_PASO = /(?:^|\s)(?:(?:se|ya|l[aeo]s?|nos|me)\s+)+(?:envi|mand|entreg|present|compart|revis|valid|aprob|complet|cerr|acab|termin|cul?min)(?:o|e|io|amos|imos|aron|ieron)(?=[\s,.;]|$)|(?:^|\s)(?:fue|fueron)\s+(?:envi|mand|entreg|present|aprob)ad[oa]s?/;
+// "Vamos por la mitad" cuenta cómo va; no cambia nada si ya empezó.
+const A_MEDIAS = /(?:^|\s)(?:(?:por|en|a)\s+(?:la\s+)?mitad|a\s+medio\s+camino)(?=[\s,.;]|$)/;
 const NIEGA = /(?:^|\s)(?:no|ni|nunca|tampoco)\s/;
 const ATRASA = /(?:atras|retras|demor|alarg|extend|tard|mas\b)/;
 const ADELANTA = /(?:adelant|acort|recort|antes\b|menos\b)/;
 
+const elQuePaso = (v, hoy) => { const d = dia(v).getUTCDate(); let n = hoy; while (dia(n).getUTCDate() !== d) n -= 1; return n; };
 const diasDe = (c) => (c.v?.sem ? c.v.n * 5 : c.v?.n);
 
 function sugerenciasDe(t, dicho, suyas, { hoy, plan }) {
-  const fechas = suyas.filter((c) => c.k === 'fec' && Number.isFinite(c.v)).map((c) => c.v);
+  const yaPaso = YA_PASO.test(dicho);
+  const fechas = suyas.filter((c) => c.k === 'fec' && Number.isFinite(c.v)).map((c) => (yaPaso && c.f?.sinMes && c.v > hoy ? elQuePaso(c.f.v0, hoy) : c.v));
   const dura = suyas.find((c) => c.k === 'dur' && Number.isFinite(diasDe(c)));
   const salida = [];
   const suma = (op) => { if (!salida.some((o) => o.o === op.o && o.v === op.v && o.k === op.k)) salida.push({ t: t.id, ...op }); };
-  const dia = fechas.at(-1);
-  if (dia > hoy) {
-    const ini = () => { if (t.a > hoy && dia !== t.a) suma({ o: 'ini', v: dia }); };
+  const ultima = fechas.at(-1);
+  if (ultima > hoy) {
+    const ini = () => { if (t.a > hoy && ultima !== t.a) suma({ o: 'ini', v: ultima }); };
     if (EMPIEZA.test(dicho)) ini();
-    if (dia !== t.b) suma({ o: 'fin', v: dia });
+    if (ultima !== t.b) suma({ o: 'fin', v: ultima });
     ini();
-  } else if (dia != null) suma({ o: 'hecho', v: dia });
+  } else if (ultima != null) suma({ o: 'hecho', v: ultima });
   else if (dura) {
     const k = diasDe(dura);
     if (!ADELANTA.test(dicho) || ATRASA.test(dicho)) suma({ o: 'mover', k });
@@ -68,7 +75,9 @@ export function loQueNoSeEntendio(texto, { ini, fin, capsulas, lecturas, plan, h
     const letras = [...texto.slice(desde, hasta)];
     for (const c of suyas.filter((x) => x.k === 'act' || x.k === 'cab')) for (let k = c.i - desde; k < Math.min(letras.length, c.i - desde + c.l); k += 1) letras[k] = ' ';
     const dicho = ` ${nor(letras.join(''))} `;
-    if ((dicho.match(/[a-zñ0-9]{2,}/g) ?? []).filter((w) => !DE_PASO.has(w)).length < 2 || NADA_PASA.test(dicho)) continue;
+    const conSuDia = YA_PASO.test(dicho) && suyas.some((c) => c.k === 'fec');
+    if ((!conSuDia && (dicho.match(/[a-zñ0-9]{2,}/g) ?? []).filter((w) => !DE_PASO.has(w)).length < 2) || NADA_PASA.test(dicho)) continue;
+    if (A_MEDIAS.test(dicho) && (t.empezo || t.a <= hoy)) continue;
     const { opciones, conPista } = sugerenciasDe(t, dicho, suyas, { hoy, plan });
     // "El campo sigue con Bruno", que ya lo lleva.
     if (!conPista && /(?:^|\s)sigu?en?\s+con\s/.test(dicho) && suyas.some((c) => c.k === 'per' && t.rs.includes(c.v))) continue;

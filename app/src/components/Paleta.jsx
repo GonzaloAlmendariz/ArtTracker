@@ -2,7 +2,7 @@
 // Astryx bajo la identidad ArtTracker (D6); textos es-PE en input y pie propios.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CommandPalette, CommandPaletteInput } from '@astryxdesign/core/CommandPalette';
-import { ESTADO_PROYECTO_LABEL, fechaDeEntrega, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
+import { ESTADO_PROYECTO_LABEL, fechaDeEntrega, fmtCorto, hoyISO, responsablesDeActividad, responsablesDeEntregable, ROL_LABEL } from '../lib/domain.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
@@ -13,6 +13,7 @@ import { antetituloDe, esPublicoEquipo, SECCIONES_DEL_EQUIPO } from '../app/dest
 import { textoPlano } from '../lib/bitacora-format.js';
 import { RUTA_ESCRIBIR_NOTA } from '../lib/barra-telefono.js';
 import { fuenteDeBusqueda } from '../lib/buscar.js';
+import { crearBusquedaDelPlan, cuandoTermina } from '../lib/busqueda-del-plan.js';
 import {
   IconActividades, IconAgregar, IconBitacora, IconExportar, IconHistorial, IconImportar, IconLibro, IconOportunidades,
   IconPegarReporte, IconSecReuniones, IconSecRevisiones, IconTeclado,
@@ -43,9 +44,10 @@ const ICONO_ACCION = {
   importar: IconImportar,
 };
 
-// Al abrir, sin escribir: a dónde ir y qué hacer. El plan, los entregables y
-// las notas son cientos de filas y solo salen al buscar.
-const AL_ABRIR = new Set(['Recientes', 'Proyectos fijados', 'Acciones', 'Proyectos', 'Ir a']);
+// Al abrir, sin escribir: lo que vence, los proyectos y lo de todos los días. Lo
+// demás sale al escribir su nombre.
+const PROYECTOS_AL_ABRIR = 6;
+const DE_TODOS_LOS_DIAS = ['act:registrar', 'act:reporte', 'act:reunion', 'act:revisar', 'act:nuevo-proyecto'];
 
 // En el teléfono (12 dic) la paleta es un buscador: sin pie de teclas ni
 // «Ver atajos de teclado», un texto de ayuda que cabe y «Cancelar» para
@@ -100,6 +102,9 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     // Recientes (ola 3, dic 2026): los últimos proyectos abiertos encabezan la
     // paleta; luego las acciones, y después los lugares con su nombre público.
     const porId = new Map(data.proyectos.map((p) => [p.id, p]));
+    // Lo de una persona sale también al buscar su nombre. El equipo busca en lo suyo.
+    const nombreDe = new Map(delEquipo ? [] : responsablesActivos(data).map((r) => [r.id, r.nombre]));
+    const nombresDe = (ids) => ids.map((id) => nombreDe.get(id)).filter(Boolean);
     const recientesIds = recientes.filter((id) => porId.has(id) && !fijados.has(id)).slice(0, 3);
     const yaListados = new Set(recientesIds);
     const items = [
@@ -164,7 +169,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
           label: `${m.nombre}, macro de ${p.codigo}, del ${fmtCorto(m.inicio)} al ${fmtCorto(m.fin)}`,
           auxiliaryData: {
             tarjeta: { label: m.nombre, detalle: `Macro de ${p.codigo}, del ${fmtCorto(m.inicio)} al ${fmtCorto(m.fin)}`, marca: 'macro' },
-            group: 'Plan', aliases: [p.nombre, p.codigo, 'macro'],
+            group: 'Plan', aliases: [p.nombre, p.codigo, 'macro', ...nombresDe(responsablesDeActividad(m))],
           },
         })),
         ...(data.micros ?? []).filter((mi) => mi.proyectoId === p.id).map((mi) => ({
@@ -172,7 +177,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
           label: `${mi.nombre}, micro de ${p.codigo}, el ${fmtCorto(mi.fecha)}`,
           auxiliaryData: {
             tarjeta: { label: mi.nombre, detalle: `Micro de ${p.codigo}, el ${fmtCorto(mi.fecha)}`, marca: 'micro' },
-            group: 'Plan', aliases: [p.nombre, p.codigo, 'micro'],
+            group: 'Plan', aliases: [p.nombre, p.codigo, 'micro', ...nombresDe(responsablesDeActividad(mi))],
           },
         })),
         ...(p.entregables ?? []).map((e) => ({
@@ -180,7 +185,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
           label: `${e.nombre}, entregable de ${p.codigo}${fechaDeEntrega(e) ? `, el ${fmtCorto(e.fecha)}` : ''}`,
           auxiliaryData: {
             tarjeta: { label: e.nombre, detalle: `Entregable de ${p.codigo}${fechaDeEntrega(e) ? `, el ${fmtCorto(e.fecha)}` : ''}`, marca: 'proyecto', proyecto: p },
-            group: 'Entregables', aliases: [p.nombre, p.codigo, 'entregable'],
+            group: 'Entregables', aliases: [p.nombre, p.codigo, 'entregable', ...nombresDe(responsablesDeEntregable(e))],
           },
         })),
       ]),
@@ -225,7 +230,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     ];
     // El equipo no tiene notas, plan editable ni copias: ofrecérselos llevaba a
     // escribir algo que nunca se guardaba.
-    const visibles = esPublicoEquipo(data.ajustes) ? items.filter((item) => paraElEquipo(item.id)) : items;
+    const visibles = delEquipo ? items.filter((item) => paraElEquipo(item.id)) : items;
     // Las acciones llevan su icono, como los lugares y los proyectos.
     items.forEach((item) => {
       const [tipo, id] = item.id.split(':');
@@ -233,20 +238,40 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       if (tipo === 'opp') item.auxiliaryData.tarjeta.Icon = IconOportunidades;
       if (tipo === 'nota' && !item.auxiliaryData.tarjeta.marca) item.auxiliaryData.tarjeta.Icon = IconBitacora;
     });
+    const hoy = hoyISO();
+    const plan = crearBusquedaDelPlan(data, { hoy, soloDe: delEquipo ? data.ajustes?.miResponsableId ?? 'nadie' : null });
+    const filaDelPlan = (group) => (x) => ({
+      id: `${x.kind}:${x.proyecto.id}:${x.id}`,
+      label: `${x.nombre}, ${x.proyecto.codigo}, ${cuandoTermina(x, hoy)}`,
+      auxiliaryData: { group, tarjeta: { label: x.nombre, detalle: `${cuandoTermina(x, hoy)}, ${x.proyecto.codigo}`, tarde: x.tarde, marca: 'proyecto', proyecto: x.proyecto } },
+    });
+    const porClave = new Map(visibles.map((item) => [item.id, item]));
+    const preguntar = (q) => {
+      const r = plan.preguntar(q);
+      return r ? [...r.personas.map((id) => porClave.get(`per:${id}`)).filter(Boolean), ...r.filas.map(filaDelPlan(r.titulo))] : [];
+    };
+    const deProyectos = visibles.filter((item) => item.id.startsWith('proy:'));
+    const operativos = new Set(proyectosOperativos(data.proyectos).map((p) => `proy:${p.id}`));
+    const primeros = deProyectos.filter((item) => item.auxiliaryData.group !== 'Proyectos' || operativos.has(item.id)).slice(0, PROYECTOS_AL_ABRIR);
     return fuenteDeBusqueda(visibles, {
-      // Los módulos repiten sus secciones: solo salen al buscar.
-      inicio: visibles.filter((item) => AL_ABRIR.has(item.auxiliaryData.group) && !item.id.startsWith('mod:')),
+      inicio: [
+        ...plan.alAbrir().map(filaDelPlan('Por terminar')),
+        ...primeros,
+        ...DE_TODOS_LOS_DIAS.map((id) => porClave.get(id)).filter(Boolean),
+        // El equipo no tiene esas acciones: ve sus secciones.
+        ...(delEquipo ? visibles.filter((item) => item.id.startsWith('nav:')) : []),
+      ],
       alBuscar: (q) => { consulta.current = q; },
-      frases: frases && ((q) => frases(q).map((x) => ({
+      frases: (q) => [...preguntar(q), ...(frases?.(q) ?? []).map((x) => ({
         id: x.clase === 'reunion' ? `frase:reunion:${x.texto}` : `frase:${x.proyecto.id}:${x.texto}`,
         label: `${x.titulo}, ${x.detalle}`,
         auxiliaryData: {
           tarjeta: { label: x.titulo, detalle: x.detalle, ...(x.clase === 'reunion' ? { Icon: IconSecReuniones, accion: true } : { marca: 'proyecto', proyecto: x.proyecto }) },
           group: x.clase === 'reunion' ? 'Agendar reunión' : 'Escribir en una nota',
         },
-      }))),
+      }))],
     });
-  }, [data.proyectos, data.macros, data.micros, data.bitacora, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes, iconos, enTelefono, frases]);
+  }, [data.proyectos, data.macros, data.micros, data.bitacora, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, data.ajustes?.miResponsableId, delEquipo, recientes, iconos, enTelefono, frases]);
 
   const ejecutar = (id) => {
     onOpenChange(false);

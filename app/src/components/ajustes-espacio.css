@@ -215,3 +215,8 @@
   .espacio-panel .jornada-dias { flex-wrap: nowrap; width: 100%; }
   .espacio-panel .jornada-dia { flex: 1 1 0; width: auto; min-width: 0; }
 }
+
+/* Cómo se le dice a una actividad en las notas, y cuál es. */
+.espacio-nombre-aprendido { display: grid; gap: 2px; min-width: 0; padding: var(--space-2) var(--space-2); overflow-wrap: anywhere; }
+.espacio-nombre-aprendido > strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; color: var(--text); }
+.espacio-nombre-aprendido > span { font-size: var(--text-caption); line-height: 1.35; color: var(--text-soft); }

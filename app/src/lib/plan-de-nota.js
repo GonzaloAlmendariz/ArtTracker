@@ -3,7 +3,7 @@
 // para encontrar, desde una actividad, las notas que la movieron. El plan
 // manda: esto cuenta lo que pasó ese día y no se edita.
 //
-//   { que, kind, id, nombre, de, a, hora, frase, respuesta }
+//   { que, kind, id, nombre, de, a, hora, frase, respuesta, dicho }
 //
 // que: fecha (cambió su fin), inicio, hecha, empezo, responsable, riesgo,
 // sin_riesgo, quizas (se dijo con duda y no cambió nada), nombrada, espera,
@@ -11,12 +11,13 @@
 // en_espera (no avanza hasta tener `a`, que debe `de`; `delEquipo` si es de la casa) y sin_cambios (se dijo que
 // sigue como estaba; sin nombre, todo el plan). `hora` ("17:00") va con su fecha.
 // visto_bueno (de un entregable; `de` "cliente" si lo dio el cliente), cita (una
-// reunión agendada) y tema (para conversar en la siguiente).
+// reunión agendada), tema (para conversar en la siguiente) y ausencia (`nombre` no
+// trabaja de `de` a `a`, en Horarios).
 // `kind` e `id` faltan en lo que no es del plan.
 import { horaValida } from './notas-plan/horas.js';
 
 export const QUE_CAMBIA = Object.freeze([
-  'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision', 'abierta', 'en_espera', 'sin_cambios', 'visto_bueno', 'cita', 'tema',
+  'fecha', 'inicio', 'hecha', 'empezo', 'responsable', 'riesgo', 'sin_riesgo', 'quizas', 'nombrada', 'espera', 'llego', 'pendiente', 'decision', 'abierta', 'en_espera', 'sin_cambios', 'visto_bueno', 'cita', 'tema', 'ausencia',
 ]);
 export const MAX_CAMBIOS_DE_NOTA = 60;
 export const RESPUESTAS_DE_PENDIENTE = Object.freeze(['terminado', 'descartado']);
@@ -33,6 +34,7 @@ export function planDeNotaSeguro(plan) {
       const a = texto(x.a, 120);
       const nombre = texto(x.nombre, 200);
       const frase = texto(x.frase, 300);
+      const dicho = texto(x.dicho, 60);
       return {
         que: x.que,
         ...(CLASES.has(x.kind) && typeof x.id === 'string' ? { kind: x.kind, id: x.id } : {}),
@@ -41,6 +43,8 @@ export function planDeNotaSeguro(plan) {
         ...(a ? { a } : {}),
         ...(horaValida(x.hora) ? { hora: x.hora } : {}),
         ...(frase ? { frase } : {}),
+        // Cómo se le dijo a la actividad (notas-plan/nombres-aprendidos.js).
+        ...(dicho ? { dicho } : {}),
         // Lo debe alguien del equipo y no alguien de fuera.
         ...(x.delEquipo === true ? { delEquipo: true } : {}),
         // Un pendiente sin día que ya se respondió: se hizo o ya no va.

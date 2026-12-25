@@ -1,6 +1,7 @@
 // Las notas de todos los proyectos, día por día, y lo que dejaron pendiente.
 // Lectura pura: la pantalla Notas (modules/bitacora/notas/) solo dibuja esto.
-import { textoPlano } from './bitacora-format.js';
+import { fragmentosInline, textoPlano } from './bitacora-format.js';
+import { llano as nor } from './buscar.js';
 import { compromisosDelArea } from './compromisos.js';
 import { fmtCorto, fmtLargo, rangoMicro } from './domain.js';
 import { registroDeDecisiones } from './decisiones.js';
@@ -9,7 +10,6 @@ import { pendientesSinDia } from './plan-de-nota.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
-const nor = (texto) => String(texto ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // Qué se puede ver por separado. Un filtro que no traería nada no se ofrece.
 export const VER_NOTAS = Object.freeze([
@@ -41,6 +41,75 @@ function contiene(partes, buscar) {
   return palabras.every((palabra) => texto.includes(palabra));
 }
 
+// ── Filtros por actividad, persona y mes ─────────────────────────────────────
+// Mientras se escribe se ofrece uno; al aceptarlo queda junto a lo buscado. Solo
+// se ofrece lo que alguna nota tiene.
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const LETRAS_PARA_OFRECER = 3;
+const PIEZAS = new Set(['macro', 'micro']);
+const propios = (nota) => lista(nota.plan).filter((c) => !c.arrastre);
+const referenciasDe = (nota) => fragmentosInline(nota.texto).filter((f) => f.tipo === 'referencia');
+
+// [{ id, tipo, texto, cuantas, refs | persona | mes }]
+export function filtrosDeNotas(data, { proyectoId = null, hoy }) {
+  const notas = lista(data?.bitacora).filter(deProyecto(proyectoId));
+  const plan = { macro: porId(data?.macros), micro: porId(data?.micros) };
+  const salida = new Map();
+  const suma = (id, crear) => { const f = salida.get(id) ?? { id, cuantas: 0, ...crear() }; f.cuantas += 1; salida.set(id, f); return f; };
+  for (const nota of notas) {
+    const piezas = [
+      ...propios(nota).filter((c) => PIEZAS.has(c.kind) && c.id).map((c) => ({ kind: c.kind, id: c.id, nombre: c.nombre })),
+      ...referenciasDe(nota).filter((f) => PIEZAS.has(f.clase)).map((f) => ({ kind: f.clase, id: f.valor, nombre: f.texto })),
+    ];
+    for (const p of piezas) {
+      const texto = plan[p.kind].get(p.id)?.nombre ?? p.nombre;
+      if (texto) suma(`actividad:${nor(texto)}`, () => ({ tipo: 'actividad', texto, refs: new Set() })).refs.add(`${p.kind}:${p.id}`);
+    }
+    const mes = String(nota.fecha ?? '').slice(0, 7);
+    if (mes) suma(`mes:${mes}`, () => ({ tipo: 'mes', mes, texto: `${MESES[Number(mes.slice(5)) - 1]}${mes.slice(0, 4) === hoy.slice(0, 4) ? '' : ` ${mes.slice(0, 4)}`}` }));
+  }
+  for (const persona of lista(data?.responsables)) {
+    const filtro = { id: `persona:${persona.id}`, tipo: 'persona', texto: persona.nombre, persona };
+    const cuantas = notas.filter((n) => tieneFiltro(filtro, n)).length;
+    if (cuantas) salida.set(filtro.id, { ...filtro, cuantas });
+  }
+  return [...salida.values()];
+}
+
+const porNombrar = (item) => nor(textoPlano(item.texto));
+// Vale para una nota y para una decisión (lib/decisiones.js).
+function tieneFiltro(filtro, item) {
+  if (filtro.tipo === 'mes') return String(item.fecha ?? '').startsWith(filtro.mes);
+  if (filtro.tipo === 'persona') {
+    const { id, nombre } = filtro.persona;
+    return item.autorId === id || lista(item.responsableIds).includes(id) || propios(item).some((c) => c.de === nombre || c.a === nombre || (c.que === 'ausencia' && c.nombre === nombre))
+      || porNombrar(item).includes(nor(nombre)) || referenciasDe(item).some((f) => f.clase === 'persona' && f.valor === id);
+  }
+  return propios(item).some((c) => filtro.refs.has(`${c.kind}:${c.id}`)) || lista(item.cambia).some((c) => filtro.refs.has(`${c.clase}:${c.id}`))
+    || referenciasDe(item).some((f) => filtro.refs.has(`${f.clase}:${f.valor}`)) || porNombrar(item).includes(nor(filtro.texto));
+}
+
+// El que calza con el final de lo escrito, desde la tercera letra: "base bru"
+// ofrece a Bruno y conserva "base" en `deja`.
+export function filtroOfrecido(buscar, filtros, puestos = []) {
+  const palabras = [...String(buscar).matchAll(/\S+/g)];
+  const libres = filtros.filter((f) => !puestos.some((p) => p.id === f.id));
+  for (const { index } of palabras) {
+    const cola = nor(String(buscar).slice(index)).trim().replace(/\s+/g, ' ');
+    if (cola.length < LETRAS_PARA_OFRECER) return null;
+    const calza = (f) => { const t = nor(f.texto); return t.startsWith(cola) ? 2 : f.tipo !== 'mes' && ` ${t}`.includes(` ${cola}`) ? 1 : 0; };
+    const mejor = libres.map((f) => ({ f, n: calza(f) })).filter(({ n }) => n)
+      .sort((a, b) => b.n - a.n || (a.f.tipo === 'mes' && b.f.tipo === 'mes' ? b.f.mes.localeCompare(a.f.mes) : b.f.cuantas - a.f.cuantas))[0];
+    if (mejor) return { ...mejor.f, deja: String(buscar).slice(0, index).trim() };
+  }
+  return null;
+}
+
+// Lo buscado y los filtros puestos. Lo que trae el que se ofrece se suma: ver la
+// oferta nunca quita resultados.
+const cumple = (item, partes, { buscar, filtros, oferta }) => filtros.every((f) => tieneFiltro(f, item))
+  && (contiene(partes, buscar) || Boolean(oferta && tieneFiltro(oferta, item) && contiene(partes, oferta.deja)));
+
 const porId = (items) => new Map(lista(items).map((item) => [item.id, item]));
 
 function enDias(items, fechaDe) {
@@ -57,7 +126,7 @@ function enDias(items, fechaDe) {
 // primero. Las notas de una misma reunión van juntas, y las del reporte de un
 // día también: se escribieron de una sola vez. Las sueltas de un proyecto se
 // juntan bajo su nombre, la más nueva primero. `que`: nota, reunion o reporte.
-export function notasPorDia(data, { proyectoId = null, ver = 'todas', buscar = '' } = {}) {
+export function notasPorDia(data, { proyectoId = null, ver = 'todas', buscar = '', filtros = [], oferta = null } = {}) {
   const proyectos = porId(data?.proyectos);
   const personas = porId(data?.responsables);
   const notas = lista(data?.bitacora)
@@ -65,7 +134,8 @@ export function notasPorDia(data, { proyectoId = null, ver = 'todas', buscar = '
     .filter(({ nota }) => deProyecto(proyectoId)(nota) && (ES_DE[ver]?.(nota) ?? true))
     .filter(({ nota }) => {
       const proyecto = proyectos.get(nota.proyectoId);
-      return contiene([textoPlano(nota.texto), nota.titulo, proyecto?.nombre, proyecto?.codigo, personas.get(nota.autorId)?.nombre], buscar);
+      const cambiadas = propios(nota).map((c) => c.nombre);
+      return cumple(nota, [textoPlano(nota.texto), nota.titulo, proyecto?.nombre, proyecto?.codigo, personas.get(nota.autorId)?.nombre, ...cambiadas], { buscar, filtros, oferta });
     });
   return enDias(notas, ({ nota }) => nota.fecha).map(([fecha, delDia]) => {
     const hojas = new Map();
@@ -84,7 +154,7 @@ export function notasPorDia(data, { proyectoId = null, ver = 'todas', buscar = '
 }
 
 // [{ fecha, decisiones }]: las decisiones de las notas y de las reuniones.
-export function decisionesPorDia(data, { proyectoId = null, buscar = '', eventoId = null } = {}) {
+export function decisionesPorDia(data, { proyectoId = null, buscar = '', eventoId = null, filtros = [], oferta = null } = {}) {
   const proyectos = porId(data?.proyectos);
   const personas = porId(data?.responsables);
   const decisiones = registroDeDecisiones(data)
@@ -92,7 +162,8 @@ export function decisionesPorDia(data, { proyectoId = null, buscar = '', eventoI
     .filter((item) => !eventoId || item.reunion?.id === eventoId)
     .filter((item) => {
       const proyecto = proyectos.get(item.proyectoId);
-      return contiene([item.texto, ...lista(item.puntos), item.tema, proyecto?.nombre, proyecto?.codigo, ...lista(item.responsableIds).map((id) => personas.get(id)?.nombre)], buscar);
+      const cambia = lista(item.cambia).map((c) => c.nombre);
+      return cumple(item, [item.texto, ...lista(item.puntos), item.tema, proyecto?.nombre, proyecto?.codigo, ...lista(item.responsableIds).map((id) => personas.get(id)?.nombre), ...cambia], { buscar, filtros, oferta });
     });
   return enDias(decisiones, (item) => item.fecha).map(([fecha, items]) => ({ fecha, decisiones: items }));
 }
@@ -172,5 +243,16 @@ export function pendienteDeNotas(data, { proyectoId = null, personaId = null, ho
     // Quiénes tienen algo, para verlo por persona: quien más tiene, primero.
     personas: [...abiertos.flatMap((item) => item.quienes).reduce((cuenta, id) => cuenta.set(id, (cuenta.get(id) ?? 0) + 1), new Map())]
       .sort((a, b) => b[1] - a[1]).map(([id]) => id),
+  };
+}
+
+// Lo que ya pasó de su fecha va en su propio grupo, lo más antiguo primero. `era`
+// dice de cuál salió: así se cierra igual.
+export function conAtrasadoAparte({ hacer, espera, resolver, ...resto }) {
+  const grupos = { hacer, espera, resolver };
+  return {
+    ...resto,
+    atrasado: Object.entries(grupos).flatMap(([era, items]) => items.filter((x) => x.tarde).map((x) => ({ ...x, era }))).sort(porFecha),
+    ...Object.fromEntries(Object.entries(grupos).map(([grupo, items]) => [grupo, items.filter((x) => !x.tarde).map((x) => ({ ...x, era: grupo }))])),
   };
 }

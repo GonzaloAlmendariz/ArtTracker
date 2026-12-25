@@ -92,7 +92,7 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
   };
   const cambioDe = (que, t, n, mas) => ({
     que, ...(t?.kind ? { kind: t.kind, id: t.ref } : t?.tipo === 'insumo' ? { kind: 'insumo', id: t.ref } : t?.tipo === 'micro' ? { kind: 'micro', id: t.ref } : {}),
-    ...(t?.n ? { nombre: t.n } : {}), ...mas, frase: fraseDe(n),
+    ...(t?.n ? { nombre: t.n } : {}), ...mas, ...(lecturas[n].dicho && lecturas[n].op.t === t?.id ? { dicho: lecturas[n].dicho } : {}), frase: fraseDe(n),
   });
 
   for (const t of plan.t) {
@@ -149,6 +149,9 @@ function cambiosDelProyecto({ data, taller }, pid, lecturas, indiceNota) {
       if (c.tipo === 'nota') pide('acuerdo.seguimiento', { entradaId: c.ref, estado: 'resuelto' }, c.n);
       else pide('compromiso.cumplir', { entradaId: c.ref, indice: c.indice, nombre: c.titulo }, c.n);
       anota('hecha', { n: c.n }, n);
+    } else if (op.o === 'ausencia') {
+      pide('persona.registrar_ausencia', { responsableId: ids.get(op.r), desde: aIso(op.a), hasta: aIso(op.v) }, op.r);
+      anota('ausencia', { n: op.r }, n, { de: aIso(op.a), a: aIso(op.v) });
     } else if (op.o === 'llego' && suelto) {
       if (suelto.tipo === 'insumo') pide('insumo.recibir', { proyectoId: pid, insumoId: suelto.ref }, suelto.n);
       else pide('espera.cerrar', { tipo: suelto.kind, id: suelto.ref }, suelto.n);

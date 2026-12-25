@@ -136,7 +136,7 @@ const VUELTA = {
   espera: ['Dejar de esperarlo', 'Seguir esperándolo'], cita: ['Quitarla del calendario', 'Dejarla en el calendario'],
   en_espera: ['Cerrar la espera', 'Dejarla en espera'], abierta: ['Cerrar la espera', 'Dejarla abierta'],
 };
-const QUE_ES = { hecha: 'Terminada', empezo: 'En curso', pendiente: 'Pendiente nuevo', espera: 'En espera de otros', llego: 'Recibido', en_espera: 'En espera', cita: 'Reunión agendada', visto_bueno: 'Visto bueno', abierta: 'Sin fecha de cierre' };
+const QUE_ES = { hecha: 'Terminada', empezo: 'En curso', pendiente: 'Pendiente nuevo', espera: 'En espera de otros', llego: 'Recibido', en_espera: 'En espera', cita: 'Reunión agendada', visto_bueno: 'Visto bueno', abierta: 'Sin fecha de cierre', ausencia: 'Horarios' };
 
 // `leida`: lo que da `pedidosDeNota` con el plan de antes y `solo: proyectoId`.
 // Devuelve { filas, pedidosCon(elecciones) }. Cada fila es una decisión:

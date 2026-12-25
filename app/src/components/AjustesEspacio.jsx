@@ -28,10 +28,13 @@ import { actualizarAjustesCierreDia, guardarPasoTipo, quitarPasoTipo } from '../
 import { ajustesCierreDia, personasDelCierre } from '../lib/cierre-dia.js';
 import { ajustesReporteEquipo } from '../lib/reporte-equipo.js';
 import { hoyISO } from '../lib/domain.js';
+import { nombresAprendidos } from '../lib/notas-plan/nombres-aprendidos.js';
+import { aplicarLote } from '../lib/operaciones/index.js';
+import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { guardarPauta, pautasDe } from '../lib/pautas-revision.js';
 import { PLANTILLA_REPORTE_CLIENTE } from '../lib/reporte-cliente.js';
 import {
-  IconCalendario, IconCatalogos, IconDescripcion, IconEditar, IconEquipo, IconSecFicha, IconSecReporte, IconSecRevisiones,
+  IconBitacora, IconCalendario, IconCatalogos, IconDescripcion, IconEditar, IconEquipo, IconSecFicha, IconSecReporte, IconSecRevisiones,
 } from '../lib/icons.js';
 import './ajustes-espacio.css';
 import './jornada.css';
@@ -479,6 +482,28 @@ function SeccionPlantillas({ data, espacio, guardar, mutate }) {
   );
 }
 
+// Lo que se contestó dos veces igual al escribir notas. Vale para todo el equipo
+// y solo en ese proyecto.
+function SeccionNotas({ data, mutate }) {
+  const conNombres = proyectosOperativos(data.proyectos).map((p) => ({ p, nombres: nombresAprendidos(data, p.id) })).filter((x) => x.nombres.length);
+  const olvidar = (proyectoId, dicho) => mutate((d) => { const r = aplicarLote(d, [{ op: 'nota.olvidar_nombre', args: { proyectoId, dicho } }], { canal: 'interfaz' }); return r.ok ? r.datos : d; });
+  if (!conNombres.length) return <span className="espacio-vacio">Todavía no hay nombres. Se agregan al elegir dos veces la misma actividad en una nota.</span>;
+  return conNombres.map(({ p, nombres }) => (
+    <Grupo key={p.id} titulo={p.codigo || p.nombre}>
+      <ul className="espacio-lista-filas" aria-label={`Nombres en ${p.nombre}`}>
+        {nombres.map((x) => (
+          <li key={x.dicho} className="espacio-lista-fila">
+            <span className="espacio-nombre-aprendido"><strong>"{x.dicho}"</strong><span>{x.nombre}</span></span>
+            <span className="espacio-lista-acciones">
+              <Button label={`Quitar "${x.dicho}"`} variant="ghost" size="sm" isIconOnly icon={<span aria-hidden="true">×</span>} onClick={() => olvidar(p.id, x.dicho)} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Grupo>
+  ));
+}
+
 const SECCIONES = [
   { id: 'equipo', titulo: 'Equipo y acceso', Icono: IconEquipo, Cuerpo: SeccionEquipo,
     resumen: (e) => (e.equipoAbierto ? 'Abierta al equipo' : 'Cerrada al equipo') },
@@ -490,6 +515,8 @@ const SECCIONES = [
     resumen: (e) => textoJornada(e.jornada) },
   { id: 'reporte', titulo: 'Reporte del día', Icono: IconSecReporte, Cuerpo: SeccionReporte,
     resumen: () => 'Hora, equipo y tareas diarias' },
+  { id: 'notas', titulo: 'Notas', Icono: IconBitacora, Cuerpo: SeccionNotas,
+    resumen: () => 'Nombres de las actividades' },
   { id: 'revision', titulo: 'Revisión', Icono: IconSecRevisiones, Cuerpo: SeccionRevision,
     resumen: () => 'Pautas y observaciones' },
   { id: 'plantillas', titulo: 'Plantillas', Icono: IconDescripcion, Cuerpo: SeccionPlantillas,

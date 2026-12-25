@@ -7,7 +7,7 @@ import { rotuloDeOpcion, rotuloDeSugerencia } from './rotulos.jsx';
 const limpia = (frase) => frase.trim().replace(/^y\s+/i, '').replace(/[\s,;.]+$/, '');
 
 // Lo que no se pregunta de una actividad: no hay otra que elegir.
-const SIN_OTRA = new Set(['leccion', 'vencidas', 'cierra', 'quien', 'otro', 'ent', 'cita', 'tema', 'espera', 'dec']);
+const SIN_OTRA = new Set(['leccion', 'vencidas', 'cierra', 'quien', 'otro', 'ent', 'cita', 'tema', 'espera', 'dec', 'ausencia']);
 const sinOtra = (op) => SIN_OTRA.has(op.o) || Boolean(op.total) || op.ya === 'anotado';
 
 // `conFrase`: con varias, cada una dice de qué frase sale.

@@ -2,7 +2,7 @@
 // que se está escribiendo, las notas guardadas y lo que hay detrás de una fecha.
 import { Avatar } from '../../../components/ui.jsx';
 import {
-  IconAlguienDelEquipo, IconAyuda, IconDesplegar, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEntregables, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
+  IconAlguienDelEquipo, IconAusencia, IconAyuda, IconDesplegar, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEntregables, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
 } from '../../../lib/icons.js';
 import { conDia, corta, deIso, enDias } from '../../../lib/notas-plan/dias.js';
 import { TIPO_LECCION_LABEL } from '../../../lib/lecciones.js';
@@ -12,7 +12,7 @@ import { horaDicha } from '../../../lib/notas-plan/horas.js';
 export const ICONO_DE_TIPO = {
   quiza: IconAyuda, cambia: IconSecCalendario, mover: IconSecCalendario, fin: IconSecCalendario, ini: IconSecCalendario,
   sigue: IconSecEsperas, espera: IconSecEsperas, enespera: IconSecEsperas, pend: IconSeleccionar, dec: IconSecDecisiones, resp: IconTeclaPersona,
-  abierta: IconEstadoPendiente, siguen: IconSecCalendario, vencidas: IconSecCalendario, hecho: IconHecha, hechop: IconHecha, cierra: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, igual: IconFijar, ent: IconSecEntregables, cita: IconSecReuniones, tema: IconSecReuniones, solo: null,
+  abierta: IconEstadoPendiente, siguen: IconSecCalendario, vencidas: IconSecCalendario, hecho: IconHecha, hechop: IconHecha, cierra: IconHecha, llego: IconHecha, sinriesgo: IconHecha, riesgo: IconRiesgo, igual: IconFijar, ent: IconSecEntregables, cita: IconSecReuniones, tema: IconSecReuniones, ausencia: IconAusencia, solo: null,
 };
 
 // El color de lo que cambia: el del proyecto; ámbar lo que está en duda o tiene
@@ -40,6 +40,8 @@ const lasVencidas = (op, base) => {
   return suyas.length > 1 ? `También las ${suyas.length} vencidas` : `También ${suyas[0]}`;
 };
 
+// Lo que va a Horarios y no al cronograma.
+const rotuloDeAusencia = (nombre, a, v) => ({ Icono: IconAusencia, que: `${nombre} no trabaja`, dato: <b>{a === v ? conDia(a) : `${conDia(a)} al ${conDia(v)}`}</b> });
 // Un entregable, una reunión o un tema: lo que se dice y no es del cronograma.
 function rotuloFueraDelPlan(op, base) {
   const Icono = ICONO_DE_TIPO[op.o];
@@ -77,6 +79,7 @@ export function rotuloDeLectura(op, plan, base) {
     case 'cambia': return suelto(plan)?.v ? { Icono, que: suelto(plan).n, dato: <Paso de={suelto(base)?.v ? corta(suelto(base).v) : ''} a={conHora(corta(suelto(plan).v), op.hora)} /> } : null;
     case 'pend': return { Icono, que: op.q || 'Pendiente', dato: op.v ? <b>{conHora(corta(op.v), op.hora)}</b> : null, quien: nombres(op.r) };
     case 'dec': return { Icono, que: 'Decisión', dato: null };
+    case 'ausencia': return rotuloDeAusencia(op.r, op.a, op.v);
     case 'ent': case 'cita': case 'tema': return rotuloFueraDelPlan(op, base);
     case 'sobre': return !op.igual ? null : op.anotado ? { Icono: IconFijar, que: op.anotado, dato: <b>Ya anotado</b> } : t ? { Icono: IconFijar, que: t.n, dato: <b>{corta(t.b)}, sin cambios</b>, quien: t.rs } : { Icono: IconFijar, que: 'Sin cambios', dato: null };
     default: return null;
@@ -99,6 +102,7 @@ export function rotuloDeOpcion(op, base, mas) {
   if (op.o === 'espera') return { Icono: ICONO_DE_TIPO.espera, que: op.q, dato: <b>Llega el {corta(op.v)}</b>, quien: [] };
   if (op.o === 'dec') return { Icono: ICONO_DE_TIPO.dec, que: 'Anotar como decisión', dato: null, quien: [] };
   if (op.o === 'pend') return { Icono: ICONO_DE_TIPO.pend, que: op.q, dato: <b>{conHora(corta(op.v), op.hora)}</b>, quien: nombres(op.r) };
+  if (op.o === 'ausencia') return { ...rotuloDeAusencia(op.r, op.a, op.v), quien: [op.r] };
   if (op.o === 'leccion') return { Icono: op.tipo === 'repetir' ? IconHecha : IconRehacer, que: TIPO_LECCION_LABEL[op.tipo], dato: null, quien: [] };
   if (op.o === 'vencidas') return { Icono: ICONO_DE_TIPO.vencidas, que: lasVencidas(op, base), dato: <b>{cuantoSeCorre(op.k)}</b>, quien: [] };
   if (op.o === 'quien') return { Icono: IconTeclaPersona, que: op.nombre, dato: op.nombre.startsWith(op.dicho) ? null : <s>{op.dicho}</s>, quien: [op.n] };
@@ -160,6 +164,7 @@ export function rotuloDeCambio(c, { sinNombre = false } = {}) {
     case 'espera': return { Icono: IconSecEsperas, que: que || 'En espera', dato: c.a ? <b>{conHora(enCorto(c.a), c.hora)}</b> : null };
     case 'llego': return { Icono: IconHecha, que, dato: <b>Recibido</b> };
     case 'pendiente': return { Icono: IconSeleccionar, que: que || 'Pendiente', dato: c.a ? <b>{conHora(enCorto(c.a), c.hora)}</b> : null };
+    case 'ausencia': return diaValido(c.a) == null ? null : rotuloDeAusencia(c.nombre, diaValido(c.de), diaValido(c.a));
     case 'visto_bueno': return { Icono: IconSecEntregables, que, dato: <b>{c.de ? 'Visto bueno del cliente' : 'Visto bueno'}</b> };
     case 'cita': return { Icono: IconSecReuniones, que, dato: <b>{conHora(enCorto(c.a), c.hora)}</b> };
     case 'tema': return { Icono: IconSecReuniones, que, dato: <b>Siguiente reunión</b> };
@@ -178,16 +183,19 @@ export const LoQueFalta = ({ que, de, v, delEquipo }) => (
   </span>
 );
 
-// `porNombre`: con ella, la cara de quien lo tiene a su cargo.
-export function ListaDeCambios({ rotulos, porNombre = null }) {
+// `porNombre`: con ella, la cara de quien lo tiene a su cargo. `botonDe`: lo que
+// lleva el cambio que se puede abrir ({ onClick, 'aria-expanded' }) o null.
+export function ListaDeCambios({ rotulos, porNombre = null, botonDe = null }) {
   if (!rotulos.length) return null;
   return (
     <ul className="np-cambios">
       {rotulos.map(({ Icono, que, dato, falta, clave, quien, lugar }, i) => {
         const caras = porNombre ? (quien ?? []).map(porNombre).filter(Boolean) : [];
-        return <li key={clave ?? i}><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}{falta && <LoQueFalta {...falta} />}
+        const boton = botonDe?.(clave);
+        const dentro = <><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}{falta && <LoQueFalta {...falta} />}
           {lugar && <button type="button" className="np-lugar" title="Elegir otra macro" onMouseDown={(e) => e.preventDefault()} onClick={(e) => lugar.alTocar(e.currentTarget)}>En {lugar.nombre}<IconDesplegar aria-hidden="true" /></button>}
-        </span>{caras.map((r) => <Avatar key={r.id} resp={r} />)}</li>;
+        </span></>;
+        return <li key={clave ?? i}>{boton ? <button type="button" {...boton}>{dentro}<IconDesplegar className="np-cambio-abre" aria-hidden="true" /></button> : dentro}{caras.map((r) => <Avatar key={r.id} resp={r} />)}</li>;
       })}
     </ul>
   );

@@ -6,6 +6,7 @@ import { addDays, ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO, fmtCorto, hoyISO, uid } f
 import { conservarDesconocidos } from './campos-desconocidos.js';
 import { agruparMovimientosSeguidos } from './historial-actividad.js';
 import { diaDelRegistro } from './momento-dia.js';
+import { proyectoFinalizado } from './project-lifecycle.js';
 
 export const TIPOS_LECCION = Object.freeze(['repetir', 'mejorar']);
 export const TIPO_LECCION_LABEL = Object.freeze({ repetir: 'Funcionó bien', mejorar: 'Por mejorar' });
@@ -144,3 +145,31 @@ export const descartarLeccionDe = (clave) => (d) => {
   const coleccion = COLECCION_DE[kind];
   return { ...d, [coleccion]: d[coleccion].map((x) => (x.id === id ? { ...x, sinLeccion: true } : x)) };
 };
+
+// ── A quién le sirve ─────────────────────────────────────────────────────────
+// Una lección es de una etapa: le sirve a los estudios que están en esa etapa o
+// en la anterior. El trabajo interno del equipo no tiene etapas de estudio.
+const DIAS_TRAS_CAMBIAR = 14;
+const LECCIONES_POR_PROYECTO = 2;
+function faltanEtapas(leccion, proyecto) {
+  if (proyecto.id === leccion.proyectoId || proyecto.naturaleza === 'frente' || proyectoFinalizado(proyecto)) return null;
+  if (proyecto.etapaEstudioRevisionPendiente || (proyecto.leccionesNoAplican ?? []).includes(leccion.id)) return null;
+  const faltan = ETAPAS_ESTUDIO.indexOf(leccion.etapa) - ETAPAS_ESTUDIO.indexOf(proyecto.etapaEstudio);
+  return faltan === 0 || faltan === 1 ? faltan : null;
+}
+export const proyectosDeLeccion = (d, leccion) => (d.proyectos ?? []).filter((p) => faltanEtapas(leccion, p) != null);
+
+// Las de otros estudios que ve un proyecto cuando acaba de cambiar de etapa: dos
+// como máximo, primero las de la etapa que empieza.
+export function leccionesParaElProyecto(d, proyecto, hoy = hoyISO()) {
+  const cambio = (proyecto.historialEtapasEstudio ?? []).at(-1);
+  if (!cambio || cambio.hacia !== proyecto.etapaEstudio || diaDelRegistro(cambio.fecha) < addDays(hoy, -DIAS_TRAS_CAMBIAR)) return [];
+  return (d.lecciones ?? []).map((leccion) => ({ leccion, faltan: faltanEtapas(leccion, proyecto) })).filter((x) => x.faltan != null)
+    .sort((a, b) => a.faltan - b.faltan || String(b.leccion.fecha).localeCompare(String(a.leccion.fecha)))
+    .slice(0, LECCIONES_POR_PROYECTO).map((x) => x.leccion);
+}
+
+export const leccionNoAplica = (proyectoId, leccionId) => (d) => ({
+  ...d,
+  proyectos: d.proyectos.map((p) => (p.id === proyectoId ? { ...p, leccionesNoAplican: [...new Set([...(p.leccionesNoAplican ?? []), leccionId])] } : p)),
+});

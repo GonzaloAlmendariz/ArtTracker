@@ -40,3 +40,16 @@ export function detrasDeLaFecha(data, { kind, ref }) {
   }
   return salida.sort((x, y) => (x.fecha === y.fecha ? String(y.cuando).localeCompare(String(x.cuando)) : x.fecha < y.fecha ? 1 : -1));
 }
+
+// Las fechas por las que pasó una actividad, de la primera a la de ahora, o null si
+// nunca cambió. `movidas`: cuántas otras arrastró la nota desde la que se mira.
+const ES_DIA = /^\d{4}-\d{2}-\d{2}$/;
+export function recorridoDeFecha(data, { kind, ref, nota = null }) {
+  const pasos = detrasDeLaFecha(data, { kind, ref }).reverse()
+    .flatMap((x) => x.cambios.filter((c) => c.que === 'fecha' && ES_DIA.test(c.de ?? '') && ES_DIA.test(c.a ?? '') && c.de !== c.a).map(({ de, a }) => ({ de, a, dia: x.fecha, frase: x.frase })))
+    .filter((p, i, todos) => p.a !== todos[i - 1]?.a);
+  if (!pasos.length) return null;
+  const primera = pasos[0].de;
+  const dias = Math.round((Date.parse(pasos.at(-1).a) - Date.parse(primera)) / 86_400_000);
+  return { primera, pasos, dias, movidas: new Set((nota?.plan ?? []).filter((c) => c.arrastre).map((c) => `${c.kind}:${c.id}`)).size };
+}

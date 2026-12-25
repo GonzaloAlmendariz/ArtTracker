@@ -10,9 +10,10 @@ import MenuMas from '../../components/MenuMas.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { Avatar, EmptyState, IconButton, ViewToolbar } from '../../components/ui.jsx';
 import { fmtCorto } from '../../lib/domain.js';
-import { APRENDIZAJE_LABEL, delLeccion, leccionesPorEtapa, TIPO_LECCION_LABEL, TIPOS_LECCION } from '../../lib/lecciones.js';
-import { IconEditar, IconEliminar, IconHecha, IconLibro, IconProyectos, IconRehacer } from '../../lib/icons.js';
+import { APRENDIZAJE_LABEL, delLeccion, leccionesPorEtapa, proyectosDeLeccion, TIPO_LECCION_LABEL, TIPOS_LECCION } from '../../lib/lecciones.js';
+import { IconCerrar, IconEditar, IconEliminar, IconHecha, IconLibro, IconProyectos, IconRehacer } from '../../lib/icons.js';
 import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.js';
+import { quitarLeccionDe } from './quitar-leccion.js';
 import FormularioLeccion from './FormularioLeccion.jsx';
 import LeccionesPorRegistrar from './LeccionesPorRegistrar.jsx';
 import ProyectosEnBarra, { conColor } from './ProyectosEnBarra.jsx';
@@ -26,7 +27,7 @@ const ICONO_TIPO = { repetir: IconHecha, mejorar: IconRehacer };
 const CABEN_SIN_BUSCAR = 6;
 // La misma forma que una nota: de qué proyecto es arriba y, debajo, lo escrito.
 // Con ancho, lo que pasó y lo que se aprendió van uno al lado del otro.
-function Leccion({ leccion, proyecto, autor, acciones, recientes }) {
+function Leccion({ leccion, sirveA, proyecto, autor, acciones, recientes }) {
   const Icono = ICONO_TIPO[leccion.tipo];
   const textos = [
     leccion.quepaso && ['Situación', leccion.quepaso],
@@ -45,11 +46,18 @@ function Leccion({ leccion, proyecto, autor, acciones, recientes }) {
         <IconButton label={`Editar la lección: ${leccion.titulo}`} tooltip="Editar" Icon={IconEditar} onClick={() => acciones.editar(leccion)} />
         <MenuMas label={`Más acciones de la lección: ${leccion.titulo}`} items={[
           ...(proyecto ? [{ label: 'Ver el proyecto', icon: <IconProyectos aria-hidden="true" />, onClick: () => acciones.abrirProyecto?.(proyecto.id) }, { type: 'divider' }] : []),
+          ...(sirveA.length ? [...sirveA.map((p) => ({ label: `No aplica a ${p.codigo || p.nombre}`, icon: <IconCerrar aria-hidden="true" />, onClick: () => acciones.noAplica(leccion, p) })), { type: 'divider' }] : []),
           { label: 'Eliminar', icon: <IconEliminar aria-hidden="true" />, onClick: () => acciones.eliminar(leccion) },
         ]} />
       </header>
       <h3>{leccion.titulo}</h3>
       {textos.length > 0 && <dl>{textos.map(([rotulo, texto]) => <div key={rotulo}><dt>{rotulo}</dt><dd>{texto}</dd></div>)}</dl>}
+      {sirveA.length > 0 && (
+        <div className="lec-sirve">
+          <span>{sirveA.length === 1 ? 'Proyecto que llega a esta etapa' : 'Proyectos que llegan a esta etapa'}</span>
+          {sirveA.map((p) => <button key={p.id} type="button" style={conColor(p)} title={`Ver ${p.nombre}`} onClick={() => acciones.abrirProyecto?.(p.id)}><IconoProyecto proyecto={p} size="compacto" /><span>{p.nombre}</span></button>)}
+        </div>
+      )}
     </article>
   );
 }
@@ -81,7 +89,7 @@ export default function LeccionesAprendidas({ data, mutate, modos, proyectoId, a
     { tipo },
   );
   const recientes = useRecienAgregados(lecciones.map((l) => l.id));
-  const acciones = { abrirProyecto, editar: setEditando, eliminar: setEliminando };
+  const acciones = { abrirProyecto, editar: setEditando, eliminar: setEliminando, noAplica: (leccion, proyecto) => quitarLeccionDe({ data, mutate, toast, leccion, proyecto }) };
 
   return (
     <>
@@ -106,7 +114,7 @@ export default function LeccionesAprendidas({ data, mutate, modos, proyectoId, a
               <section key={g.etapa} className="nt-dia lec-etapa" aria-labelledby={`lec-${g.etapa}`}>
                 <h2 id={`lec-${g.etapa}`} className="nt-fecha"><span className="es-sola">{g.nombre}</span></h2>
                 <div className="nt-hoja">
-                  {g.lecciones.map((l) => <Leccion key={l.id} leccion={l} proyecto={proyectos.get(l.proyectoId)} autor={personas.get(l.autorId)} acciones={acciones} recientes={recientes} />)}
+                  {g.lecciones.map((l) => <Leccion key={l.id} leccion={l} sirveA={proyectosDeLeccion(data, l)} proyecto={proyectos.get(l.proyectoId)} autor={personas.get(l.autorId)} acciones={acciones} recientes={recientes} />)}
                 </div>
               </section>
             ))}

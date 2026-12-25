@@ -25,6 +25,7 @@ import { planDeRonda, siguienteNumero } from './rondas.js';
 import { faltaParaEnviar, llevaRevision } from './antes-de-enviar.js';
 import { esDeQuienElabora, microHasta, pasoDeEnvio, pasoDeRevision, pasosDelProducto, pasosEnviados, ultimaRevisionHecha } from './pasos-del-producto.js';
 import { AVISOS_DEL_CRONOGRAMA, riesgosDeCascada } from './cascada.js';
+import { comoSeDijo } from './notas-plan/nombres-aprendidos.js';
 import { planDeNotaSeguro } from './plan-de-nota.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
@@ -2246,6 +2247,12 @@ const normalizarEntradaManual = (d, entrada, { autorSinCambios = false } = {}) =
     ...(entrada.plan ? planDeNotaSeguro(entrada.plan) : {}),
   };
 };
+// Quita de las notas de un proyecto lo aprendido con esas palabras; lo demás queda.
+export const olvidarNombreDeActividad = (proyectoId, dicho) => (d) => ({
+  ...d,
+  bitacora: d.bitacora.map((n) => (n.proyectoId !== proyectoId || !n.plan?.some((c) => c.dicho && comoSeDijo(c.dicho) === dicho) ? n
+    : { ...n, plan: n.plan.map((c) => { const { dicho: suyo, ...resto } = c; return suyo && comoSeDijo(suyo) === dicho ? resto : c; }) })),
+});
 export const anotarPlanDeEntrada = (id, plan) => (d) => {
   const limpio = planDeNotaSeguro(plan);
   return limpio.plan ? { ...d, bitacora: patchList(d.bitacora, id, limpio) } : d;

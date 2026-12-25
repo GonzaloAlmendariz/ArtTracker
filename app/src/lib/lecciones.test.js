@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addLeccion, delLeccion, descartarLeccionDe, leccionDeActividad, leccionesPorEtapa, leccionesPorRegistrar, normalizarLeccion, updLeccion } from './lecciones.js';
-import { migrarDatos } from './domain.js';
+import { ETAPAS_ESTUDIO, migrarDatos } from './domain.js';
 
 const base = () => ({
   proyectos: [{ id: 'p1', nombre: 'Encuesta' }],
@@ -70,4 +70,26 @@ test('una actividad que terminó con varios cambios de fecha propone su lección
   assert.deepEqual(leccionesPorRegistrar(addLeccion({ ...leccion, etapa: 'campo' })(d), { hoy }), [], 'registrada, no se repite');
   assert.deepEqual(leccionesPorRegistrar(descartarLeccionDe(propuesta.clave)(d), { hoy }), [], 'descartada, no vuelve');
   assert.deepEqual(leccionesPorRegistrar(d, { hoy: '2027-03-01' }), [], 'después de un mes ya no se propone');
+});
+
+test('una lección le sirve a los estudios que llegan a su etapa, salvo donde no aplica', async () => {
+  const { leccionesParaElProyecto, leccionNoAplica, proyectosDeLeccion } = await import('./lecciones.js');
+  const [e0, e1, e2] = ETAPAS_ESTUDIO;
+  const cambio = (hacia, fecha) => [{ id: 'x', desde: null, hacia, fecha }];
+  const d = {
+    proyectos: [
+      { id: 'a', nombre: 'A', etapaEstudio: e2 },
+      { id: 'b', nombre: 'B', etapaEstudio: e1, historialEtapasEstudio: cambio(e1, '2026-12-20') },
+      { id: 'c', nombre: 'C', etapaEstudio: e0, historialEtapasEstudio: cambio(e0, '2026-11-01') },
+      { id: 'd', nombre: 'D', etapaEstudio: e1, naturaleza: 'frente' },
+    ],
+    lecciones: ['1', '2', '3'].map((n) => ({ id: `l${n}`, proyectoId: 'a', etapa: n === '3' ? e2 : e1, tipo: 'mejorar', titulo: n, fecha: `2026-12-0${n}` })),
+  };
+  assert.deepEqual(proyectosDeLeccion(d, d.lecciones[0]).map((p) => p.id), ['b', 'c']);
+  // Dos como máximo, primero las de la etapa que empieza y las más nuevas.
+  assert.deepEqual(leccionesParaElProyecto(d, d.proyectos[1], '2026-12-25').map((l) => l.id), ['l2', 'l1']);
+  // Pasados los días del cambio ya no salen en el proyecto.
+  assert.deepEqual(leccionesParaElProyecto(d, d.proyectos[2], '2026-12-25'), []);
+  const sin = leccionNoAplica('b', 'l2')(d);
+  assert.deepEqual(leccionesParaElProyecto(sin, sin.proyectos[1], '2026-12-25').map((l) => l.id), ['l1', 'l3']);
 });

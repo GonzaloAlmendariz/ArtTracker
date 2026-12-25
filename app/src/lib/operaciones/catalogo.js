@@ -11,6 +11,8 @@
 import { bloqueoFinalizacionActividad, DIAS_POR_TERMINAR, diffDays, ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, ETAPAS_ESTUDIO, fechasDeEvento, feriadosSet, fmtCorto, fmtLargo, rangoMicro, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { compromisosDeEntrada } from '../compromisos.js';
+import { conReemplazo, decisionesPorReemplazar, registroDeDecisiones, sinReemplazo } from '../decisiones.js';
+import { leccionNoAplica } from '../lecciones.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
@@ -26,6 +28,7 @@ import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEn
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
 import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, MAX_RESPUESTA, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
+import { nombresAprendidos } from '../notas-plan/nombres-aprendidos.js';
 import { MAX_DIAS_AUSENCIA, problemaDeAusencia, semanasDeAusencia, textoAusencia } from '../ausencias.js';
 import { enCorreccion, fechaQueVence, operacionDelPedido, pedidoDe } from '../pedidos-de-plazo.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
@@ -212,6 +215,33 @@ const definiciones = [
     resumen: (a) => `Lo que cambió la nota ${a.entradaId}`,
   },
   {
+    nombre: 'nota.olvidar_nombre',
+    grupo: 'notas',
+    publica: false,
+    titulo: 'Olvidar cómo se le dice a una actividad',
+    descripcion: 'Las notas dejan de proponer primero esa actividad al escribir esas palabras.',
+    esquema: objeto({ proyectoId: ID, dicho: TEXTO(60) }, ['proyectoId', 'dicho']),
+    construir: ({ proyectoId, dicho }, d) => {
+      if (!nombresAprendidos(d, proyectoId).some((x) => x.dicho === dicho)) falla('Ese nombre ya no está en la lista', 'sin_efecto');
+      return mut.olvidarNombreDeActividad(proyectoId, dicho);
+    },
+    resumen: (a) => `Olvidar "${a.dicho}"`,
+  },
+  {
+    nombre: 'leccion.no_aplica',
+    grupo: 'notas',
+    publica: false,
+    titulo: 'Una lección no aplica a un proyecto',
+    descripcion: 'Deja de proponer esa lección en ese proyecto. La lección no cambia.',
+    esquema: objeto({ proyectoId: ID, leccionId: ID }, ['proyectoId', 'leccionId']),
+    construir: ({ proyectoId, leccionId }, d) => {
+      proyecto(d, proyectoId);
+      if (!(d.lecciones ?? []).some((l) => l.id === leccionId)) falla('Esa lección ya no está', 'no_encontrado');
+      return leccionNoAplica(proyectoId, leccionId);
+    },
+    resumen: (a, d) => `La lección no aplica a "${nombreDe(proyecto(d, a.proyectoId))}"`,
+  },
+  {
     nombre: 'reunion.registrar',
     grupo: 'notas',
     titulo: 'Registrar una reunión',
@@ -319,6 +349,36 @@ const definiciones = [
       };
     },
     resumen: (a) => `Encargo "${a.nombre}": ${a.fecha ? `para el ${a.fecha}` : a.respuesta === 'terminado' ? 'terminado' : 'ya no va'}`,
+  },
+
+  // Decisiones que dejan sin efecto a otra. Las dos quedan en su día.
+  {
+    nombre: 'decision.reemplazar',
+    grupo: 'notas',
+    publica: false,
+    titulo: 'Reemplazar una decisión anterior',
+    descripcion: 'Une una decisión de una nota con la anterior que deja sin efecto.',
+    esquema: objeto({ entradaId: ID, decision: TEXTO(3000), anteriorId: TEXTO(300) }, ['entradaId', 'decision', 'anteriorId']),
+    construir: ({ entradaId, decision, anteriorId }, d) => {
+      const nota = (d.bitacora ?? []).find((e) => e.id === entradaId) ?? falla(`No existe la nota ${entradaId}`, 'no_encontrado');
+      const anterior = decisionesPorReemplazar(d, { proyectoId: nota.proyectoId, fecha: nota.fecha, entradaId }).find((x) => x.id === anteriorId);
+      if (!anterior) falla('Esa decisión ya no está o ya fue reemplazada', 'conflicto');
+      return conReemplazo(entradaId, decision, anterior);
+    },
+    resumen: (a) => `"${a.decision}" reemplaza a una decisión anterior`,
+  },
+  {
+    nombre: 'decision.separar',
+    grupo: 'notas',
+    publica: false,
+    titulo: 'Separar una decisión de la anterior',
+    descripcion: 'Quita la unión entre una decisión y la que reemplazaba. Las dos vuelven a estar vigentes.',
+    esquema: objeto({ entradaId: ID, decision: TEXTO(3000) }, ['entradaId', 'decision']),
+    construir: ({ entradaId, decision }, d) => {
+      if (!registroDeDecisiones(d).some((x) => x.entradaId === entradaId && x.antes?.decision === decision)) falla('Esa decisión ya no está unida a otra', 'sin_efecto');
+      return sinReemplazo(entradaId, decision);
+    },
+    resumen: (a) => `Separar "${a.decision}" de la anterior`,
   },
 
   // Plan
@@ -734,6 +794,20 @@ const definiciones = [
       return mut.dejarAvisoDelCronograma({ kind: a.tipo, id: a.id, aviso: a.aviso, dejar: a.dejar ?? true, hoy: ctx.hoy });
     },
     resumen: (a, d) => `${a.dejar === false ? 'Mostrar' : 'Dejar como está'} el aviso ${a.aviso === 'fecha' ? 'de fecha probable' : 'del vínculo'} de "${nombreDe(actividad(d, a.tipo, a.id))}"`,
+  },
+  {
+    nombre: 'espera.reprogramar',
+    grupo: 'esperas',
+    titulo: 'Cambiar para cuándo se espera la respuesta',
+    descripcion: 'Pone o cambia el día en que debería llegar lo que espera una macro o micro. Desde cuándo se espera no cambia.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, hasta: DIA }, ['tipo', 'id', 'hasta']),
+    construir: (a, d) => {
+      const { espera } = actividad(d, a.tipo, a.id);
+      if (!espera || espera.llegoEn) falla('La actividad no tiene una espera abierta', 'conflicto');
+      const patch = { espera: { ...espera, hasta: a.hasta } };
+      return a.tipo === 'macro' ? mut.updMacro(a.id, patch) : mut.updMicro(a.id, patch);
+    },
+    resumen: (a, d) => `Lo que espera "${nombreDe(actividad(d, a.tipo, a.id))}" llega el ${a.hasta}`,
   },
   {
     nombre: 'espera.cerrar',

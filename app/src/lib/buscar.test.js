@@ -30,3 +30,18 @@ test('marca lo que coincide aunque lleve tilde', () => {
   assert.deepEqual(tramosDeCoincidencia('Hoy', ''), [{ texto: 'Hoy', marca: false }]);
   assert.deepEqual(tramosDeCoincidencia('', 'x'), []);
 });
+
+test('con una letra mal sale lo más parecido; lo escrito bien no cambia', () => {
+  const f = fuenteDeBusqueda(items);
+  assert.deepEqual(ids(f.search('infrome de camop')), ['b']);
+  assert.deepEqual(ids(f.search('infrome')), ['b', 'c']);
+  assert.deepEqual(ids(f.search('escribri')), ['a']);
+  // Un código no se adivina.
+  assert.deepEqual(ids(f.search('SAT-2025')), []);
+});
+
+test('"lo de" no cuenta, y lo que sale de la frase no se repite', () => {
+  const f = fuenteDeBusqueda(items, { frases: (q) => (q === 'informe' ? [items[2]] : []) });
+  assert.deepEqual(ids(f.search('lo del informe')), ['b', 'c']);
+  assert.deepEqual(ids(f.search('informe')), ['c', 'b']);
+});
