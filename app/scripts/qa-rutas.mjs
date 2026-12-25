@@ -3,6 +3,7 @@
 // la preparación de una página con datos de demostración en tema claro.
 import process from 'node:process';
 import { NAVIGATION_MODULES } from '../src/app/navigation.js';
+import { diaDeTrabajo, esDiaHabil } from '../src/lib/domain.js';
 
 // Modos de vista que viven en la URL: cada uno es otra composición.
 export const MODOS = {
@@ -332,14 +333,14 @@ export async function abrirNavegador() {
     : { channel: 'chrome' });
 }
 
-// Un sábado o domingo, el reporte del equipo no pide nada (nadie trabaja en la
-// demo) y los escenarios que lo recorren no encuentran qué marcar. La página
-// de prueba vive entonces en el viernes anterior, a la misma hora: la demo se
-// arma alrededor de «hoy» y queda igual de rica.
+// Un sábado, un domingo o un feriado, el reporte del equipo no pide nada (nadie
+// trabaja en la demo) y los escenarios que lo recorren no encuentran qué marcar.
+// La página de prueba vive entonces en el último día de trabajo, a la misma hora:
+// la demo se arma alrededor de «hoy» y queda igual de rica.
 export function diaHabilDePrueba(ahora = new Date()) {
-  const dia = ahora.getDay();
-  if (dia !== 0 && dia !== 6) return null;
-  return new Date(ahora.getTime() - (dia === 6 ? 1 : 2) * 86400000);
+  let dia = ahora;
+  while (!esDiaHabil(diaDeTrabajo(dia))) dia = new Date(dia.getTime() - 86400000);
+  return dia === ahora ? null : dia;
 }
 
 // Deja la página en ?demo, tema claro, y devuelve el id del primer proyecto.
@@ -366,7 +367,7 @@ export async function prepararPagina(pagina, base) {
   const habil = diaHabilDePrueba();
   if (habil) {
     await pagina.clock.install({ time: habil });
-    console.log(`Fin de semana: la prueba corre como si fuera ${habil.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'short' })}.`);
+    console.log(`Hoy no se trabaja: la prueba corre como si fuera ${habil.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'short' })}.`);
   }
   await pagina.goto(`${base}/?demo`);
   await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
