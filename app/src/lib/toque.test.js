@@ -32,3 +32,15 @@ test('el segundo clic de un doble clic no cae en lo que quedó detrás', () => {
   pasar();
   assert.equal(llega(ventana, 'click'), true);
 });
+
+test('un segundo Enter tampoco, y las demás teclas sí llegan', () => {
+  const ventana = ventanaFalsa();
+  ignorarSegundoClic(ventana);
+  const tecla = (key) => {
+    const evento = Object.assign(new Event('keydown', { cancelable: true }), { key });
+    ventana.dispatchEvent(evento);
+    return !evento.defaultPrevented;
+  };
+  assert.equal(tecla('Enter'), false);
+  assert.equal(tecla('Escape'), true);
+});

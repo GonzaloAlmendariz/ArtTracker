@@ -68,6 +68,7 @@ import EnCurso from './EnCurso.jsx';
 import AvisoBorrador from '../../components/AvisoBorrador.jsx';
 import { useBorrador } from '../../components/useBorrador.js';
 import { borrarBorrador, guardarBorrador, leerBorrador, soloVigentes } from '../../lib/borrador.js';
+import { ignorarSegundoClic } from '../../lib/toque.js';
 import EscribirEvento, { AvisosDelEvento, SugerenciaDeReunion, cambiosDeSugerencia, sinQuitadas } from './EscribirEvento.jsx';
 import { ID_BORRADOR, esBorrador, propuestaDeTitulo } from '../../lib/evento-borrador.js';
 import { sugerenciaDeReuniones } from '../../lib/reunion-anterior.js';
@@ -2440,7 +2441,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         <EscribirEvento key={renglon.mostrado.clave} ref={renglonRef} data={data} eventos={eventosGuardados} inicial={renglon.mostrado}
           saliendo={renglon.saliendo} alTerminar={renglon.terminar}
           onBorrador={setBorrador}
-          onGuardar={(...args) => { const r = guardar(...args); nuevoEventoRef.current?.focus({ preventScroll: true }); return r; }}
+          onGuardar={(...args) => { const r = guardar(...args); nuevoEventoRef.current?.focus({ preventScroll: true }); ignorarSegundoClic(); return r; }}
           onDetalles={(campos) => { cerrarRenglon(); setFormulario(campos); }}
           onCancelar={() => { cerrarRenglon({ volver: true }); nuevoEventoRef.current?.focus(); }} />
       )}

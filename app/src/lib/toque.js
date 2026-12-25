@@ -22,12 +22,17 @@ export function ignorarRestoDelToque(ventana = window) {
   ventana.addEventListener('pointerdown', soltar, true);
 }
 
-// Tras un botón que cierra su ventana, el segundo clic de un doble clic no cuenta.
+// Tras un botón que cierra su ventana, el segundo clic de un doble clic no cuenta,
+// ni un segundo Enter, que caería en el botón que recibe el foco.
 const DOBLE_CLIC = 400;
 export function ignorarSegundoClic(ventana = window) {
-  const parar = (evento) => { evento.preventDefault(); evento.stopPropagation(); };
+  const parar = (evento) => {
+    if (evento.type === 'keydown' && evento.key !== 'Enter') return;
+    evento.preventDefault();
+    evento.stopPropagation();
+  };
   const opciones = { capture: true };
-  const tipos = ['pointerdown', 'mousedown', 'click', 'dblclick'];
+  const tipos = ['pointerdown', 'mousedown', 'click', 'dblclick', 'keydown'];
   for (const tipo of tipos) ventana.addEventListener(tipo, parar, opciones);
   ventana.setTimeout(() => { for (const tipo of tipos) ventana.removeEventListener(tipo, parar, opciones); }, DOBLE_CLIC);
 }
