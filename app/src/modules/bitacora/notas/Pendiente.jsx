@@ -1,7 +1,7 @@
-// Lo que las notas dejaron pendiente, al lado de ellas: por hacer, en espera y
-// por resolver. El círculo lo da por cerrado (con Deshacer) y "…" lleva a la
+// Lo que las notas dejaron pendiente, al lado de ellas: lo atrasado, por hacer,
+// en espera y por resolver. El círculo lo da por cerrado (con Deshacer) y "…" lleva a la
 // nota o al plan; lo que se puede cambiar se pide con "Editar".
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -16,14 +16,15 @@ import { Avatar } from '../../../components/ui.jsx';
 import { useEfectoAlCumplir } from '../../../components/useEfectoAlCumplir.jsx';
 import { propuestaParaCompromiso } from '../../../lib/acordado.js';
 import { alternarCompromiso } from '../../../lib/bitacora-format.js';
+import { conAtrasadoAparte } from '../../../lib/notas-del-area.js';
 import { COLECCIONES_OPERACION } from '../../../lib/deshacer.js';
-import { IconActual, IconBandera, IconBitacora, IconCronograma, IconDesplegar, IconEditar } from '../../../lib/icons.js';
+import { IconActual, IconBandera, IconBitacora, IconCronograma, IconDesplegar, IconEditar, IconSecCalendario } from '../../../lib/icons.js';
 import * as mut from '../../../lib/mutators.js';
 import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { aplicarLote } from '../../../lib/operaciones/index.js';
 import { responsablesActivos } from '../../../lib/team-management.js';
 
-const GRUPOS = [['hacer', 'Por hacer'], ['espera', 'En espera'], ['resolver', 'Por resolver']];
+const GRUPOS = [['atrasado', 'Atrasado'], ['hacer', 'Por hacer'], ['espera', 'En espera'], ['resolver', 'Por resolver']];
 const dia = (iso) => conDia(deIso(iso));
 
 function cuando(item, grupo, hoy) {
@@ -72,6 +73,30 @@ const ESTADOS = [
   { value: 'registrado', label: 'Ya no seguirlo' },
 ];
 
+// Para cuándo es, o cuándo llega: la operación que lo cambia, o null si esa línea
+// no lleva fecha propia (una actividad se mueve en el plan).
+function pedidoDeFecha(item, fecha, nota) {
+  switch (item.clase) {
+    case 'compromiso': return nota && mut.entradaBitacoraEditable(nota) ? { op: 'compromiso.fijar_fecha', args: { entradaId: nota.id, indice: Number(item.id.split(':').at(-1)), fecha } } : null;
+    case 'nota': return { op: 'acuerdo.seguimiento', args: { entradaId: item.ref, fecha } };
+    case 'insumo': return { op: 'insumo.reprogramar', args: { proyectoId: item.proyectoId, insumoId: item.ref, esperadoPara: fecha } };
+    default: return item.grupo === 'espera' ? { op: 'espera.reprogramar', args: { tipo: item.clase, id: item.ref, hasta: fecha } } : null;
+  }
+}
+
+// Llega ya abierto: se pidió desde "…".
+function CambiarFecha({ item, alElegir, alCancelar }) {
+  const boton = useRef(null);
+  useEffect(() => { boton.current?.click(); }, []);
+  return (
+    <div className="nt-editar">
+      <div className="nt-editar-fecha"><span>{ROTULO_FECHA[item.grupo]}</span><SelectorFecha etiqueta={ROTULO_FECHA[item.grupo]} valor={item.fecha} onCambio={alElegir} refDisparador={boton} /></div>
+      <div className="nt-editar-botones"><Button label="Cancelar" variant="ghost" onClick={alCancelar} /></div>
+    </div>
+  );
+}
+const ROTULO_FECHA = { hacer: 'Fecha', espera: 'Llega el', resolver: 'Fecha de revisión' };
+
 function EditarAsunto({ item, data, alGuardar, alCancelar }) {
   const [forma, setForma] = useState({ estado: item.estado, responsableId: item.quienes[0] ?? '', fecha: item.fecha });
   const personas = [{ value: '', label: 'Sin responsable' }, ...responsablesActivos(data).map((r) => opcionPersona(r))];
@@ -85,7 +110,7 @@ function EditarAsunto({ item, data, alGuardar, alCancelar }) {
   );
 }
 
-function Linea({ item, data, mutate, hoy, conProyecto, sale, senalada, conDestino, alCerrar, alEditar, alVerNota, alSenalar }) {
+function Linea({ item, data, mutate, hoy, conProyecto, sale, senalada, conDestino, alCerrar, alEditar, alFechar, alVerNota, alSenalar }) {
   const irA = useIrA();
   const [abierto, setAbierto] = useState(null);
   const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
@@ -94,6 +119,7 @@ function Linea({ item, data, mutate, hoy, conProyecto, sale, senalada, conDestin
   const resuelto = item.grupo === 'resueltos';
   const accion = resuelto ? 'Volver a abrir' : { espera: 'Ya llegó', resolver: 'Marcar como resuelto' }[item.grupo] ?? 'Marcar como hecho';
   const nota = data.bitacora.find((e) => e.id === item.entradaId);
+  const conFecha = !resuelto && Boolean(pedidoDeFecha(item, hoy, nota));
   const cabePlan = useMemo(() => item.clase === 'compromiso' && !resuelto
     && Boolean(propuestaParaCompromiso(data, { entradaId: item.entradaId, linea: item.compromiso?.linea ?? item.linea }, hoy)), [data, item, hoy, resuelto]);
   const enPlan = ['micro', 'macro'].includes(item.clase) ? `plan-trabajo?actividad=${encodeURIComponent(`${item.clase}:${item.ref}`)}` : item.clase === 'insumo' ? 'insumos-entregables' : null;
@@ -118,18 +144,22 @@ function Linea({ item, data, mutate, hoy, conProyecto, sale, senalada, conDestin
             {conProyecto && proyecto && <span title={proyecto.nombre}><IconoProyecto proyecto={proyecto} size="micro" />{proyecto.codigo || proyecto.nombre}</span>}
             {item.de && <span>{item.de}</span>}
             {plazo && <span className={item.tarde ? 'es-tarde' : ''}>{plazo}</span>}
+            {/* Tocar aquí no lleva a la nota. */}
+            {!plazo && conFecha && !sale && !abierto && <span onClick={(e) => e.stopPropagation()}><SelectorFecha className="nt-poner-fecha" etiqueta={ROTULO_FECHA[item.grupo]} texto="Fecha" onCambio={(fecha) => fecha && alFechar(item, fecha)} /></span>}
           </small>
         </div>
         {quienes.length > 0 && <span className="lin-quienes">{quienes.slice(0, 2).map((r) => <Avatar key={r.id} resp={r} title={r.nombre} />)}</span>}
         {!sale && !abierto && (
           <MenuMas label={`Más acciones: ${item.textos[0]}`} items={[
             ...(item.clase === 'nota' && !resuelto ? [{ label: 'Editar', icon: <IconEditar aria-hidden="true" />, onClick: () => setAbierto('editar') }] : []),
+            ...(conFecha && item.fecha && item.clase !== 'nota' ? [{ label: 'Cambiar la fecha', icon: <IconSecCalendario aria-hidden="true" />, onClick: () => setAbierto('fecha') }] : []),
             ...(cabePlan ? [{ label: 'Pasar al plan', icon: <IconCronograma aria-hidden="true" />, onClick: () => setAbierto('plan') }] : []),
             ...(nota ? [{ label: 'Ver la nota', icon: <IconBitacora aria-hidden="true" />, onClick: () => alVerNota(nota) }] : []),
             ...(enPlan ? [{ label: item.clase === 'insumo' ? 'Ver en el proyecto' : 'Ver en el plan', icon: <IconCronograma aria-hidden="true" />, onClick: () => irA(`/proyectos/${encodeURIComponent(item.proyectoId)}/${enPlan}`, { nombre: item.textos[0] }) }] : []),
           ]} />
         )}
         {abierto === 'editar' && <EditarAsunto item={item} data={data} alCancelar={() => setAbierto(null)} alGuardar={(forma) => { alEditar(item, forma); setAbierto(null); }} />}
+        {abierto === 'fecha' && <CambiarFecha item={item} alCancelar={() => setAbierto(null)} alElegir={(fecha) => { setAbierto(null); if (fecha && fecha !== item.fecha) alFechar(item, fecha); }} />}
         {abierto === 'plan' && <div className="nt-al-plan"><PasarAlPlan data={data} mutate={mutate} compromiso={{ entradaId: item.entradaId, linea: item.compromiso?.linea ?? item.linea }} alCerrar={() => setAbierto(null)} /></div>}
       </div>
     </li>
@@ -152,16 +182,16 @@ function Grupo({ titulo, sinTitulo = false, items, aLaVista, abiertoPor, dibujar
   );
 }
 
-// En una columna las notas van debajo: se ve un grupo a la vez, con su cifra.
+// En una columna las notas van debajo: se ve lo atrasado y la cifra de cada grupo,
+// que se abre y se cierra al tocarla.
 function Casillas({ grupos, elegido, alElegir }) {
   return (
     <div className="nt-casillas" role="group" aria-label="Filtrar pendientes">
-      {GRUPOS.filter(([grupo]) => grupos[grupo].length > 0).map(([grupo, titulo]) => {
+      {GRUPOS.filter(([grupo]) => grupo !== 'atrasado' && grupos[grupo].length > 0).map(([grupo, titulo]) => {
         const vivos = grupos[grupo].filter((x) => !x.sale);
-        const tarde = vivos.filter((x) => x.tarde).length;
         return (
-          <button key={grupo} type="button" aria-pressed={grupo === elegido} onClick={() => alElegir(grupo)}>
-            <b className="tnum">{vivos.length}</b><span>{titulo}</span>{tarde > 0 && <small>{tarde} {tarde === 1 ? 'atrasado' : 'atrasados'}</small>}
+          <button key={grupo} type="button" aria-pressed={grupo === elegido} onClick={() => alElegir(grupo === elegido ? null : grupo)}>
+            <b className="tnum">{vivos.length}</b><span>{titulo}</span>
           </button>
         );
       })}
@@ -172,7 +202,10 @@ function Casillas({ grupos, elegido, alElegir }) {
 // Lo que tarda en irse una línea ya marcada: se ve el visto y se cierra.
 const SE_VA_EN = 700;
 
-export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alElegirPersona, conProyecto, unaColumna = false, entradaId = null, conDestino = false, alVerNota, alSenalar = null, porRegistrar = null }) {
+const VIVOS = GRUPOS.map(([grupo]) => grupo);
+
+export default function Pendiente({ data, mutate, hoy, pendiente: todo, personaId, alElegirPersona, conProyecto, unaColumna = false, entradaId = null, conDestino = false, alVerNota, alSenalar = null, porRegistrar = null }) {
+  const pendiente = useMemo(() => conAtrasadoAparte(todo), [todo]);
   const toast = useToast();
   const efecto = useEfectoAlCumplir();
   const [saliendo, setSaliendo] = useState(() => new Map());
@@ -183,8 +216,8 @@ export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alE
   if (antes.pendiente !== pendiente || antes.personaId !== personaId) {
     setAntes({ pendiente, personaId });
     if (antes.personaId === personaId) {
-      const quedan = new Set(['hacer', 'espera', 'resolver'].flatMap((g) => pendiente[g].map((x) => x.id)));
-      const idas = ['hacer', 'espera', 'resolver'].flatMap((grupo) => antes.pendiente[grupo].map((item, lugar) => ({ item: { ...item, grupo }, lugar })))
+      const quedan = new Set(VIVOS.flatMap((g) => pendiente[g].map((x) => x.id)));
+      const idas = VIVOS.flatMap((en) => antes.pendiente[en].map((item, lugar) => ({ item: { ...item, en, grupo: item.era }, lugar })))
         .filter(({ item }) => !quedan.has(item.id) && !saliendo.has(item.id));
       if (idas.length) setSaliendo(new Map([...saliendo, ...idas.map((x) => [x.item.id, { ...x, sale: !x.item.entradaId || data.bitacora.some((n) => n.id === x.item.entradaId) ? 'hecha' : 'quitada' }])]));
     }
@@ -194,10 +227,10 @@ export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alE
     const reloj = setTimeout(() => setSaliendo(new Map()), SE_VA_EN);
     return () => clearTimeout(reloj);
   }, [saliendo]);
-  const grupos = useMemo(() => Object.fromEntries(['hacer', 'espera', 'resolver', 'resueltos'].map((grupo) => {
-    const items = pendiente[grupo].map((x) => ({ ...x, grupo }));
+  const grupos = useMemo(() => Object.fromEntries([...VIVOS, 'resueltos'].map((grupo) => {
+    const items = pendiente[grupo].map((x) => ({ ...x, en: grupo, grupo: x.era ?? grupo }));
     // Se queda en su sitio mientras se va.
-    for (const { item, lugar, sale } of saliendo.values()) if (item.grupo === grupo && !items.some((x) => x.id === item.id)) items.splice(lugar, 0, { ...item, sale });
+    for (const { item, lugar, sale } of saliendo.values()) if (item.en === grupo && !items.some((x) => x.id === item.id)) items.splice(lugar, 0, { ...item, sale });
     return [grupo, items];
   })), [pendiente, saliendo]);
 
@@ -217,16 +250,22 @@ export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alE
     if (error) toast({ body: error, uniqueID: 'pendiente-no' });
     else aplicarConDeshacer({ toast, mutate, cambio, colecciones: ['bitacora'], mensaje: estado === 'registrado' ? 'La nota ya no se sigue' : 'Seguimiento actualizado', uniqueID: 'pendiente-editado' });
   };
+  const fechar = (item, fecha) => {
+    const { cambio, error } = conOperacion(data, pedidoDeFecha(item, fecha, data.bitacora.find((e) => e.id === item.entradaId)));
+    if (error) toast({ body: error, uniqueID: 'pendiente-no' });
+    else aplicarConDeshacer({ toast, mutate, cambio, colecciones: COLECCIONES_OPERACION, mensaje: `"${item.textos[0]}" pasa al ${dia(fecha)}`, uniqueID: 'pendiente-editado' });
+  };
   const personas = pendiente.personas.map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean);
   const conAlgo = GRUPOS.filter(([grupo]) => grupos[grupo].length > 0);
   const [pedido, setPedido] = useState(null);
   const abiertoPor = conDestino && entradaId ? `nota:${entradaId}` : null;
-  // Sin elegir: donde está lo que se vino a ver, lo atrasado o lo primero.
-  const elegido = [pedido, abiertoPor && 'resolver', conAlgo.find(([grupo]) => grupos[grupo].some((x) => x.tarde))?.[0], conAlgo[0]?.[0]].find((g) => g && grupos[g].length);
+  // En una columna, sin elegir: donde está lo que se vino a ver o lo atrasado.
+  const conCifras = unaColumna && conAlgo.length > 1;
+  const elegido = [pedido, abiertoPor && VIVOS.find((g) => grupos[g].some((x) => x.id === abiertoPor)), 'atrasado'].find((g) => g && grupos[g].length) ?? null;
   const aLaVista = unaColumna ? 3 : 6;
   const dibujar = (item) => (
     <Linea key={item.id} item={item} data={data} mutate={mutate} hoy={hoy} conProyecto={conProyecto} sale={item.sale ?? null} senalada={conDestino && item.entradaId === entradaId && item.clase === 'nota'}
-      conDestino={conDestino} alCerrar={cerrar} alEditar={editar} alVerNota={alVerNota} alSenalar={alSenalar} />
+      conDestino={conDestino} alCerrar={cerrar} alEditar={editar} alFechar={fechar} alVerNota={alVerNota} alSenalar={alSenalar} />
   );
   return (
     <aside className="nt-pendiente" aria-label="Pendiente">
@@ -241,9 +280,9 @@ export default function Pendiente({ data, mutate, hoy, pendiente, personaId, alE
         )}
       </header>
       {!conAlgo.length && <p className="lin-nada">Nada pendiente</p>}
-      {unaColumna && conAlgo.length > 1 && <Casillas grupos={grupos} elegido={elegido} alElegir={setPedido} />}
-      {conAlgo.filter(([grupo]) => !unaColumna || grupo === elegido).map(([grupo, titulo]) => (
-        <Grupo key={grupo} titulo={titulo} sinTitulo={unaColumna && conAlgo.length > 1} items={grupos[grupo]} aLaVista={aLaVista} abiertoPor={abiertoPor} dibujar={dibujar} />
+      {conCifras && <Casillas grupos={grupos} elegido={elegido} alElegir={setPedido} />}
+      {conAlgo.filter(([grupo]) => !conCifras || grupo === elegido).map(([grupo, titulo]) => (
+        <Grupo key={grupo} titulo={titulo} sinTitulo={conCifras && grupo !== 'atrasado'} items={grupos[grupo]} aLaVista={aLaVista} abiertoPor={abiertoPor} dibujar={dibujar} />
       ))}
       {verResueltos && <Grupo titulo="Resueltos" items={grupos.resueltos} aLaVista={aLaVista} abiertoPor={abiertoPor} dibujar={dibujar} />}
       {grupos.resueltos.length > 0 && (

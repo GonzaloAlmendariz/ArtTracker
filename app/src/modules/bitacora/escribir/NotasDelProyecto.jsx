@@ -9,6 +9,7 @@ import { IconCerrar, IconDesplegar, IconSecReuniones } from '../../../lib/icons.
 import { hoyISO } from '../../../lib/domain.js';
 import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
 import { detrasDeLaFecha } from '../../../lib/notas-plan/detras.js';
+import { rangosDe } from '../../../lib/resaltar.js';
 import { marcaRecien, useRecienAgregados } from '../../../lib/use-recien-agregados.js';
 import { ListaDeCambios, rotuloDeCambio, rotulosDeNota } from './rotulos.jsx';
 
@@ -43,11 +44,21 @@ function textoCortado(el) {
   return true;
 }
 
-export function TextoPlegable({ abierta: deInicio = false, children }) {
+// `buscadas`: si lo buscado está en la parte que no se ve, la nota se abre; al
+// borrar la búsqueda vuelve a como estaba.
+export function TextoPlegable({ abierta: deInicio = false, buscadas = '', children }) {
   const caja = useRef(null);
+  const porBuscar = useRef(false);
   const [larga, setLarga] = useState(false);
   const [abierta, setAbierta] = useState(Boolean(deInicio));
   useEffect(() => { if (deInicio) setAbierta(true); }, [deInicio]);
+  useLayoutEffect(() => {
+    const el = caja.current;
+    if (!buscadas) { if (porBuscar.current) { porBuscar.current = false; setAbierta(false); } return; }
+    if (!el || !textoCortado(el)) return;
+    const fin = el.getBoundingClientRect().bottom;
+    if (rangosDe(el, buscadas.split('\n')).some((r) => r.getBoundingClientRect().top >= fin - 2)) { porBuscar.current = true; setAbierta(true); }
+  }, [buscadas]);
   // Cortada o no depende del ancho: se mide otra vez cuando cambia.
   useLayoutEffect(() => {
     const el = caja.current;

@@ -98,6 +98,74 @@ function fechasDeSesion(bitacora) {
 
 const clave = (eventoId, itemId) => `${eventoId}::${itemId}`;
 
+// En la nota se escribe "Decisión: ampliar…"; suelta, la frase empieza con
+// mayúscula. El texto guardado no cambia.
+export const comoFrase = (texto) => String(texto ?? '').replace(/^\p{Ll}/u, (letra) => letra.toLocaleUpperCase('es'));
+
+// ── Decisiones reemplazadas ──────────────────────────────────────────────────
+// La nota que trae la nueva guarda a cuál reemplaza: `reemplaza: [{ decision,
+// anterior: { id, entradaId, texto } }]`. Se unen por su texto, no por la línea:
+// corregir la nota cambia las líneas.
+const DE_PASO = new Set('para como cada este esta estos estas desde hasta sobre entre donde cuando solo tambien decision decide decidio decidimos acuerda acordo queda quedan sera seran'.split(' '));
+const palabrasDe = (texto) => new Set((String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-zñ]{4,}/g) ?? [])
+  .filter((p) => !DE_PASO.has(p)).map((p) => p.replace(/(?:es|s)$/, '').slice(0, 7)));
+const COMPARTEN = 2;
+function parecido(a, b) {
+  const [x, y] = [palabrasDe(a), palabrasDe(b)];
+  const comunes = [...x].filter((p) => y.has(p)).length;
+  return comunes < COMPARTEN ? 0 : comunes / Math.min(x.size, y.size);
+}
+const masParecida = (items, texto, desde = 0) => items
+  .map((item) => ({ item, cuanto: item.texto === texto ? 2 : parecido(item.texto, texto) }))
+  .filter(({ cuanto }) => cuanto > desde)
+  .sort((a, b) => b.cuanto - a.cuanto || String(b.item.fecha).localeCompare(String(a.item.fecha)))[0]?.item ?? null;
+
+// Deja en cada una `antes` (a cuál reemplaza) o `despues` (cuál la reemplazó).
+function enlazarReemplazos(items, bitacora) {
+  const enCorto = ({ id, texto, fecha, entradaId }) => ({ id, texto, fecha, entradaId });
+  for (const entrada of bitacora) {
+    for (const { decision, anterior } of lista(entrada.reemplaza)) {
+      const suyas = items.filter((x) => x.entradaId === entrada.id);
+      const nueva = masParecida(suyas, decision) ?? (suyas.length === 1 ? suyas[0] : null);
+      const deAntes = anterior?.entradaId ? items.filter((x) => x.entradaId === anterior.entradaId) : [];
+      const vieja = items.find((x) => x.id === anterior?.id && x.texto === anterior.texto)
+        ?? masParecida(deAntes, anterior?.texto) ?? (deAntes.length === 1 ? deAntes[0] : null);
+      if (!nueva || !vieja || nueva === vieja || nueva.antes || vieja.despues) continue;
+      nueva.antes = { ...enCorto(vieja), decision };
+      vieja.despues = enCorto(nueva);
+    }
+  }
+}
+
+// Las que puede reemplazar una decisión de ese proyecto: vigentes, de otra nota y
+// no más nuevas que ella.
+export function decisionesPorReemplazar(data, { proyectoId, fecha = null, entradaId = null }) {
+  return registroDeDecisiones(data, { proyectoId })
+    .filter((x) => !x.despues && !(entradaId && x.entradaId === entradaId) && (!fecha || String(x.fecha) <= fecha));
+}
+const SE_PARECE_DESDE = 0.39;
+export function decisionParecida(data, texto, opciones) {
+  const otras = decisionesPorReemplazar(data, opciones).filter((x) => x.texto !== texto);
+  return masParecida(otras, texto, SE_PARECE_DESDE);
+}
+
+export const conReemplazo = (entradaId, decision, anterior) => (d) => ({
+  ...d,
+  bitacora: d.bitacora.map((n) => (n.id !== entradaId ? n : {
+    ...n,
+    reemplaza: [...lista(n.reemplaza).filter((r) => r.decision !== decision), { decision, anterior: { id: anterior.id, entradaId: anterior.entradaId ?? null, texto: anterior.texto } }],
+  })),
+});
+export const sinReemplazo = (entradaId, decision) => (d) => ({
+  ...d,
+  bitacora: d.bitacora.map((n) => {
+    if (n.id !== entradaId) return n;
+    const { reemplaza, ...resto } = n;
+    const quedan = lista(reemplaza).filter((r) => r.decision !== decision);
+    return quedan.length ? { ...resto, reemplaza: quedan } : resto;
+  }),
+});
+
 export function registroDeDecisiones(data, { proyectoId = null, responsableId = null, desde = null } = {}) {
   const bitacora = lista(data?.bitacora)
     .filter((entrada) => entrada && typeof entrada === 'object' && entrada.fecha)
@@ -239,6 +307,8 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
     });
   }
 
+  enlazarReemplazos(items, bitacora);
+
   // Orden estable: por fecha descendente; dentro del mismo día se conserva el
   // orden de lectura (actas, luego notas, en el orden en que se escribieron).
   return items
@@ -248,10 +318,10 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
 }
 
-// Para la ficha del proyecto: lo último que se decidió, ya ordenado.
+// Para la ficha del proyecto: lo último que se decidió y sigue vigente.
 export function ultimasDecisionesDeProyecto(data, proyectoId, { limite = 3 } = {}) {
   if (!proyectoId) return [];
-  return registroDeDecisiones(data, { proyectoId }).slice(0, Math.max(0, limite));
+  return registroDeDecisiones(data, { proyectoId }).filter((x) => !x.despues).slice(0, Math.max(0, limite));
 }
 
 // Cómo se nombra el origen en pantalla: «Reunión de estatus del 28 set»,

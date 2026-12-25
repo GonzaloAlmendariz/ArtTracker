@@ -1,0 +1,34 @@
+/* El recorrido de una fecha: una línea con un punto por cada día en que estuvo.
+ * De izquierda a derecha si cabe; si no, de arriba a abajo. */
+.rec { --rec-color: var(--p-color, var(--primary)); container: rec / inline-size; padding-top: var(--space-2); }
+@supports (color: oklch(from red 0.7 c h)) { :root[data-theme="dark"] .rec { --rec-color: oklch(from var(--p-color, var(--primary)) 0.73 c h); } }
+.rec-caja { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); border-radius: var(--radius-panel); background: color-mix(in srgb, var(--rec-color) 6%, var(--surface)); }
+.rec-cifras { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); color: var(--text-soft); font-size: var(--text-caption); }
+.rec-cifras b { color: var(--text); font-size: var(--text-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rec-cifras > button { align-self: center; margin-left: auto; }
+.rec ol { position: relative; display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.rec li { position: relative; display: grid; align-content: start; gap: 2px; min-width: 0; padding-left: var(--space-5); font-size: var(--text-note); line-height: 1.4; overflow-wrap: break-word; }
+.rec time { font-weight: 600; }
+.rec li > span { color: var(--text-soft); font-size: var(--text-caption); }
+.rec li > .es-tenue { color: var(--text-faint); }
+.rec li::before { content: ""; position: absolute; z-index: 1; top: calc(.7em - var(--space-1) - 1px); left: 0; width: var(--space-2); height: var(--space-2); box-sizing: content-box; border: 2px solid var(--rec-color); border-radius: 50%; background: var(--surface); }
+.rec li[aria-current]::before { background: var(--rec-color); }
+/* El tramo que une cada punto con el siguiente. */
+.rec li:not(:last-child)::after { content: ""; position: absolute; top: .7em; bottom: calc((var(--space-3) + .7em) * -1); left: calc(var(--space-1) + 1px); width: 2px; background: var(--rec-color); transform-origin: top; }
+
+@container rec (min-width: 560px) {
+  .rec-caja:not([data-largo]) ol { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--space-3); }
+  .rec-caja:not([data-largo]) li { padding: var(--space-5) 0 0; }
+  .rec-caja:not([data-largo]) li::before { top: 0; }
+  .rec-caja:not([data-largo]) li:not(:last-child)::after { top: calc(var(--space-1) + 1px); bottom: auto; left: 0; right: calc(var(--space-3) * -1); width: auto; height: 2px; transform-origin: left; }
+}
+
+/* La línea se traza al abrir y se recoge al cerrar. */
+@media (prefers-reduced-motion: no-preference) {
+  .rec li:not(:last-child)::after { animation: rec-traza var(--dur-panel) var(--ease-out) both; animation-delay: calc(var(--dur-fast) * var(--i, 0)); }
+  .rec li:nth-child(2) { --i: 1; } .rec li:nth-child(3) { --i: 2; } .rec li:nth-child(4) { --i: 3; } .rec li:nth-child(n + 5) { --i: 4; }
+  .plegable[data-cierra] .rec li:not(:last-child)::after { animation: rec-recoge var(--dur-panel) var(--ease-std) both; }
+}
+@keyframes rec-traza { from { transform: scale(0); } }
+@keyframes rec-recoge { to { transform: scale(0); } }
+@media (pointer: coarse) { .rec-cifras > button { min-height: var(--toque-minimo); } }

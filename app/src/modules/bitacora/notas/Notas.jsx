@@ -5,11 +5,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { senalar } from '../../../app/llegada.js';
 import Reacomodo from '../../../components/Reacomodo.jsx';
-import { EmptyState, ViewToolbar } from '../../../components/ui.jsx';
+import { EmptyState, IconButton, ViewToolbar } from '../../../components/ui.jsx';
 import { hoyISO } from '../../../lib/domain.js';
-import { IconBitacora, IconCerrar, IconSecReuniones } from '../../../lib/icons.js';
+import { palabrasBuscadas, llano } from '../../../lib/buscar.js';
+import { IconBitacora, IconCerrar, IconPegarReporte, IconSecReuniones } from '../../../lib/icons.js';
 import { conDia, deIso } from '../../../lib/notas-plan/dias.js';
-import { decisionesPorDia, notasPorDia, pendienteDeNotas, verConAlgo } from '../../../lib/notas-del-area.js';
+import { decisionesPorDia, filtroOfrecido, filtrosDeNotas, notasPorDia, pendienteDeNotas, verConAlgo } from '../../../lib/notas-del-area.js';
+import { rangosDe, resaltar } from '../../../lib/resaltar.js';
 import { useRecienAgregados } from '../../../lib/use-recien-agregados.js';
 import Hilos from '../escribir/Hilos.jsx';
 import Buscar from './Buscar.jsx';
@@ -37,7 +39,7 @@ function useUnaColumna(ref) {
   return una;
 }
 
-export default function Notas({ data, mutate, modos, proyectoId, entradaId, abrirProyecto, alEscribir, alAbrirNota }) {
+export default function Notas({ data, mutate, modos, proyectoId, entradaId, abrirProyecto, alEscribir, alAbrirNota, alPegarCorreo }) {
   const hoy = hoyISO();
   const raiz = useRef(null);
   const unaColumna = useUnaColumna(raiz);
@@ -48,6 +50,7 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
     setParams(siguientes, { replace: true });
   };
   const [buscar, setBuscar] = useState('');
+  const [puestos, setPuestos] = useState([]);
   const [personaId, setPersonaId] = useState(null);
   const [cuantos, setCuantos] = useState(DIAS_POR_VEZ);
   const proyectos = useMemo(() => new Map(data.proyectos.map((p) => [p.id, p])), [data.proyectos]);
@@ -58,7 +61,21 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
   const filtros = useMemo(() => verConAlgo(data, { proyectoId }), [data, proyectoId]);
   const pedido = params.get('ver') ?? 'todas';
   const ver = eventoId ? 'decisiones' : filtros.some((f) => f.id === pedido) ? pedido : 'todas';
-  const dias = useMemo(() => (ver === 'decisiones' ? decisionesPorDia(data, { proyectoId, buscar, eventoId }) : notasPorDia(data, { proyectoId, ver, buscar })), [data, proyectoId, ver, buscar, eventoId]);
+  const ofrecidos = useMemo(() => filtrosDeNotas(data, { proyectoId, hoy }), [data, proyectoId, hoy]);
+  const oferta = useMemo(() => filtroOfrecido(buscar, ofrecidos, puestos), [buscar, ofrecidos, puestos]);
+  const dias = useMemo(() => {
+    const busqueda = { proyectoId, buscar, filtros: puestos, oferta };
+    return ver === 'decisiones' ? decisionesPorDia(data, { ...busqueda, eventoId }) : notasPorDia(data, { ...busqueda, ver });
+  }, [data, proyectoId, ver, buscar, puestos, oferta, eventoId]);
+  // Lo que se resalta en cada nota: las palabras y los nombres de los filtros.
+  const buscadas = useMemo(() => [...new Set([...(buscar.trim() ? palabrasBuscadas(buscar).filter((p) => p.length > 1) : []), ...puestos.filter((f) => f.tipo !== 'mes').map((f) => llano(f.texto))])].join('\n'), [buscar, puestos]);
+  useEffect(() => {
+    const cuadro = requestAnimationFrame(() => resaltar(buscadas ? rangosDe(raiz.current?.querySelector('.nt-diario'), buscadas.split('\n'), '.np-nota-texto, .np-cambios, .nt-nota h3, .nt-decision > :is(p, ul)') : []));
+    return () => cancelAnimationFrame(cuadro);
+  });
+  useEffect(() => () => resaltar([]), []);
+  const buscando = Boolean(buscar.trim() || puestos.length);
+  const encontradas = buscando ? dias.reduce((n, d) => n + (d.decisiones ?? d.hojas.flatMap((h) => h.notas)).length, 0) : 0;
   const pendiente = useMemo(() => pendienteDeNotas(data, { proyectoId, personaId, hoy }), [data, proyectoId, personaId, hoy]);
   // Los proyectos que tienen una nota o algo pendiente, en el orden de siempre.
   const conAlgo = useMemo(() => {
@@ -89,6 +106,7 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
   const verNota = (nota) => {
     senalada.current = null;
     setBuscar('');
+    setPuestos([]);
     cambiar({ modo: 'diario', entrada: nota.id, ver: null, evento: null, ...(proyectoId && proyectoId !== nota.proyectoId ? { proyecto: null } : {}) });
   };
 
@@ -125,10 +143,10 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
           <div className="nt">
             <Pendiente key={`${proyectoId ?? ''}:${enPendiente ? entradaId : ''}`} data={data} mutate={mutate} hoy={hoy} pendiente={pendiente} personaId={personaId} alElegirPersona={setPersonaId}
               conProyecto={!proyectoId} unaColumna={unaColumna} entradaId={entradaId} conDestino={enPendiente} alVerNota={verNota} alSenalar={unaColumna ? null : setUnido}
-              porRegistrar={<LeccionesPorRegistrar data={data} mutate={mutate} proyectoId={proyectoId} />} />
+              porRegistrar={!unaColumna && <LeccionesPorRegistrar data={data} mutate={mutate} proyectoId={proyectoId} />} />
             {!unaColumna && <Hilos medir={medirHilo} />}
             <div className="nt-diario">
-              <Reacomodo raiz={raiz} piezas=".nt-diario [data-pieza]" clave={`${proyectoId ?? ''} ${ver} ${eventoId ?? ''} ${buscar}`} />
+              <Reacomodo raiz={raiz} piezas=".nt-diario [data-pieza]" clave={`${proyectoId ?? ''} ${ver} ${eventoId ?? ''} ${buscar} ${puestos.map((f) => f.id).join()}`} />
               {conNotas && (
                 <div className="nt-filtros">
                   {evento || eventoId ? (
@@ -140,19 +158,21 @@ export default function Notas({ data, mutate, modos, proyectoId, entradaId, abri
                       {filtros.map((f) => <button key={f.id} type="button" className="filter-chip" aria-pressed={ver === f.id} onClick={() => cambiar({ ver: f.id === 'todas' ? null : f.id, entrada: null })}>{f.label}</button>)}
                     </div>
                   )}
-                  <Buscar valor={buscar} alCambiar={setBuscar} dice={ver === 'decisiones' ? 'Buscar una decisión' : 'Buscar en las notas'} />
+                  <Buscar valor={buscar} alCambiar={setBuscar} dice={ver === 'decisiones' ? 'Buscar una decisión' : 'Buscar en las notas'} filtros={puestos} alFiltrar={setPuestos} oferta={oferta} />
+                  <span className="sr-only" role="status">{buscando ? `${encontradas} ${ver === 'decisiones' ? (encontradas === 1 ? 'decisión' : 'decisiones') : (encontradas === 1 ? 'nota' : 'notas')}` : ''}</span>
+                  <IconButton className="nt-pegar" label="Pegar un correo" Icon={IconPegarReporte} onClick={(e) => alPegarCorreo(e.currentTarget)} />
                 </div>
               )}
               {visibles.map((d) => (
                 <Dia key={d.fecha} iso={d.fecha} hoy={hoy}>
                   {d.hojas
-                    ? d.hojas.map((h) => <Hoja key={h.clave} hoja={h} proyectos={proyectos} personas={personas} senaladaId={entradaId} unidaId={unido?.entradaId} conDestino={!enPendiente} acciones={acciones} recientes={recientes} />)
+                    ? d.hojas.map((h) => <Hoja key={h.clave} hoja={h} proyectos={proyectos} personas={personas} senaladaId={entradaId} unidaId={unido?.entradaId} conDestino={!enPendiente} acciones={acciones} recientes={recientes} data={data} buscadas={buscadas} />)
                     : <div className="nt-hoja">{d.decisiones.map((x, i) => <Decision key={x.id} item={x} pieza={x.entradaId && !d.decisiones.slice(0, i).some((y) => y.entradaId === x.entradaId) ? `nota:${x.entradaId}` : `decision:${x.id}`} data={data} mutate={mutate} proyecto={proyectos.get(x.proyectoId)} personas={personas} nota={notas.get(x.entradaId)} alVerNota={verNota} />)}</div>}
                 </Dia>
               ))}
               {dias.length > visibles.length && <button type="button" className="lin-accion nt-mas" onClick={() => setCuantos(visibles.length + DIAS_POR_VEZ)}>Ver días anteriores</button>}
-              {dias.length === 0 && (buscar
-                ? <EmptyState title={`Nada con "${buscar}"`} actions={<button type="button" className="btn-ghost" onClick={() => setBuscar('')}>Borrar lo buscado</button>} />
+              {dias.length === 0 && (buscando
+                ? <EmptyState title={`Nada con ${[...puestos.map((f) => f.texto), buscar.trim()].filter(Boolean).map((t) => `"${t}"`).join(' y ')}`} actions={<button type="button" className="btn-ghost" onClick={() => { setBuscar(''); setPuestos([]); }}>Borrar lo buscado</button>} />
                 : <EmptyState title={proyectoId ? 'Todavía no hay notas de este proyecto' : 'Todavía no hay notas'} actions={<button type="button" className="btn-ghost" onClick={alEscribir}>Escribir nota</button>} />)}
             </div>
           </div>

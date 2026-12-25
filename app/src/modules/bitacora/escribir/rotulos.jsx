@@ -2,7 +2,7 @@
 // que se está escribiendo, las notas guardadas y lo que hay detrás de una fecha.
 import { Avatar } from '../../../components/ui.jsx';
 import {
-  IconAlguienDelEquipo, IconAusencia, IconAyuda, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
+  IconAlguienDelEquipo, IconAusencia, IconAyuda, IconDesplegar, IconEntidad, IconEstadoPendiente, IconFijar, IconHecha, IconNovedadComentario, IconRehacer, IconReanudar, IconRiesgo, IconSecCalendario, IconSecDecisiones, IconSecEsperas, IconSecReuniones, IconSeleccionar, IconSoloTexto, IconTeclaPersona,
 } from '../../../lib/icons.js';
 import { conDia, corta, deIso, enDias } from '../../../lib/notas-plan/dias.js';
 import { TIPO_LECCION_LABEL } from '../../../lib/lecciones.js';
@@ -168,14 +168,17 @@ export const LoQueFalta = ({ que, de, v, delEquipo }) => (
   </span>
 );
 
-// `porNombre`: con ella, la cara de quien lo tiene a su cargo.
-export function ListaDeCambios({ rotulos, porNombre = null }) {
+// `porNombre`: con ella, la cara de quien lo tiene a su cargo. `botonDe`: lo que
+// lleva el cambio que se puede abrir ({ onClick, 'aria-expanded' }) o null.
+export function ListaDeCambios({ rotulos, porNombre = null, botonDe = null }) {
   if (!rotulos.length) return null;
   return (
     <ul className="np-cambios">
       {rotulos.map(({ Icono, que, dato, falta, clave, quien }, i) => {
         const caras = porNombre ? (quien ?? []).map(porNombre).filter(Boolean) : [];
-        return <li key={clave ?? i}><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}{falta && <LoQueFalta {...falta} />}</span>{caras.map((r) => <Avatar key={r.id} resp={r} />)}</li>;
+        const boton = botonDe?.(clave);
+        const dentro = <><Icono aria-hidden="true" /><span>{que}{que && dato ? ' ' : ''}{dato}{falta && <LoQueFalta {...falta} />}</span></>;
+        return <li key={clave ?? i}>{boton ? <button type="button" {...boton}>{dentro}<IconDesplegar className="np-cambio-abre" aria-hidden="true" /></button> : dentro}{caras.map((r) => <Avatar key={r.id} resp={r} />)}</li>;
       })}
     </ul>
   );
