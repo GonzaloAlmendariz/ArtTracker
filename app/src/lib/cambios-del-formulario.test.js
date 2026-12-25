@@ -32,3 +32,10 @@ test('cambiar solo el inicio conserva el fin que puso otra persona, salvo que qu
 test('uno nuevo se guarda entero', () => {
   assert.deepEqual(cambiosDelFormulario({ nombre: 'Nueva', dias: 1 }), { nombre: 'Nueva', dias: 1 });
 });
+
+test('una serie no queda terminando antes de empezar', () => {
+  const serie = { fecha: '2027-01-01', recurrenciaHasta: '2027-01-31' };
+  const mia = { ...serie, recurrenciaHasta: '2027-01-10', antes: serie };
+  assert.deepEqual(cambiosDelFormulario({ ...mia, ahora: { ...serie, fecha: '2027-01-20' } }), { fecha: '2027-01-01', recurrenciaHasta: '2027-01-10' });
+  assert.deepEqual(cambiosDelFormulario({ ...mia, ahora: { ...serie, fecha: '2027-01-05' } }), { recurrenciaHasta: '2027-01-10' });
+});

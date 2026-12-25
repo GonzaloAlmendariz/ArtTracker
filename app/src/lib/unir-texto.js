@@ -16,6 +16,10 @@ function parejas(a, b) {
   return suya;
 }
 
+// Las mismas líneas en el mismo orden, algunas con otro texto.
+const enSuLugar = (eran, son) => eran.length > 0 && eran.length === son.length
+  && son.every((linea, n) => linea === eran[n] || !eran.includes(linea));
+
 export function unirTexto(antes, mio, suyo) {
   if (mio === suyo || suyo === antes) return mio;
   if (mio === antes) return suyo;
@@ -28,7 +32,15 @@ export function unirTexto(antes, mio, suyo) {
     const [listaA, listaB] = [a.slice(j, finA), b.slice(k, finB)];
     if (deA === era && listaA.length === hasta - i) salida.push(...listaB);
     else if ((deB === era && listaB.length === hasta - i) || deA === deB) salida.push(...listaA);
-    else {
+    else if (enSuLugar(base.slice(i, hasta), listaA) && enSuLugar(base.slice(i, hasta), listaB)) {
+      // Cada una corrigió líneas en su sitio: se decide línea por línea, y dos
+      // líneas distintas que terminan diciendo lo mismo siguen siendo dos.
+      base.slice(i, hasta).forEach((linea, n) => {
+        if (listaA[n] === linea) salida.push(listaB[n]);
+        else if (listaB[n] === linea || listaA[n] === listaB[n]) salida.push(listaA[n]);
+        else salida.push(listaA[n], listaB[n]);
+      });
+    } else {
       // Seguidas y sin una línea igual en medio: cada una pone lo que cambió, y una
       // línea que la otra persona cambió o quitó no vuelve con su texto anterior.
       const eran = base.slice(i, hasta);

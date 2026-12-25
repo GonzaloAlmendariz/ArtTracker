@@ -17,5 +17,10 @@ export function cambiosDelFormulario({ antes, ahora = null, ...campos }) {
     const [desde, hasta] = par.map((campo) => (ahora && !cambio.has(campo) ? ahora[campo] : campos[campo]));
     if (!ahora || !desde || !hasta || desde > hasta) par.forEach((campo) => cambio.add(campo));
   }
+  // Una serie que otra persona movió no puede quedar terminando antes de empezar.
+  if (ahora && (cambio.has('fecha') || cambio.has('recurrenciaHasta'))) {
+    const [desde, hasta] = ['fecha', 'recurrenciaHasta'].map((campo) => (cambio.has(campo) ? campos[campo] : ahora[campo]));
+    if (desde && hasta && desde > hasta) cambio.add('fecha').add('recurrenciaHasta');
+  }
   return Object.fromEntries(Object.entries(campos).filter(([campo]) => cambio.has(campo)));
 }

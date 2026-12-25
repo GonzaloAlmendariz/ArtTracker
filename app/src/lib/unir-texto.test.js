@@ -34,3 +34,8 @@ test('cambiar la última línea mientras otra persona agrega una debajo no repit
   assert.equal(unirTexto('Va el lunes', 'Va el martes', 'Va el lunes\nLlamar a la imprenta'), 'Va el martes\nLlamar a la imprenta');
   assert.equal(unirTexto('Uno\nDos', 'Uno bien\nDos', 'Uno\nDos bien'), 'Uno bien\nDos bien');
 });
+
+test('dos líneas distintas cambiadas al mismo texto quedan las dos', () => {
+  assert.equal(unirTexto('A\nB', 'X\nB', 'A\nX'), 'X\nX');
+  assert.equal(unirTexto('A\nB\nC', 'Pendiente\nB\nC', 'A\nPendiente\nC'), 'Pendiente\nPendiente\nC');
+});
