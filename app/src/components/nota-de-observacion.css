@@ -1,0 +1,17 @@
+/* Qué cambió o qué falta, bajo una observación (NotaDeObservacion.jsx). */
+.nota-observacion { grid-column: 2 / -1; display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; margin: 0; color: var(--text); font-size: var(--text-note); line-height: 1.45; animation: nota-observacion-entra var(--dur-base) var(--ease-out); }
+.nota-observacion > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.nota-observacion strong { color: var(--text-soft); font-weight: 600; }
+.nota-observacion[data-escribiendo] { display: grid; gap: var(--space-1); }
+.nota-observacion > label { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; cursor: default; }
+/* La copia del texto da el alto: Safari anterior a 26 no ajusta el campo solo. */
+.nota-observacion-campo { display: grid; min-width: 0; }
+.nota-observacion-campo::after { content: attr(data-texto) " "; visibility: hidden; white-space: pre-wrap; }
+.nota-observacion-campo::after,
+.nota-observacion-campo > textarea { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-control); font: inherit; overflow-wrap: anywhere; }
+.nota-observacion-campo > textarea { overflow: hidden; background: var(--surface-paper); color: var(--text); resize: none; }
+@keyframes nota-observacion-entra { from { opacity: 0; transform: translateY(calc(-1 * var(--space-1))); } }
+@media (prefers-reduced-motion: reduce) { .nota-observacion { animation: none; } }
+@media (max-width: 767px) { .nota-observacion-campo { font-size: 16px; } }
+/* En la lista del equipo empieza donde el texto, después de la casilla. */
+.acciones-equipo-observaciones .nota-observacion { padding: 0 0 var(--space-1) calc(var(--icon-standard) + var(--space-2)); }

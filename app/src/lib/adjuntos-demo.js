@@ -7,8 +7,18 @@ import { nombresUnicos, pedazosDeZip } from './zip.js';
 
 const enMemoria = new Map();
 
-export async function subirArchivoDemo(archivo) {
-  await new Promise((r) => { setTimeout(r, 350); });
+// Sin red no hay avance que medir: se simula. Un archivo que se llama "falla" no
+// sube la primera vez, para revisar cómo se vuelve a intentar.
+const yaFallaron = new Set();
+export async function subirArchivoDemo(archivo, _destino, { alAvanzar = null } = {}) {
+  for (const parte of [0.2, 0.45, 0.7, 1]) {
+    await new Promise((r) => { setTimeout(r, 120); });
+    alAvanzar?.(parte);
+  }
+  if (/falla/i.test(archivo?.name ?? '') && !yaFallaron.has(archivo.name)) {
+    yaFallaron.add(archivo.name);
+    return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
+  }
   const nombre = nombreDeAdjunto(archivo?.name);
   if (!nombre) return { ok: false, codigo: 'invalida', error: 'Falta el nombre del archivo.' };
   if (archivo.size > MAX_BYTES_ADJUNTO) {

@@ -410,7 +410,7 @@ export function StoreProvider({ children }) {
   // Drive tras cada cambio de datos.
   const leerDriveEstable = useCallback((id, opciones) => backendRef.current.drive(id, opciones), []);
   const leerDrive = conServidor && backendRef.current?.drive ? leerDriveEstable : null;
-  const subirArchivoEstable = useCallback((archivo, destino) => backendRef.current.subirArchivo(archivo, destino), []);
+  const subirArchivoEstable = useCallback((archivo, destino, opciones) => backendRef.current.subirArchivo(archivo, destino, opciones), []);
   const mutate = useCallback((fn) => setData((d) => {
     const siguiente = fn(d);
     const generacion = d ? adoptados.current.get(d) : undefined;

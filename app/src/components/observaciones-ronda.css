@@ -33,3 +33,10 @@
   .observaciones-hoja { padding: var(--space-3); font-size: var(--text-note); line-height: 1.5; }
   .observaciones-hoja input { margin-top: 0; }
 }
+/* Lo que hay que mirar primero: el equipo no la marcó. */
+.observaciones-hoja small.observaciones-sin-marcar { display: inline-flex; align-items: center; justify-self: start; gap: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); background: var(--warn-bg); color: var(--warn-fg); }
+.observaciones-sin-marcar > svg { flex: none; width: var(--icon-micro); height: var(--icon-micro); }
+/* Con casilla, lo que va debajo empieza donde el texto. */
+.observaciones-hoja li:has(> label) > :is(.nota-observacion, .observaciones-en-parte) { margin-left: calc(var(--space-5) + var(--space-2)); }
+.observaciones-hoja li > .nota-observacion { margin-top: var(--space-2); }
+.observaciones-hoja li:has(> label) > .observaciones-en-parte { margin-top: var(--space-1); }

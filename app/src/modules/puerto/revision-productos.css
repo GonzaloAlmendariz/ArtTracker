@@ -94,11 +94,6 @@
    derecha con anchos distintos. Al no caber, cada uno ocupa su fila entera. */
 .revision-acciones:has(> button:nth-child(2)) > button { flex: 1 0 max-content; justify-content: center; }
 
-/* Diálogo «Devolver con comentarios» */
-.revision-devolver-producto { display: grid; gap: 2px; margin: 0; }
-.revision-devolver-producto strong { font-size: var(--text-note); }
-.revision-devolver-producto span { color: var(--text-faint); font-size: var(--text-micro); }
-
 @media (max-width: 767px) {
   /* El toque de 44 px no abre un hueco bajo el nombre: crece hacia los lados. */
   .app-shell .revision-fila-titulo { align-items: center; margin-block: calc(-1 * var(--space-2)); }
@@ -145,9 +140,9 @@
 .revision-caso { container: revision-caso / inline-size; gap: var(--space-3); padding: var(--space-4); }
 /* Con ancho, las respuestas miden lo que dicen, a la derecha. */
 @container revision-caso (min-width: 620px) {
-  .revision-caso > .revision-acciones:has(> button) > button { flex: none; }
+  .revision-caso .revision-acciones:has(> button) > button { flex: none; }
 }
-.revision-caso > .revision-acciones { gap: var(--space-2); }
+.revision-caso .revision-acciones { gap: var(--space-2); }
 .revision-caso .revision-fila-titulo { font-size: var(--text-body); }
 .revision-estado { display: inline-flex; align-items: center; gap: var(--space-1); padding: 1px var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 600; line-height: 1.3; }
 .revision-estado > svg { width: var(--icon-micro); height: var(--icon-micro); }
@@ -240,3 +235,37 @@
 @media (max-width: 767px) {
   .revision-por-llegar > button, .revision-fila[data-grupo="proximas"] > .revision-acciones > button { justify-self: start; margin-left: calc(-1 * var(--space-3)); }
 }
+
+/* Una entrega abierta a la vez (25 dic 2026): las demás, en una línea que se toca
+   entera. Abrirla y contraerla es el mismo movimiento. */
+.revision-caso { position: relative; gap: 0; }
+.revision-caso > .revision-fila-nombre { margin-top: var(--space-2); }
+.revision-caso > .revision-datos-cabeza { margin-top: var(--space-3); }
+.revision-caso > .revision-fila-nombre { align-items: center; }
+.revision-caso > .revision-fila-nombre > .revision-fila-titulo { margin-right: auto; }
+.revision-fila-titulo[aria-expanded="false"]::after { content: ""; position: absolute; inset: 0; }
+.revision-fila-titulo[aria-expanded="false"]:hover { background: none; }
+.revision-caso:has(> .revision-fila-nombre > [aria-expanded="false"]) { transition: background var(--dur-fast) var(--ease-std); }
+@media (hover: hover) { .revision-caso:has(> .revision-fila-nombre > [aria-expanded="false"]):hover { background: var(--surface-subtle); } }
+.revision-fila-titulo[aria-expanded="false"]:focus-visible { outline: 0; }
+.revision-fila-titulo[aria-expanded="false"]:focus-visible::after { outline: 2px solid var(--primary); outline-offset: -2px; }
+.revision-fila-abre { flex: none; width: var(--icon-compact); height: var(--icon-compact); margin-inline: var(--space-2); color: var(--text-soft); }
+.revision-fila-contrae { flex: none; margin-block: calc(-1 * var(--space-1)); }
+.revision-fila-contrae svg { transform: rotate(180deg); }
+.revision-pliegue { display: grid; grid-template-rows: 1fr; min-width: 0; animation: revision-pliegue 380ms var(--ease-asienta); }
+.revision-pliegue[data-saliendo] { grid-template-rows: 0fr; animation: revision-pliegue-sale 380ms var(--ease-asienta); }
+.revision-pliegue-cuerpo { display: grid; align-content: start; gap: var(--space-3); min-width: 0; min-height: 0; padding-top: var(--space-3); }
+/* Solo se recorta mientras se mueve: quieto, los menús y el foco se ven enteros. */
+.revision-pliegue[data-saliendo] > .revision-pliegue-cuerpo { overflow: hidden; }
+.revision-pliegue > .revision-pliegue-cuerpo { animation: revision-pliegue-recorta 380ms; }
+.revision-pliegue[data-quieto], .revision-pliegue[data-quieto] > .revision-pliegue-cuerpo { animation: none; }
+@keyframes revision-pliegue { from { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes revision-pliegue-sale { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes revision-pliegue-recorta { from, to { overflow: hidden; } }
+@media (prefers-reduced-motion: reduce) { .revision-pliegue, .revision-pliegue-cuerpo { animation: none !important; } }
+
+/* Las observaciones que se escriben ocupan el lugar de las que se verifican. */
+.revision-caso .revision-observado { animation: revision-cambia var(--dur-base) var(--ease-out); }
+.revision-devolver { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-small); }
+@keyframes revision-cambia { from { opacity: 0; transform: translateY(var(--space-1)); } }
+@media (prefers-reduced-motion: reduce) { .revision-caso .revision-observado { animation: none; } }
