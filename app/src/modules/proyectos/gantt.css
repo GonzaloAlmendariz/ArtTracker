@@ -2562,3 +2562,46 @@
 @media (max-width: 767px) {
   .app-shell .gantt-filtros-panel, .app-shell .gantt-acciones-panel { width: 100%; }
 }
+
+/* Detalle debajo del cronograma (dueño, 25 dic 2026): de lado tapaba un tercio
+   en la Mac y tres cuartas partes en el iPad. Nombre, fechas y acciones a la
+   izquierda; lo demás en columnas. En el teléfono sigue siendo una hoja. */
+@media (min-width: 768px) {
+  .gantt-workspace.has-inspector { display: grid; grid-template: minmax(0, 1fr) clamp(15rem, 40%, 21rem) / minmax(0, 1fr); }
+  .gantt-workspace.has-inspector .gantt { margin-right: 0; }
+  .gantt-workspace.has-inspector > * { min-height: 0; }
+  .gantt-workspace > .gantt-inspector.inspector {
+    position: relative; inset: auto; width: auto;
+    display: grid; grid-template: minmax(0, 1fr) auto / minmax(14rem, 19rem) minmax(0, 1fr);
+    margin-top: var(--space-2); box-shadow: none;
+    animation-name: ganttDetalleEntra;
+  }
+  .gantt-workspace > .gantt-inspector.inspector > .inspector-head {
+    position: static; grid-area: 1 / 1; overflow-y: auto;
+    border-bottom: 0; border-radius: 0; background: none;
+  }
+  .gantt-workspace > .gantt-inspector.inspector > .inspector-actions {
+    position: static; grid-area: 2 / 1; display: flex; flex-wrap: wrap; justify-content: flex-start;
+    border-top: 0; border-radius: 0; background: none;
+  }
+  .gantt-workspace > .gantt-inspector.inspector > .inspector-actions > button { flex: none; }
+  .gantt-workspace > .gantt-inspector.inspector > .inspector-body {
+    grid-area: 1 / 2 / -1 / -1; border-left: 1px solid var(--border);
+    columns: 18rem; column-gap: 0; column-rule: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  }
+  .gantt-workspace > .gantt-inspector.inspector > .inspector-body > * { break-inside: avoid; }
+  .is-cerrando-detalle > .gantt-inspector.inspector { animation-name: ganttInspectorOut; }
+}
+@keyframes ganttDetalleEntra { from { opacity: 0; transform: translateY(var(--space-3)); } }
+@media (min-width: 768px) { @keyframes ganttInspectorOut { to { opacity: 0; transform: translateY(var(--space-3)); } } }
+.gantt-inspector-quien { border-bottom: 1px solid var(--border); }
+
+/* Teléfono: vista y escala dentro de "Filtros". Las fechas se abren desde ahí. */
+.gantt-opciones-vista { display: grid; gap: var(--space-2); justify-items: start; }
+.gantt-opciones-vista .view-switch { max-width: 100%; }
+@media (max-width: 767px) {
+  .app-shell .gantt-toolbar.gantt-barra .gantt-ventana { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .app-shell .gantt-toolbar.gantt-barra:not(.con-filtro-proyecto) .gantt-filtros-texto { display: inline; }
+  .app-shell .gantt-toolbar.gantt-barra.con-filtro-proyecto { flex-wrap: nowrap; justify-content: space-between; }
+  .app-shell .page-header-controles .gantt-toolbar.gantt-barra { padding: 0; border: 0; background: none; box-shadow: none; flex-wrap: nowrap; }
+}

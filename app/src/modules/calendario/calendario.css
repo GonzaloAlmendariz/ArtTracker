@@ -209,9 +209,10 @@
 }
 
 /* Vista mensual */
-.cal-month { min-width: var(--cal-month-min); min-height: 100%; display: grid; grid-template-rows: var(--h-subnav-item) minmax(0, 1fr); }
+.cal-month { --cal-siete-dias: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, .7fr)); min-width: var(--cal-month-min); min-height: 100%; display: grid; grid-template-rows: var(--h-subnav-item) minmax(0, 1fr); }
+.cal-month[data-finde] { --cal-siete-dias: repeat(7, minmax(0, 1fr)); }
 .cal-weekdays {
-  display: grid; grid-template-columns: repeat(7, 1fr);
+  display: grid; grid-template-columns: var(--cal-siete-dias);
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
 }
@@ -222,7 +223,7 @@
   font-size: var(--text-micro); font-weight: 600; letter-spacing: .055em; text-transform: uppercase;
 }
 .cal-month-cuerpo { position: relative; isolation: isolate; min-height: var(--cal-month-grid-min); display: grid; }
-.cal-month-grid { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr))); }
+.cal-month-grid { display: grid; grid-template-columns: var(--cal-siete-dias); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr))); }
 .cal-month-week { display: contents; }
 .cal-day {
   position: relative;
@@ -264,7 +265,7 @@
 }
 .cal-month-event-layer {
   position: absolute; inset: 0; z-index: 2;
-  display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr)));
+  display: grid; grid-template-columns: var(--cal-siete-dias); grid-template-rows: var(--cal-month-filas, repeat(6, minmax(var(--cal-month-row-min), 1fr)));
   pointer-events: none;
 }
 .cal-month-segment {
@@ -355,6 +356,10 @@
 .cal-event > strong { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-event-proyecto { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .72; font-weight: 600; }
 .cal-event-state { flex: none; font-size: var(--text-micro); font-weight: 600; }
+/* Ya hecho: se queda en su día, con el visto y el texto apagado. */
+.cal-event[data-hecha] { background: var(--surface-paper); color: var(--text-soft); }
+.cal-event[data-hecha] .cal-event-glyph { color: var(--success-fg); }
+:is(.cal-agenda-row, .cal-day-item)[data-hecha] strong { color: var(--text-soft); font-weight: 500; }
 .cal-event.is-cancelado { border-style: dashed; border-color: color-mix(in srgb, var(--danger) 34%, var(--border)); background: color-mix(in srgb, var(--danger-bg) 40%, var(--surface-paper)); color: var(--text-faint); }
 .cal-event.is-cancelado .cal-event-glyph { color: var(--danger); }
 .cal-event.is-cancelado > span { text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -820,6 +825,16 @@
 .cal-text-link svg { width: var(--space-3); height: var(--space-3); }
 /* Columnas según cuántas acciones haya: una sola ocupa el ancho en vez de
    quedar en la mitad izquierda. */
+/* Lo que la reunión podría tratar: se guarda al tocar "Agregar". */
+.cal-propuestos { margin-top: var(--space-4); }
+.cal-propuestos h3 { margin: 0; font-size: var(--text-note); font-weight: 600; }
+.cal-propuestos ul { display: grid; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+.cal-propuestos li { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-2); }
+.cal-propuestos li + li { border-top: 1px solid var(--border); }
+.cal-propuestos li > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cal-propuestos strong { font-size: var(--text-note); font-weight: 500; overflow-wrap: anywhere; }
+.cal-propuestos small { color: var(--text-soft); font-size: var(--text-caption); }
+.cal-propuestos .btn-ghost { flex: none; }
 .cal-project-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--column-label), 1fr)); gap: var(--space-1); margin-top: var(--space-3); }
 .cal-project-actions .btn-ghost { justify-content: center; padding: 0 var(--space-2); font-size: var(--text-caption); }
 .cal-inspector-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); }
@@ -828,6 +843,9 @@
 .cal-inspector-actions.is-derived { display: grid; grid-template-columns: minmax(0, 1fr); align-self: stretch; width: 100%; align-items: stretch; gap: var(--space-2); }
 .cal-inspector-actions.is-derived .btn-cta { width: 100%; justify-content: center; }
 .cal-inspector-actions.is-derived .btn-cta svg { width: var(--icon-compact); height: var(--icon-compact); }
+.cal-inspector-actions.con-nota { flex-wrap: wrap; }
+.cal-inspector-actions.con-nota > .btn-cta { flex: 1 0 100%; justify-content: center; }
+.cal-inspector-actions.is-derived > .btn-ghost { justify-content: center; }
 .cal-project-swatch { display: inline-block; width: var(--indicator-dot); height: var(--indicator-dot); margin-right: var(--space-1); border-radius: var(--radius-pill); background: var(--event-color, var(--primary)); vertical-align: middle; }
 .cal-committee-action-row { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: var(--space-1); }
 .cal-committee-action-row .btn-cta { justify-content: center; }
@@ -1202,7 +1220,7 @@
    el detalle y en Semana y Día. */
 .cal-month-cuerpo { container: cal-mes / inline-size; }
 @container cal-mes (max-width: 1050px) {
-  .cal-month-segment[data-days="1"]:not([data-alto="2"], [data-continues-before], [data-continues-after]) .cal-event-hora { display: none; }
+  .cal-month-segment[data-days="1"]:not([data-alto], [data-continues-before], [data-continues-after]) .cal-event-hora { display: none; }
 }
 
 
@@ -1314,10 +1332,10 @@
   background: color-mix(in srgb, var(--surface-2) 45%, var(--surface-paper));
 }
 
-/* Mes: donde hay alto, un evento de un día lleva su título en dos renglones. */
-.cal-month-segment[data-alto="2"] .cal-event.is-compact { height: calc(var(--h-chip) + var(--h-badge)); align-items: center; }
-.cal-month-segment[data-alto="2"] .cal-event > span:not(.sr-only) {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+/* Mes: donde hay alto, un evento de un día lleva su título en dos o tres renglones. */
+.cal-month-segment[data-alto] .cal-event.is-compact { height: calc((var(--renglones) - 1) * var(--h-chip) + var(--h-badge)); align-items: center; }
+.cal-month-segment[data-alto] .cal-event > span:not(.sr-only) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--renglones);
   white-space: normal; overflow-wrap: anywhere; hyphens: auto; line-height: 1.25;
 }
 /* Semana: en una píldora de un día el ancho es para el título. */

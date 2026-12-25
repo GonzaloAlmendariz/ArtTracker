@@ -1118,9 +1118,6 @@
   .app-shell .view-region-head-meta .cifras { gap: var(--space-1); }
   .app-shell .view-region-head-meta .cifra + .cifra { padding-inline: 6px 0; }
   .app-shell .tira-dias:has(> .tira-dia:nth-of-type(6)) .tira-dia-nombre { width: min-content; white-space: normal; }
-  .acts-detail .inspector-actions:has(> .acts-detalle-rapida) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .acts-detail .inspector-actions:has(> .acts-detalle-rapida) > button { width: 100%; justify-content: center; padding-inline: var(--space-2); white-space: normal; }
-  .acts-detail .inspector-actions:has(> :nth-child(3):last-child) > :first-child { grid-column: 1 / -1; }
   .oportunidad-form-nueva.oportunidad-form-nueva, .oportunidad-inspector-grid.oportunidad-inspector-grid { grid-template-columns: minmax(0, 1fr); }
   /* El "+" y quién lo lleva, uno sobre otro: al lado dejaban 90 px al nombre. */
   .app-shell .acts-macro > .acts-fila:not(:has(> .esfuerzo-nivel, > .acts-edicion)) { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; }

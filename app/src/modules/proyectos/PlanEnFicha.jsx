@@ -148,7 +148,7 @@ export default function PlanEnFicha({ data, proyecto, mutate, esLectura = false,
   if (!esLectura && sinPlan && !filas.length) {
     return (
       <section className="panel ficha-plan-inicio">
-        <InicioDelPlan data={data} proyecto={proyecto} onPlantilla={() => onNavegar?.('cronograma')} onExcel={() => onNavegar?.('cronograma?importar=1')}
+        <InicioDelPlan data={data} proyecto={proyecto} onPlantilla={() => onNavegar?.('cronograma')} onExcel={() => onNavegar?.('plan-trabajo?importar=1')}
           onEscribir={() => onNavegar?.('plan-trabajo?actividad=macro:nueva')} onCrear={(cambio, mensaje) => aplicarConDeshacer({ toast, mutate, cambio, mensaje, uniqueID: 'plan-nuevo' })} />
       </section>
     );

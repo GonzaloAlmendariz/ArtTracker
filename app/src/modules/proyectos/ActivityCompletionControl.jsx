@@ -227,10 +227,15 @@ export default function ActivityCompletionControl({
               <button type="button" className="btn-quiet" onClick={cambiarEstadoAbierto}>{actividad?.estado === 'en_curso' ? 'Volver a pendiente' : 'En curso'}</button>
             )}
             {conPregunta(<button type="button" className={esRealizada ? 'btn-ghost' : 'btn-cta'} aria-haspopup={deUnToque.modo === 'directo' ? undefined : 'dialog'} onClick={preguntar ? undefined : alTocar}>
-              {esRealizada ? 'Editar' : <><IconHecha aria-hidden="true" />Marcar como hecha</>}
+              {esRealizada ? 'Corregir' : <><IconHecha aria-hidden="true" />Marcar como hecha</>}
             </button>)}
           </div>
         </section>
+      ) : mode === 'boton' ? conPregunta(
+        // El botón principal de un detalle que ya dice el estado (Calendario).
+        <button type="button" className="btn-cta" aria-haspopup={deUnToque.modo === 'directo' ? undefined : 'dialog'} onClick={preguntar ? undefined : alTocar}>
+          <IconHecha aria-hidden="true" />Marcar como hecha
+        </button>,
       ) : trigger}
 
       {abierto && (

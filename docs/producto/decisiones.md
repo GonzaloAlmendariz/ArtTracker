@@ -395,6 +395,16 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | El Resumen marca los feriados, propone el día de trabajo anterior o, si ya pasó, el siguiente, y cuenta los plazos en días de trabajo | 25 dic 2026 | Ídem |
 | El plan del Resumen muestra lo que cambió desde la última reunión registrada o, si no hay, desde hace siete días | 25 dic 2026 | Ídem |
 | En el Resumen, quien es del equipo ve primero lo suyo y lo demás en segundo plano | 25 dic 2026 | Ídem |
+| En el Cronograma, el detalle de una actividad se abre debajo del gráfico y sus acciones dependen de su estado. El margen se cuenta en días de trabajo | 25 dic 2026 | Ídem |
+| El Cronograma puede mostrar lo que cambió desde la última reunión: la fecha anterior queda en contorno detrás de la barra | 25 dic 2026 | Ídem |
+| En el Plan, las macros terminadas quedan en una línea, y lo que cada uno contrae se recuerda en su aparato | 25 dic 2026 | Ídem |
+| El Excel del cronograma se carga en dos pasos, el archivo y la vista previa. Lo que falta resolver va arriba, y al terminar se queda en el Plan | 25 dic 2026 | Ídem |
+| No se proponen fechas intermedias al crear actividades en el Cronograma: el Plan ya propone el paso siguiente (descartada por Claude al evaluar) | 25 dic 2026 | Ídem |
+| El Calendario propone hasta tres horas en que todas las personas están libres según ArtTracker. No propone de 1 a 2 p. m., y prefiere los días en que nadie entrega (supuesto de Claude) | 25 dic 2026 | Ídem |
+| "A las 3" se lee como 15:00 y queda marcada para elegir 3:00. De dos personas con el mismo nombre no se elige ninguna: se pregunta | 25 dic 2026 | Ídem |
+| Al elegir un día, un punto dice que alguna de las personas ya tiene algo. Ningún día se bloquea. Con el dedo, en un día con punto, el primer toque muestra qué hay y el segundo lo usa | 25 dic 2026 | Ídem |
+| Una micro o una macro se marca como hecha desde el Calendario cuando llegó su día, y se queda ahí atenuada y con el visto | 25 dic 2026 | Ídem |
+| Desde el día de trabajo anterior, una reunión propone hasta tres puntos de su proyecto. Solo se guardan al tocar "Agregar", y la nota de la reunión se abre con ellos | 25 dic 2026 | Ídem |
 | En Por revisar se abre una entrega a la vez. Tras el visto bueno o la devolución se abre la siguiente, y las observaciones se escriben junto a los archivos (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Al verificar, van primero las observaciones que el equipo no marcó como corregidas. Una puede quedar resuelta en parte: lo que falta pasa a la ronda siguiente (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Al marcar una observación como corregida, el equipo puede decir qué cambió. Coordinación lo lee al revisar (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |

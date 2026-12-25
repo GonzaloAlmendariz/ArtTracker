@@ -30,6 +30,8 @@
 .pestanas-destino[data-viajando] .pestanas-destino-item.active { background: transparent !important; box-shadow: none !important; transition: none; }
 
 /* Modos junto al título (Plan: Lista | Gantt), visibles en toda pantalla. */
+/* Donde una vista pone sus controles en el teléfono, en la misma línea. */
+.page-header-controles:empty { display: none; }
 .page-header-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-width: 0; }
 .pestanas-destino.es-modo {
   margin: 0; padding: 2px;

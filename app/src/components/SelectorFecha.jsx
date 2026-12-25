@@ -8,10 +8,15 @@
 // Con `contexto`, la fecha vive dentro de su macro o su fase: el mes la pinta
 // como barra o píldora bajo los días, suma atajos propios y no deja elegir
 // fuera. Sin contexto, `min` y `max` hacen de límite.
+//
+// Con `personas`, un punto señala los días en que alguna ya tiene algo. Al pasar
+// el puntero se lee quién y qué; con el dedo, el primer toque lo muestra y el
+// segundo usa el día. Ningún día se bloquea (calendario-c23).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import { useMontadoAlSalir } from '../lib/use-montado-al-salir.js';
-import { hoyISO, nombresDeFeriados } from '../lib/domain.js';
+import { derivarEventosCalendario, hoyISO, nombresDeFeriados } from '../lib/domain.js';
+import { agendaPorDia } from '../lib/carga-del-dia.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { avisoDiaNoLaborable } from '../lib/jornada.js';
 import {
@@ -19,6 +24,7 @@ import {
   nombreDeMes, permitido, rangoCorto, relativo,
 } from '../lib/selector-fecha.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
+import { Avatar } from './ui.jsx';
 import { IconAnterior, IconCalendario, IconDesplegar, IconSiguiente } from '../lib/icons.js';
 import './selector-fecha.css';
 
@@ -50,7 +56,7 @@ function Ficha({ ficha }) {
   );
 }
 
-function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados, fechaFinal, permiteVaciar, anchoDisponible, onUsar, onCerrar }) {
+function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados, fechaFinal, permiteVaciar, anchoDisponible, data, personas, salvo, onUsar, onCerrar }) {
   const modoRango = Array.isArray(rango);
   const lim = intersectarLimites(contexto, limite);
   const [pendiente, setPendiente] = useState(modoRango ? null : valor || null);
@@ -103,7 +109,11 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
     requestAnimationFrame(() => panelRef.current?.querySelector('[data-usar]')?.focus());
   };
   const elegirDia = (d) => {
-    if (!modoRango) { onUsar(d); return; }
+    if (!modoRango) {
+      if (conDedo.current && agenda.has(d) && mirado !== d) { setPendiente(d); setMirado(d); return; }
+      onUsar(d);
+      return;
+    }
     if (!enCurso) { setEnCurso(d); setPrevia(null); return; }
     setSeleccion(enCurso <= d ? [enCurso, d] : [d, enCurso]);
     setEnCurso(null);
@@ -141,6 +151,14 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
   };
 
   const ocupadas = new Map((contexto?.micros ?? []).map((m) => [m.fecha, m.nombre]));
+  const agenda = useMemo(
+    () => (personas?.length && data ? agendaPorDia(derivarEventosCalendario(data), personas, { salvo }) : new Map()),
+    [data, personas, salvo],
+  );
+  const [mirado, setMirado] = useState(null);
+  const conDedo = useRef(false);
+  const deEseDia = agenda.get(mirado) ?? agenda.get(pendiente) ?? [];
+  const nombreDe = (id) => data?.responsables?.find((r) => r.id === id)?.nombre;
   const otras = new Map((contexto?.otras ?? []).map((m) => [m.fecha, m.nombre]));
 
   const mesHTML = (m, flechas) => {
@@ -169,7 +187,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
             const titulo = [
               fechaCorta(d, hoy), d === hoy && 'Hoy', nombresFeriados?.get(d) && `Feriado: ${nombresFeriados.get(d)}`,
               d === fechaFinal && 'Fecha final del proyecto', ocupadas.get(d) && `Micro: ${ocupadas.get(d)}`,
-              otras.get(d) && `Propuesta: ${otras.get(d)}`, !dentro && `Fuera de ${contexto?.tipo === 'fase' ? 'la fase' : contexto ? 'la macro' : 'lo permitido'}`,
+              otras.get(d) && `Propuesta: ${otras.get(d)}`, agenda.has(d) && agenda.get(d).map((x) => `${x.ids.map(nombreDe).join(', ')}: ${x.titulo}${x.hora ? `, ${x.hora}` : ''}`).join('. '), !dentro && `Fuera de ${contexto?.tipo === 'fase' ? 'la fase' : contexto ? 'la macro' : 'lo permitido'}`,
             ].filter(Boolean).join('. ');
             return (
               <button
@@ -190,13 +208,17 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
                 data-rango-ini={(modoRango && r0 && r1 && d === r0 && r1 > r0) || undefined}
                 data-rango-fin={(modoRango && r0 && r1 && d === r1 && r1 > r0) || undefined}
                 data-antes={(!modoRango && valor && d === valor && d !== pendiente) || undefined}
+                onPointerDown={(event) => { conDedo.current = event.pointerType === 'touch'; }}
                 onClick={() => elegirDia(d)}
-                onPointerEnter={() => { if (enCurso && d !== previa) setPrevia(d); }}
+                onPointerEnter={(event) => {
+                  if (enCurso && d !== previa) setPrevia(d);
+                  if (agenda.size && event.pointerType === 'mouse') setMirado(d);
+                }}
                 onKeyDown={(event) => teclaEnDia(event, d)}
               >
                 <span>{Number(d.slice(8))}</span>
-                {ocupadas.has(d) && <i className="sf-punto" aria-hidden="true" />}
-                {!ocupadas.has(d) && otras.has(d) && <i className="sf-punto" data-otra aria-hidden="true" />}
+                {(ocupadas.has(d) || agenda.has(d)) && <i className="sf-punto" aria-hidden="true" />}
+                {!ocupadas.has(d) && !agenda.has(d) && otras.has(d) && <i className="sf-punto" data-otra aria-hidden="true" />}
                 {enCtx && <i className="sf-ctx" data-tipo={contexto.tipo} data-ini={ini || undefined} data-fin={fin || undefined} aria-hidden="true" />}
               </button>
             );
@@ -211,7 +233,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
     return (
       <button key={a.etiqueta} type="button" className="sf-atajo" role="option" aria-selected={marcado} onClick={() => elegirAtajo(a)}>
         <b>{a.etiqueta}</b>
-        <span className="tnum">{modoRango ? rangoCorto(a.inicio, a.fin) : fechaCorta(a.inicio, hoy)}</span>
+        <span className="tnum">{modoRango ? rangoCorto(a.inicio, a.fin) : a.motivo ?? fechaCorta(a.inicio, hoy)}</span>
       </button>
     );
   };
@@ -248,7 +270,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
               type="text"
               className="input"
               value={escrito}
-              placeholder='"viernes", "22" o "fin de mes"'
+              placeholder="viernes, 22, fin de mes"
               autoComplete="off"
               enterKeyHint="done"
               aria-describedby="sf-escribir-lectura"
@@ -262,7 +284,19 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
         )}
         {mesHTML(mes, { izq: true, der: !dosMeses })}
         {dosMeses && mesHTML(mesMas(mes, 1), { izq: false, der: true })}
+        {agenda.size > 0 && (
+          <ul className="sf-agenda" aria-hidden="true">
+            {deEseDia.slice(0, deEseDia.length > 2 ? 1 : 2).map((x) => (
+              <li key={x.id}>
+                <b className="tnum">{x.hora || 'Entrega'}</b><span>{x.titulo}</span>
+                {x.ids.slice(0, 3).map((id) => <Avatar key={id} resp={data.responsables.find((r) => r.id === id)} title="" />)}
+              </li>
+            ))}
+            {deEseDia.length > 2 && <li>{deEseDia.length - 1} más ese día</li>}
+          </ul>
+        )}
         <div className="sf-leyenda">
+          {agenda.size > 0 && <span><i className="sf-ley-punto" />{personas.length > 1 ? 'Alguien ya tiene algo' : `${nombreDe(personas[0]) ?? 'La persona'} ya tiene algo`}</span>}
           {contexto && <span><i className="sf-marca" data-tipo={contexto.tipo} />{contexto.tipo === 'fase' ? 'Fase' : 'Macro'}</span>}
           {ocupadas.size > 0 && <span><i className="sf-ley-punto" />Micros</span>}
           {otras.size > 0 && <span><i className="sf-ley-punto" data-otra />Otras propuestas</span>}
@@ -291,7 +325,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
 export default function SelectorFecha({
   valor = null, rango = null, onCambio, etiqueta = 'Fecha', contexto = null, min, max, fechaFinal = null,
   isDisabled = false, permiteVaciar = false, variante = 'campo', aviso = null, detalle = null, className = '', id,
-  invalido = false, describedBy, refDisparador, plazoDe, texto = null,
+  invalido = false, describedBy, refDisparador, plazoDe, texto = null, personas = null, salvo = null,
 }) {
   const store = useStoreOpcional();
   const [abierto, setAbierto] = useState(false);
@@ -331,7 +365,7 @@ export default function SelectorFecha({
           valor={valor} rango={rango} contexto={contexto} limite={limite} hoy={hoy}
           anchoDisponible={anchoDisponible(botonRef.current)}
           feriados={feriados} nombresFeriados={nombresFeriados} fechaFinal={fechaFinal}
-          permiteVaciar={permiteVaciar}
+          permiteVaciar={permiteVaciar} data={store?.data} personas={personas} salvo={salvo}
           onUsar={(v) => {
             onCambio?.(v);
             setAbierto(false);

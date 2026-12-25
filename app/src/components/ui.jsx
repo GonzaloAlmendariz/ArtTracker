@@ -161,7 +161,7 @@ export function PageHeader({ eyebrow: antetitulo, objeto = null, title, meta, ac
         {modos
           // Con modos (Plan › Lista | Gantt) el título es el destino: «Gantt»
           // junto a «Lista | Gantt» se decía dos veces (17 dic).
-          ? <div className="page-header-titulo"><h1 className={pestanas && etiquetas.has(modos.props?.destino?.titulo) ? 'page-header-titulo-repetido' : undefined}>{modos.props?.destino?.titulo ?? title}</h1>{modos}</div>
+          ? <div className="page-header-titulo"><h1 className={pestanas && etiquetas.has(modos.props?.destino?.titulo) ? 'page-header-titulo-repetido' : undefined}>{modos.props?.destino?.titulo ?? title}</h1>{modos}<div className="page-header-controles" id="controles-de-vista" /></div>
           : <h1 className={tituloRepetido ? 'page-header-titulo-repetido' : undefined}>{title}</h1>}
       </div>
       {(meta || action || modes) && (

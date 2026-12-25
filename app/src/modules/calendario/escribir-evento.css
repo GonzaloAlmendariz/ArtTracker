@@ -1,29 +1,65 @@
 /* El renglón para escribir un evento, encima del calendario. */
 .cal-body.con-renglon { grid-template-rows: auto minmax(0, 1fr); }
 .cal-escribir {
-  flex: none; display: grid; gap: var(--space-2);
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2);
   margin-bottom: var(--space-2); padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-low);
   animation: calEscribirAbre var(--dur-base) var(--ease-out);
 }
+/* En computadora los botones van en el renglón de la frase, aunque en el orden
+   de lectura estén al final, que es donde se ven en el teléfono. */
+.cal-escribir > * { grid-column: 1 / -1; }
+.cal-escribir > .cal-escribir-linea { grid-area: 1 / 1; }
+.cal-escribir > .cal-escribir-acciones { grid-area: 1 / 2; }
+.cal-escribir > .cal-escribir-cerrar { grid-area: 1 / 3; }
 /* Sale por donde entró. */
 .cal-escribir[data-sale] { animation: calEscribirCierra var(--dur-fast) var(--ease-out) both; }
 @keyframes calEscribirCierra { to { opacity: 0; transform: translateY(calc(-1 * var(--space-2))); } }
 @keyframes calEscribirAbre { from { opacity: 0; transform: translateY(calc(-1 * var(--space-2))); } }
 .cal-escribir-linea { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .cal-escribir-linea > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--primary); }
-.cal-escribir-linea > input {
-  flex: 1; min-width: 0; height: var(--h-control-standard); padding: 0; border: 0; outline: 0; background: transparent;
-  color: var(--text); font-size: var(--text-section); font-weight: 600;
-}
-.cal-escribir-linea > input::placeholder { color: var(--text-faint); font-weight: 400; }
-.cal-escribir:has(.cal-escribir-linea > input:focus-visible) { box-shadow: 0 0 0 2px var(--primary-border), var(--shadow-low); }
-/* El anillo de foco va en el renglón entero, no también en el campo. */
-@layer arttracker { .cal-escribir-linea > input:focus-visible { outline: none !important; } }
+.cal-escribir .campo-con-marcas { flex: 1; border: 0; background: transparent; box-shadow: none; }
+.cal-escribir .campo-con-marcas > * { padding: var(--space-1) 0; font-size: var(--text-section); font-weight: 600; line-height: 1.5; }
+.cal-escribir .campo-con-marcas mark { --marca: color-mix(in srgb, var(--primary) 14%, var(--surface)); }
+.cal-escribir .campo-con-marcas mark[data-tipo="duda"] { --marca: transparent; }
+.cal-escribir .campo-con-marcas > textarea::placeholder { color: var(--text-faint); font-weight: 400; }
+.cal-escribir:has(textarea:focus-visible) { box-shadow: 0 0 0 2px var(--primary-border), var(--shadow-low); }
 .cal-escribir-acciones { flex: none; display: flex; gap: var(--space-2); }
 .cal-escribir .btn-cta[aria-disabled] { opacity: .5; }
 .cal-escribir-datos, .cal-escribir-opciones, .cal-sugerencia { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--text-caption); }
 .cal-escribir-opciones .capsula { cursor: pointer; }
+.cal-libres kbd { box-shadow: inset 0 0 0 1px var(--border-strong); }
+/* La opción puesta se distingue por el fondo lleno, no solo por el borde. */
+.cal-escribir-opciones .capsula[aria-pressed="true"] { background: var(--primary); box-shadow: none; color: var(--on-primary); }
+.cal-escribir-opciones .capsula > small { color: inherit; }
+/* Lo que se toca para cambiarlo: día, hora, proyecto y personas, del mismo alto. */
+.cal-escribir-datos .cal-dato.cal-dato {
+  display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; min-height: var(--h-control); padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: transparent; color: var(--text);
+  font-size: var(--text-note); font-weight: 500; cursor: pointer;
+}
+.cal-escribir-datos .cal-dato > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }
+.cal-escribir-datos .cal-dato :is(.sf-disparador-chev) { display: none; }
+.cal-escribir-datos .cal-dato .sf-disparador-ico { width: auto; height: auto; background: none; }
+.cal-escribir-datos .cal-dato .sf-disparador-texto b { font-weight: 500; white-space: nowrap; }
+.cal-escribir-datos .cal-dato[data-vacio], .cal-dato-proyecto[data-vacio] > .cal-dato { border-style: dashed; color: var(--text-soft); }
+.cal-escribir-datos .cal-dato > .avatar { flex: none; width: var(--space-5); height: var(--space-5); }
+.cal-dato-personas > .avatar + .avatar { margin-left: calc(var(--space-2) * -1); }
+.cal-dato-personas > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-dato-horas { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); }
+/* El segundo reloj sobra: la pareja se lee "15:00 a 16:00". */
+.cal-dato-horas > span ~ .cal-dato .sf-disparador-ico, .cal-dato-horas > span ~ * .sf-disparador-ico { display: none; }
+.cal-dato-proyecto { position: relative; display: inline-flex; max-width: 100%; }
+.cal-dato-proyecto > svg { position: absolute; left: var(--space-2); top: calc(50% - var(--icon-compact) / 2); width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); pointer-events: none; }
+.cal-escribir-datos .cal-dato-proyecto > .cal-dato { appearance: none; padding-inline-start: calc(var(--space-2) + var(--icon-compact) + var(--space-1)); max-width: 18rem; text-overflow: ellipsis; background-image: none !important; }
+.cal-escribir-datos .cal-dato-proyecto[data-vacio] > .cal-dato { width: 6.75rem; }
+@media (hover: hover) { .cal-escribir-datos .cal-dato:hover { background-color: var(--surface-2); } }
+.cal-personas-lista { display: grid; gap: 2px; min-width: 14rem; max-height: 20rem; overflow: auto; }
+.cal-personas-lista > button { display: flex; align-items: center; gap: var(--space-2); min-height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-control); color: var(--text); text-align: left; }
+.cal-personas-lista > button[aria-pressed="true"] { background: var(--primary-soft); }
+.cal-personas-lista > button > span:not(.avatar) { flex: 1; }
+.cal-personas-lista > button > svg { width: var(--icon-compact); height: var(--icon-compact); color: var(--primary); }
+@media (hover: hover) { .cal-personas-lista > button:not([aria-pressed="true"]):hover { background: var(--surface-2); } }
 .cal-escribir .cal-cruce { margin-top: 0; }
 .cal-cruce-salidas { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
@@ -33,7 +69,7 @@
 .cal-sugerencia-pieza > button svg { width: var(--icon-micro); height: var(--icon-micro); }
 .cal-sugerencia-rotulo { color: var(--text-soft); }
 .cal-sugerencia .capsula { background: transparent; box-shadow: inset 0 0 0 1px var(--border); color: var(--text-soft); }
-.cal-sugerencia kbd { margin-left: var(--space-1); padding: 0 var(--space-1); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-micro)/var(--space-5) var(--font-sans, inherit); }
+:is(.cal-sugerencia, .cal-libres) kbd { margin-left: var(--space-1); padding: 0 var(--space-1); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-soft); font: 600 var(--text-micro)/var(--space-5) var(--font-sans, inherit); }
 
 /* El evento que se escribe, en su lugar. */
 .cal-event.es-borrador, .cal-timed-block.es-borrador {
@@ -46,13 +82,14 @@
 
 @media (pointer: coarse) {
   .cal-sugerencia-pieza > button { width: var(--toque-minimo, 44px); height: var(--toque-minimo, 44px); margin-left: calc(-1 * var(--space-2)); }
-  .cal-escribir-opciones .capsula { min-height: var(--toque-minimo, 44px); }
+  .cal-escribir-opciones .capsula, .cal-escribir-datos .cal-dato.cal-dato, .cal-personas-lista > button { min-height: var(--toque-minimo, 44px); }
 }
+/* En el teléfono: la frase, los datos y, al final, los botones a lo ancho. */
 @media (max-width: 767px) {
-  .cal-escribir-linea { flex-wrap: wrap; }
-  .cal-escribir-linea > input { font-size: max(16px, var(--text-body)); }
-  .cal-escribir-acciones { order: 4; flex: 1 0 100%; }
+  .cal-escribir > .cal-escribir-cerrar { grid-area: 1 / 2 / auto / -1; align-self: start; }
+  .cal-escribir > .cal-escribir-acciones { grid-area: auto / 1 / auto / -1; }
   .cal-escribir-acciones > * { flex: 1; justify-content: center; }
+  .cal-libres > .cal-sugerencia-rotulo { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cal-escribir, .cal-event.es-borrador, .cal-timed-block.es-borrador { animation: none; transition: none; }

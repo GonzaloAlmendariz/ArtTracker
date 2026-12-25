@@ -3,7 +3,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Avatar, ReadInspector } from '../../components/ui.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import { contar, diasLaborables, ESTADO_LABEL, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { addDays, contar, diasLaborables, ESTADO_LABEL, fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { entregableCerrado, entregableNoAplica, estadoEntregableDicho } from '../../lib/domain.js';
 import { rangoLegible, relativo } from '../../lib/selector-fecha.js';
 import {
@@ -17,6 +17,7 @@ import { estadoDeActividad } from '../../lib/estado-actividad.js';
 import { AccionesDeTarea } from '../../components/TareaDelEquipo.jsx';
 import PasosDelEquipo from '../../components/PasosDelEquipo.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
+import { leerRealizacionActividad } from '../../lib/activity-completion.js';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
 import { EsperaAprobacionActividad, InstruccionesActividad, PasosActividad } from '../../components/PasosYAprobacion.jsx';
@@ -44,7 +45,7 @@ export default function GanttInspector({
   readOnly = false, opcionesResponsables = [], onAsignarResponsable = null, conOrigen = false,
   onAjustarFechas = null, ajustandoFechas = false, onLlegoRespuesta = null, avisos = null,
   // Quien es del equipo lee "Actividad" y, en lo suyo, puede avisar que terminó (G32).
-  paraElEquipo = false, tuTarea = null, personaId = null,
+  paraElEquipo = false, tuTarea = null, personaId = null, cambioReciente = null, conDedo = false, conProyecto = true,
 }) {
   const irA = useIrA();
   if (!detalle || !proyecto) return null;
@@ -61,13 +62,13 @@ export default function GanttInspector({
     ? `${entregablesPendientes.length} ${entregablesPendientes.length === 1 ? 'entregable pendiente debe' : 'entregables pendientes deben'} marcarse como ${entregablesPendientes.length === 1 ? 'entregado' : 'entregados'}.`
     : undefined;
   const duracion = detalle.inicio && detalle.fin ? diasLaborables(detalle.inicio, detalle.fin, feriados).length || 1 : null;
-  const margen = criticidad?.holgura;
+  const hecha = detalle.estado === 'hecha';
+  // En días de trabajo: los fines de semana y feriados no son margen.
+  const margen = hecha ? null : criticidad?.holgura;
+  const margenDeTrabajo = margen > 0 && detalle.fin ? diasLaborables(addDays(detalle.fin, 1), addDays(detalle.fin, margen), feriados).length : margen;
   const estadoMargen = margen == null ? null : margen <= 0 ? 'critico' : margen <= 3 ? 'ajustado' : 'estable';
-  const tituloMargen = estadoMargen === 'critico'
-    ? 'Sin margen antes de la fecha final'
-    : estadoMargen === 'ajustado'
-      ? `${margen} ${margen === 1 ? 'día disponible' : 'días disponibles'}`
-      : margen != null ? `${contar(margen, 'día disponible', 'días disponibles')}` : 'Aún sin cálculo de margen';
+  const tituloMargen = margen == null ? null
+    : margenDeTrabajo <= 0 ? 'Sin margen antes de la fecha final' : contar(margenDeTrabajo, 'día de trabajo', 'días de trabajo');
   const variacion = lineaBase?.existeAhora ? lineaBase.variacionFin : 0;
   const fuente = detalle.importSource;
   const archivoFuente = fuente?.fileName ?? importacion?.fileName;
@@ -75,7 +76,11 @@ export default function GanttInspector({
   const versionFuente = fuente?.version ?? importacion?.version;
   const hoy = hoyISO();
   // Dónde está hoy frente a sus fechas, dicho en una frase corta.
-  const cuando = suEstado || esEtapa || !detalle.inicio || !detalle.fin || detalle.estado === 'hecha' ? null
+  const terminada = hecha ? leerRealizacionActividad(actividadOriginal)?.confirmadoEn : null;
+  const diaTerminada = terminada ? diaDelRegistro(terminada) : null;
+  const diferencia = diaTerminada && detalle.fin && diaTerminada !== detalle.fin
+    ? diasLaborables(...(diaTerminada > detalle.fin ? [addDays(detalle.fin, 1), diaTerminada] : [addDays(diaTerminada, 1), detalle.fin]), feriados).length : 0;
+  const cuando = diaTerminada ? `terminó el ${fmtCorto(diaTerminada)}${diferencia ? `, ${contar(diferencia, 'día', 'días')} de trabajo ${diaTerminada > detalle.fin ? 'después' : 'antes'} de lo previsto` : ''}` : suEstado || esEtapa || !detalle.inicio || !detalle.fin || hecha ? null
     : fueraDeFecha ? `venció ${relativo(detalle.fin, hoy)}`
       : enEspera && detalle.fin < hoy ? null
       : detalle.inicio > hoy ? `empieza ${relativo(detalle.inicio, hoy)}`
@@ -101,18 +106,47 @@ export default function GanttInspector({
       closeLabel="Cerrar detalle"
       onClose={onCerrar}
       footer={!readOnly && <>
-        <button className="btn-ghost" onClick={onAbrirProyecto}>Abrir el Plan</button>
-        {onAjustarFechas && <button type="button" className="btn-ghost" aria-pressed={ajustandoFechas} onClick={onAjustarFechas}>
+        {/* Con el ratón la barra se arrastra sin pedirlo antes. */}
+        {esEtapa && <button className="btn-ghost" onClick={onAbrirProyecto}>Abrir el Plan</button>}
+        {onAjustarFechas && conDedo && !hecha && <button type="button" className="btn-ghost" aria-pressed={ajustandoFechas} onClick={onAjustarFechas}>
           {ajustandoFechas ? 'Listo' : 'Ajustar fechas'}
         </button>}
-        <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />Editar programación</button>
+        <button className="btn-ghost" onClick={onEditar}><IconEditar aria-hidden="true" />Editar</button>
       </>}
     >
-      <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
+      {conProyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />}
+      {!esEtapa && <dl className="gantt-inspector-details gantt-inspector-quien"><div className={`gantt-inspector-assignment${sinResponsable ? ' is-unassigned' : ''}`}>
+          <dt><IconParticipantes aria-hidden="true" />{quienes.length > 1 ? 'Responsables' : 'Responsable'}</dt>
+          <dd>
+            {quienes.map((persona) => <span key={persona.id} className="gantt-inspector-person"><Avatar resp={persona} title={persona.nombre} /><span><strong>{persona.nombre}</strong></span></span>)}
+            {sinResponsable && <strong>Sin responsable</strong>}
+            {/* Sin responsable se asigna aquí mismo (dueño, 29 sep: «no me deja
+                asignar responsable»); es el mismo dato que en el Plan. */}
+            {sinResponsable && !readOnly && onAsignarResponsable && opcionesResponsables.length > 0 && (
+              <Selector
+                label={`Responsable de ${detalle.nombre}`}
+                isLabelHidden
+                placeholder="Asignar responsable"
+                options={opcionesResponsables}
+                renderOption={renderOpcionTarjeta}
+                value={null}
+                onChange={(valor) => valor && onAsignarResponsable(valor)}
+              />
+            )}
+            {sinResponsable && <span className="gantt-inspector-connection">
+              {onAsignarResponsable && !readOnly
+                ? 'Sin responsable no cuenta en la carga de nadie.'
+                : 'Asigna esta actividad desde el Plan para incorporarla a la carga individual.'}
+            </span>}
+          </dd>
+        </div></dl>}
+      {cambioReciente && <dl className="gantt-inspector-details gantt-inspector-quien">
+        <div><dt><IconHistorial aria-hidden="true" />Antes</dt><dd><strong className="tnum">{rangoLegible(cambioReciente.antes.inicio, cambioReciente.antes.fin, hoy)}</strong>{cambioReciente.motivo && <span>{cambioReciente.motivo}</span>}</dd></div>
+      </dl>}
       {avisos}
-      {!esEtapa && (orden?.antes || orden?.siguen.length > 0) && (
+      {!esEtapa && ((!hecha && orden?.antes) || orden?.siguen.length > 0) && (
         <dl className="gantt-inspector-orden">
-          {orden.antes && <div><dt>Espera a</dt><dd><Vecina de={orden.antes} responsables={responsables} cuando={orden.antes.hecha ? 'terminada' : orden.antes.fin < hoy ? `${fmtLargo(orden.antes.fin)}, sin terminar${antesProbable ? `. Terminaría el ${fmtCorto(antesProbable)}` : ''}` : antesProbable ? `terminaría el ${fmtLargo(antesProbable)}` : `termina el ${fmtLargo(orden.antes.fin)}`} /></dd></div>}
+          {!hecha && orden.antes && <div><dt>Espera a</dt><dd><Vecina de={orden.antes} responsables={responsables} cuando={orden.antes.hecha ? 'terminada' : orden.antes.fin < hoy ? `${fmtLargo(orden.antes.fin)}, sin terminar${antesProbable ? `. Terminaría el ${fmtCorto(antesProbable)}` : ''}` : antesProbable ? `terminaría el ${fmtLargo(antesProbable)}` : `termina el ${fmtLargo(orden.antes.fin)}`} /></dd></div>}
           {orden.siguen.length > 0 && <div><dt>Sigue</dt><dd>{orden.siguen.map((x) => <Vecina key={x.clave} de={x} responsables={responsables} cuando={x.hecha ? 'terminada' : `empieza el ${fmtLargo(x.inicio)}`} />)}</dd></div>}
         </dl>
       )}
@@ -141,13 +175,13 @@ export default function GanttInspector({
       )}
 
       {/* A quién se espera, con las mismas palabras que en el Plan (G29). */}
-      {!esEtapa && detalle.espera && <section className="detalle-seccion espera-de-otro">
+      {!esEtapa && !hecha && detalle.espera && <section className="detalle-seccion espera-de-otro">
         <h3 className="detalle-rotulo"><IconEstadoEspera aria-hidden="true" />{rotuloDeEspera(detalle.espera)}</h3>
         <EsperaDeActividad actividad={detalle} onLlego={readOnly ? null : onLlegoRespuesta} />
       </section>}
 
       {/* Tanda 4: lo que espera para empezar y sus pasos marcables. */}
-      {!esEtapa && actividadOriginal && <EsperaAprobacionActividad parte="aviso" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
+      {!esEtapa && !hecha && actividadOriginal && <EsperaAprobacionActividad parte="aviso" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
       {!esEtapa && actividadOriginal && <InstruccionesActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
       {!esEtapa && actividadOriginal && (tuTarea
         ? <PasosDelEquipo actividad={actividadOriginal} kind={detalle.kind} personaId={personaId} />
@@ -155,9 +189,7 @@ export default function GanttInspector({
       {tuTarea && <div className="gantt-inspector-acciones tarea-equipo">
         <AccionesDeTarea key={`${tuTarea.kind}:${tuTarea.id}`} tarea={tuTarea} personaId={personaId} navegar={irA} antesDeIr={onCerrar} />
       </div>}
-      {!esEtapa && !enEspera && actividadOriginal && <EsperaAprobacionActividad parte="accion" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
-
-      {actividadOriginal && <HistorialActividad data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" sinVacio />}
+      {!esEtapa && !hecha && !enEspera && actividadOriginal && <EsperaAprobacionActividad parte="accion" actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
 
       {/* Entregables de la macro: una sección con filas, sin caja ni botones
           en caja; sin entregables no se muestra (la frase de relleno sobraba). */}
@@ -185,32 +217,7 @@ export default function GanttInspector({
           return <div><dt><IconHistorial aria-hidden="true" />Origen</dt><dd><strong>{origen.titulo}</strong><span>{origen.detalle}</span></dd></div>;
         })()}
         {/* El proyecto ya va bajo el título: aquí solo lo que no se ve arriba. */}
-        {proyecto.deadline && <div><dt><IconProyecto aria-hidden="true" />Cierre del proyecto</dt><dd><strong className="tnum">{rangoLegible(proyecto.deadline, proyecto.deadline, hoyISO())}</strong></dd></div>}
-        {!esEtapa && <div className={`gantt-inspector-assignment${sinResponsable ? ' is-unassigned' : ''}`}>
-          <dt><IconParticipantes aria-hidden="true" />{quienes.length > 1 ? 'Responsables' : 'Responsable'}</dt>
-          <dd>
-            {quienes.map((persona) => <span key={persona.id} className="gantt-inspector-person"><Avatar resp={persona} title={persona.nombre} /><span><strong>{persona.nombre}</strong></span></span>)}
-            {sinResponsable && <strong>Sin responsable</strong>}
-            {/* Sin responsable se asigna aquí mismo (dueño, 29 sep: «no me deja
-                asignar responsable»); es el mismo dato que en el Plan. */}
-            {sinResponsable && !readOnly && onAsignarResponsable && opcionesResponsables.length > 0 && (
-              <Selector
-                label={`Responsable de ${detalle.nombre}`}
-                isLabelHidden
-                placeholder="Asignar responsable"
-                options={opcionesResponsables}
-                renderOption={renderOpcionTarjeta}
-                value={null}
-                onChange={(valor) => valor && onAsignarResponsable(valor)}
-              />
-            )}
-            {sinResponsable && <span className="gantt-inspector-connection">
-              {onAsignarResponsable && !readOnly
-                ? 'Sin responsable no cuenta en la carga de nadie.'
-                : 'Asigna esta actividad desde el Plan para incorporarla a la carga individual.'}
-            </span>}
-          </dd>
-        </div>}
+        {conProyecto && proyecto.deadline && <div><dt><IconProyecto aria-hidden="true" />Cierre del proyecto</dt><dd><strong className="tnum">{rangoLegible(proyecto.deadline, proyecto.deadline, hoyISO())}</strong></dd></div>}
         {/* Margen y dependencia como filas del detalle (antes, una caja
             «Riesgo de plazo» con otra lista dentro y una frase de relleno
             cuando no había dependencias). */}
@@ -233,7 +240,7 @@ export default function GanttInspector({
         </dl>
       </section>}
 
-
+      {actividadOriginal && <HistorialActividad key={actividadOriginal.id} data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" sinVacio contraido />}
     </ReadInspector>
   );
 }
