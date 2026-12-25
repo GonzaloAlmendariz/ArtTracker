@@ -22,6 +22,7 @@ import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import PanelPlan from './PanelPlan.jsx';
 import './chat.css';
 import './emoji-letra.css';
+import './chat-lineas.css';
 
 // En el iPhone el teclado tapa la parte de abajo de una capa fija: la
 // conversación se ajusta a lo que queda visible (visualViewport), así el
@@ -95,7 +96,7 @@ function Subtitulo({ canal, estado, data }) {
 
 const esAncha = () => Boolean(globalThis.matchMedia?.('(min-width: 768px)').matches);
 
-export default function Chat({ canal: canalUrl = null, onCanal }) {
+export default function Chat({ canal: canalUrl = null, mensaje = null, onCanal }) {
   const ctx = useChat();
   const { data } = useStore();
   const irA = useIrA();
@@ -105,6 +106,13 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
   const [nombrado, setNombrado] = useState(null);
   // El mensaje que se eligió al buscar: la conversación se abre en él.
   const [hallado, setHallado] = useState(null);
+  // Desde Novedades se llega a un mensaje: al abrirlo sale de la dirección, para
+  // que recargar no vuelva a saltar a él.
+  useEffect(() => {
+    if (!mensaje || !canalUrl) return;
+    setHallado({ canal: canalUrl, id: mensaje });
+    onCanal?.(canalUrl);
+  }, [mensaje, canalUrl]); // eslint-disable-line react-hooks/exhaustive-deps
   useAltoVisible(convRef, Boolean(canalUrl) && !esAncha());
 
   const hoy = hoyISO();

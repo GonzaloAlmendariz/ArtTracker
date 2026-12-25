@@ -6,6 +6,7 @@ import { Cifras, PageHeader, ViewSwitch } from '../../components/ui.jsx';
 import {
   analizarPlanCapacidad, capacidadDisponibleDias, capacidadEfectivaPorSemana,
 } from '../../lib/capacity-planning.js';
+import { ausenciaDeSemana } from '../../lib/carga-en-ausencia.js';
 import { celdaPorMirar, filasDeCarga, medidaDeFila, porCarga, semanasDeCarga } from '../../lib/carga-semanas.js';
 import {
   desdeCuandoCuenta, addDays, AJUSTES_CARGA_DEFAULT, feriadosSet, hoyISO, lunesDe, responsablesDeActividad, responsablesMedibles,
@@ -44,6 +45,7 @@ export default function Carga({
   const horizonte = HORIZONTES.includes(Number(elegido.semanas)) ? Number(elegido.semanas) : porDefecto;
   const [ordenado, setOrdenado] = useState(false);
   const [editandoNiveles, setEditandoNiveles] = useState(false);
+  const [previaId, setPreviaId] = useState(null);
   const elegida = elegido.persona ? { personaId: elegido.persona, semana: elegido.semana } : null;
   const lateral = useRef(null);
   // El modo es una pestaña del panel y vive en la URL (?modo=aliviar)
@@ -106,8 +108,9 @@ export default function Carga({
     () => analizarPlanCapacidad(datosFiltrados, semanas, { desde }),
     [datosFiltrados, semanas, desde]
   );
-  const matriz = planCapacidad.matriz;
-  const capacidadPorSemana = useMemo(
+  // Al tocar un cambio sugerido, el gráfico muestra cómo quedaría.
+  const previa = modo === 'aliviar' ? planCapacidad.sugerencias.find((s) => s.id === previaId) ?? null : null;
+    const capacidadPorSemana = useMemo(
     () => capacidadEfectivaPorSemana(datosFiltrados, responsablesFiltrados, semanas, { desde }),
     [datosFiltrados, responsablesFiltrados, semanas, desde]
   );
@@ -115,12 +118,33 @@ export default function Carga({
   const capacidadDe = (id, semana) => capacidadDisponibleDias(datosFiltrados, id, semana, { desde });
   const feriados = feriadosSet(datosFiltrados);
   const vencidasDe = new Map(responsablesFiltrados.map((p) => [p.id, sinTerminarDe(actividadesAbiertasDe(datosFiltrados, p.id), hoy, feriados).total]));
-  const equipo = semanasDeCarga({
-    semanas, matriz, responsables: responsablesFiltrados, proyectos: datosFiltrados.proyectos, capacidad: capacidadPorSemana, capacidadDe,
-    sinTerminarDe: (id) => vencidasDe.get(id),
+  const equipoEn = (m, ordenDe = null) => semanasDeCarga({
+    semanas, matriz: m, responsables: responsablesFiltrados, proyectos: datosFiltrados.proyectos, capacidad: capacidadPorSemana, capacidadDe,
+    sinTerminarDe: (id) => vencidasDe.get(id), ordenDe,
   });
-  const filas = filasDeCarga({ semanas, matriz, responsables: responsablesFiltrados, proyectos: equipo.proyectos, capacidadDe })
-    .map((f) => ({ ...f, celdas: f.celdas.map((c, i) => (i === 0 ? { ...c, queda: Boolean(desde), sinTerminar: vencidasDe.get(f.persona.id) } : c)) }));
+  const equipoHoy = equipoEn(planCapacidad.matriz);
+  const equipo = previa ? equipoEn(previa.matriz, equipoHoy.proyectos) : equipoHoy;
+  const enMatriz = (m) => filasDeCarga({ semanas, matriz: m, responsables: responsablesFiltrados, proyectos: equipo.proyectos, capacidadDe });
+  const deHoy = enMatriz(planCapacidad.matriz);
+  const filas = (previa ? enMatriz(previa.matriz) : deHoy).map((f, n) => {
+    const abiertas = actividadesAbiertasDe(datosFiltrados, f.persona.id);
+    return {
+      ...f,
+      celdas: f.celdas.map((c, i) => {
+        const queda = i === 0 && Boolean(desde);
+        const ausencia = c.capacidad === 0 && !queda ? ausenciaDeSemana(datosFiltrados, f.persona.id, c.semana) : null;
+        const antes = deHoy[n].celdas[i].dias;
+        return {
+          ...c, queda, ausencia,
+          ...(ausencia ? { actividades: abiertas.filter((x) => x.inicio <= addDays(c.semana, 4) && x.fin >= c.semana).length } : {}),
+          ...(i === 0 ? { sinTerminar: vencidasDe.get(f.persona.id) } : {}),
+          ...(antes === c.dias ? {} : { antes }),
+        };
+      }),
+    };
+  });
+  // El orden por carga es el de hoy: con la vista previa nadie cambia de sitio.
+  const enOrden = ordenado ? porCarga(filas, (f) => medidaDeFila(deHoy.find((x) => x.persona.id === f.persona.id))) : filas;
   // Sin nada elegido, se abre en lo que más conviene mirar.
   const vigente = elegida && semanas.includes(elegida.semana) && filas.some((f) => f.persona.id === elegida.personaId);
   const seleccion = vigente ? elegida : celdaPorMirar(filas);
@@ -166,7 +190,7 @@ export default function Carga({
         ) : (
           <div className="carga-tablero">
             <CargaPorSemana
-              queda={Boolean(desde)} columnas={equipo.columnas} proyectos={equipo.proyectos} tope={equipo.tope} filas={ordenado ? porCarga(filas, medidaDeFila) : filas} orden={String(ordenado)}
+              queda={Boolean(desde)} columnas={equipo.columnas} proyectos={equipo.proyectos} tope={equipo.tope} filas={enOrden} previendo={Boolean(previa)} orden={String(ordenado)}
               seleccion={seleccion} onElegir={elegir}
               onElegirSemana={(semana) => elegir(celdaPorMirar(filas, semana))}
               acciones={(<>
@@ -183,7 +207,7 @@ export default function Carga({
             <section className="carga-lateral" ref={lateral} aria-label={modo === 'aliviar' ? 'Reducir sobrecarga' : 'Detalle'}>
               <ViewSwitch value={modo} onChange={setModo} options={MODOS} label="Detalle o cambios sugeridos" />
               {modo === 'aliviar'
-                ? <AjustesSugeridos plan={planCapacidad} datos={datosFiltrados} sinCarga={sinCarga} mutate={mutate} />
+                ? <AjustesSugeridos plan={planCapacidad} datos={datosFiltrados} previa={previa} filas={filas} onPrever={setPreviaId} sinCarga={sinCarga} mutate={mutate} />
                 : fila && (
                   <DetalleCarga data={datosFiltrados} persona={fila.persona} celda={fila.celdas.find((c) => c.semana === seleccion.semana)}
                     ajustes={datosFiltrados.ajustesCarga ?? AJUSTES_CARGA_DEFAULT} onNiveles={() => setEditandoNiveles(true)} todo={data} mutate={mutate} />

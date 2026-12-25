@@ -260,8 +260,19 @@
 .gantt-inicio-resumen { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
 .gantt-inicio-resumen strong { color: var(--text); }
 .gantt-inicio-resumen.is-tarde { color: var(--warn-fg); }
+/* Cada actividad con quien la hará: se cambia aquí, antes de crearlas. */
+.gantt-inicio-reparto h4 { margin: 0 0 var(--space-1); color: var(--text-soft); font-size: var(--text-note); font-weight: 600; }
+.gantt-inicio-reparto ul { margin: 0; padding: 0; list-style: none; }
+.gantt-inicio-reparto li { display: grid; grid-template-columns: minmax(0, 1fr) var(--h-control) minmax(0, 148px); align-items: center; gap: var(--space-2); min-height: 44px; font-size: var(--text-note); }
+.gantt-inicio-reparto li + li { border-top: 1px solid var(--border); }
+.gantt-inicio-reparto .avatar { width: var(--h-control); height: var(--h-control); }
+.gantt-inicio-reparto select { grid-column: 3; width: 100%; min-width: 0; min-height: var(--h-control); padding-inline: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-control); background-color: var(--surface); color: var(--text); font: inherit; }
+.gantt-inicio-reparto select[data-vacio] { color: var(--text-soft); }
+@media (max-width: 767px) { .gantt-inicio-reparto select { min-height: var(--toque-minimo); } }
 .gantt-inicio-acciones { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
 
 /* La mención que no se reconoció se resuelve junto a la barra. */
+.gantt-creador-otra { min-height: var(--space-6); padding: 0 var(--space-2); pointer-events: auto; border: 1px dashed var(--border-strong); border-radius: var(--radius-compact); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-caption); cursor: pointer; }
+@media (hover: hover) { .gantt-creador-otra:hover { background: var(--primary-soft); } }
 .gantt-creador-persona { min-height: var(--space-6); padding: 0 var(--space-1); pointer-events: auto; border: 1px solid var(--warn-fg); border-radius: var(--radius-compact); background: var(--warn-bg); color: var(--warn-fg); font: inherit; font-size: var(--text-caption); }
 .gantt-construir-guia .gantt-sin-agregar { flex-wrap: wrap; gap: var(--space-2); }

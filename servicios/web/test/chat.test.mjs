@@ -787,3 +787,73 @@ test('buscar llega a los mensajes antiguos, más allá de una vuelta', () => {
   for (let i = 0; i < 1100; i += 1) chat.publicar({ canal: 'general', autor, texto: `Avance ${i}` });
   assert.deepEqual(chat.buscar({ canales: ['general'], consulta: 'autorizacion' }).mensajes.map((m) => m.id), ['m00001']);
 });
+
+test('una entrega: cada paso del día reúne los anteriores y la conversación muestra el último', async () => {
+  const { sinPasosReunidos } = await import('../../../app/src/lib/chat-entregas.js');
+  let t = Date.parse('2026-12-21T20:00:00Z');
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 60000), nuevoId: () => `m${++n}` });
+  const paso = (cual, extra = {}, canal = 'p:x') => chat.publicar({ canal, autor: { clave: 'p:a', id: 'a' }, texto: 'Un aviso', aviso: true, entrega: { id: 'x/e1', nombre: 'Informe', paso: cual, version: 1, ...extra } });
+  paso('enviada'); paso('revision'); paso('revision', {}, 'general'); paso('visto_bueno', { id: 'x/e2' });
+  paso('observaciones', { plazo: '2026-12-28' });
+  const vistos = sinPasosReunidos(chat.listar({ canal: 'p:x' }).mensajes);
+  assert.deepEqual(vistos.map((m) => m.entrega.id), ['x/e2', 'x/e1']);
+  assert.deepEqual(vistos[1].entrega.pasos.map((p) => p.paso), ['enviada', 'revision', 'observaciones']);
+  assert.equal(chat.listar({ canal: 'general' }).mensajes[0].entrega.pasos.length, 1);
+  t += 86400000;
+  assert.equal(paso('enviada', { version: 2 }).mensaje.entrega.pasos.length, 1, 'otro día, otra línea');
+  assert.equal(paso('inventado').mensaje.entrega, undefined);
+  assert.equal(chat.publicar({ canal: 'p:x', autor: { clave: 'p:a', id: 'a' }, texto: 'Hola', entrega: { id: 'x/e1', nombre: 'I', paso: 'enviada' } }).mensaje.entrega, undefined, 'solo la escribe la app');
+});
+
+test('nombrar con @ avisa en Novedades, sin correo, y no queda pendiente si ya se leyó', async () => {
+  const env = await preparar();
+  const ana = 'ana@ejemplo.org';
+  const luisa = 'luis@ejemplo.org';
+  const nov = async (correo) => (await (await pedir(env, '/api/novedades', { correo })).json());
+  const mandar = async (canal, texto) => (await (await pedir(env, '/api/chat/mensajes', { correo: ana, metodo: 'POST', cuerpo: { canal, texto } })).json()).mensaje;
+  await mandar('p:p1', 'Luis, ¿lo ves?');
+  await mandar('d:r1+r2', '@[Luis](persona:r2) hola');
+  assert.equal((await nov(luisa)).novedades.length, 0, 'ni un nombre a mano ni un directo de dos');
+  const m = await mandar('p:p1', '@[Luis](persona:r2) ¿revisas los códigos? @[Ana](persona:r1)');
+  let r = await nov(luisa);
+  assert.equal(r.noLeidas, 1);
+  assert.equal(r.novedades[0].texto, 'Ana te nombró');
+  assert.equal(r.novedades[0].proyecto, 'Estudio Alfa');
+  assert.match(r.novedades[0].detalle, /^¿Revisas los códigos\?/);
+  assert.ok(r.novedades[0].ruta.endsWith(`&mensaje=${m.id}`));
+  assert.equal((await nov(ana)).novedades.length, 0, 'no a quien escribe');
+  await pedir(env, '/api/chat/leido', { correo: luisa, metodo: 'POST', cuerpo: { canal: 'p:p1', hasta: m.en, vistos: [] } });
+  assert.equal((await nov(luisa)).noLeidas, 1, 'abrir la conversación sin llegar al mensaje no basta');
+  await pedir(env, '/api/chat/leido', { correo: luisa, metodo: 'POST', cuerpo: { canal: 'p:p1', hasta: m.en, vistos: [m.id] } });
+  r = await nov(luisa);
+  assert.equal(r.noLeidas, 0);
+  assert.equal(r.novedades[0].leida, true);
+  await pedir(env, '/api/chat/borrar', { correo: ana, metodo: 'POST', cuerpo: { id: m.id } });
+  assert.equal((await nov(luisa)).novedades.length, 0, 'un mensaje borrado no deja aviso');
+});
+
+test('pregunta sin respuesta: solo la ve quien preguntó, hasta que contestan o la quita', () => {
+  let t = Date.parse('2026-12-21T15:00:00Z');
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => t, nuevoId: () => `m${++n}` });
+  const di = (id, texto, canal = 'p:x') => { t += 1000; return chat.publicar({ canal, autor: { clave: `p:${id}`, id }, texto }).mensaje; };
+  const de = (id, canal = 'p:x') => chat.resumen({ lector: `p:${id}`, canales: ['p:x', 'd:a+b'], activos: ['a', 'b', 'c'] }).canales[canal].sinRespuesta ?? null;
+  const uno = di('a', '@[Bruno](persona:b) ¿van juntos?');
+  di('c', 'Creo que sí');
+  di('a', '¿Lo viste?', 'd:a+b');
+  assert.equal(de('a'), null, 'aún no pasa un día hábil');
+  t += 86400000;
+  assert.deepEqual([de('a').id, de('a').de], [uno.id, ['b']]);
+  assert.deepEqual(de('a', 'd:a+b').de, ['b']);
+  assert.equal(de('b'), null);
+  assert.equal(chat.quitarPregunta({ id: uno.id, lector: 'p:b' }).error, 'no_encontrado');
+  chat.reaccionar({ id: uno.id, clave: 'p:b', emoji: '👍' });
+  assert.equal(de('a'), null, 'una reacción es respuesta');
+  chat.reaccionar({ id: uno.id, clave: 'p:b', emoji: '👍' });
+  assert.ok(de('a'));
+  chat.quitarPregunta({ id: uno.id, lector: 'p:a' });
+  assert.equal(de('a'), null);
+  di('b', 'Sí', 'd:a+b');
+  assert.equal(de('a', 'd:a+b'), null, 'escribió después ahí');
+});
