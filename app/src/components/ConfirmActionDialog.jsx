@@ -13,6 +13,8 @@ export default function ConfirmActionDialog({
   details = [],
   // Alternativas con consecuencias distintas: { nombre, valor, lista: [{ id, titulo, detalle }], alCambiar }.
   opciones = null,
+  // Lo que haga falta ver antes de decidir y no cabe en `details`, como una tabla.
+  cuerpo = null,
   note,
   confirmLabel = 'Confirmar',
   cancelLabel = 'Cancelar',
@@ -54,6 +56,7 @@ export default function ConfirmActionDialog({
             {details.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
           </dl>
         )}
+        {cuerpo}
         {opciones && (
           <fieldset className="confirm-action-opciones" aria-label={opciones.nombre}>
             {opciones.lista.map((o) => (

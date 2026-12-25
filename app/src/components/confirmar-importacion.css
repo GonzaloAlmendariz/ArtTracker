@@ -1,0 +1,7 @@
+.importacion-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.importacion-tabla :is(th, td) { padding: var(--space-2) var(--space-3); text-align: right; border-bottom: 1px solid var(--border); }
+.importacion-tabla tr > :first-child { text-align: left; padding-left: 0; }
+.importacion-tabla thead th { color: var(--text-soft); font-size: var(--text-caption); font-weight: 500; }
+.importacion-tabla tbody th { font-weight: 500; }
+.importacion-tabla tbody td { font-weight: 600; }
+.importacion-tabla tbody tr:last-child > * { border-bottom: 0; }
