@@ -4,9 +4,12 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
+import AvisoBorrador from './AvisoBorrador.jsx';
 import IconoProyecto from './IconoProyecto.jsx';
 import { IconButton } from './ui.jsx';
+import { useBorrador } from './useBorrador.js';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
+import { diaDelBorrador } from '../lib/borrador.js';
 import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { IconCerrar, IconEditar } from '../lib/icons.js';
 import { filasQueResponden, guardarFrase, idsALaVista, leerFrase, nombrarActividad, planConFrase, sinY } from '../lib/hoy-frase.js';
@@ -19,11 +22,13 @@ import './frase-de-hoy.css';
 
 const CTX = { canal: 'interfaz' };
 const VACIO = Object.freeze({ elegidos: {}, anclas: [] });
+const SIN_ESCRIBIR = Object.freeze({ texto: '', dicho: VACIO });
 
 export default function FraseDeHoy({ data, hoy, grupos, mutate, onResponden }) {
   const toast = useToast();
-  const [texto, setTexto] = useState('');
-  const [dicho, setDicho] = useState(VACIO);
+  const { valor: { texto, dicho }, setValor, borrador, descartar } = useBorrador('arttracker:borrador-hoy', SIN_ESCRIBIR, { campos: ['texto'] });
+  const setTexto = (nuevo) => setValor((v) => ({ ...v, texto: nuevo }));
+  const setDicho = (cambio) => setValor((v) => ({ ...v, dicho: typeof cambio === 'function' ? cambio(v.dicho) : cambio }));
   const [error, setError] = useState('');
   const [preguntado, setPreguntado] = useState(false);
   const campoRef = useRef(null);
@@ -44,7 +49,7 @@ export default function FraseDeHoy({ data, hoy, grupos, mutate, onResponden }) {
   }, [texto]);
 
   const cambiar = (v) => { setTexto(v); setError(''); setPreguntado(false); };
-  const limpiar = () => { setTexto(''); setDicho(VACIO); setError(''); setPreguntado(false); };
+  const limpiar = () => { descartar(); setError(''); setPreguntado(false); };
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id);
   const obraDe = (pid) => taller.de(pid);
 
@@ -82,6 +87,8 @@ export default function FraseDeHoy({ data, hoy, grupos, mutate, onResponden }) {
         {texto && <IconButton label="Borrar lo escrito" Icon={IconCerrar} onClick={limpiar} />}
         {texto.trim() && <Button label="Guardar" type="submit" variant="primary" size="sm" />}
       </div>
+      {/* "El jueves" escrito ayer puede ser otro jueves. */}
+      {borrador && texto && diaDelBorrador(borrador) !== hoy && <AvisoBorrador borrador={borrador} />}
       {lectura && (cambios.length > 0 || lectura.dudas.length > 0 || lectura.porElegir.length > 0 || lectura.sinActividad.length > 0 || error) && (
         <div className="frase-de-hoy-leido" aria-live="polite">
           {cambios.length > 0 && (

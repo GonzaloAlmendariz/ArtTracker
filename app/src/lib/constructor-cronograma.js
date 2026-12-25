@@ -113,16 +113,24 @@ export function conPersonaElegida(texto, persona, responsables) {
 }
 
 // ---------- fechas de lo que se va a crear ----------
+// Como al mover una barra, no empieza ni termina en un día que no se trabaja.
+function enHabiles(dibujo, feriados) {
+  const inicio = siguienteHabil(dibujo.inicio, feriados);
+  let { fin } = dibujo;
+  while (fin > inicio && !esDiaHabil(fin, feriados)) fin = addDays(fin, -1);
+  return { inicio, fin: fin < inicio ? inicio : fin };
+}
+
 // `dibujo` = { inicio, fin? }: lo marcado sobre los días. Sin fin, el inicio
 // queda fijo y la duración sale de lo escrito o de la sugerencia.
 // Con `hoy`, lo sugerido nunca empieza en un día que ya pasó.
 export function fechasNuevaMacro({ etapa, macrosEtapa = [], duracion = null, dibujo = null, hoy = null, feriados }) {
-  if (dibujo?.inicio && dibujo?.fin && !duracion) return { inicio: dibujo.inicio, fin: dibujo.fin };
+  if (dibujo?.inicio && dibujo?.fin && !duracion) return enHabiles(dibujo, feriados);
   const ultimoFin = macrosEtapa.map((macro) => macro.fin).filter(Boolean).sort().pop();
   let base = ultimoFin ? addDays(ultimoFin, 1) : etapa?.inicio;
   if (base && hoy && base < hoy) base = hoy;
   if (!dibujo?.inicio && !base) return null;
-  const inicio = dibujo?.inicio ?? siguienteHabil(base, feriados);
+  const inicio = siguienteHabil(dibujo?.inicio ?? base, feriados);
   return { inicio, fin: finHabil(inicio, duracion?.dias ?? DIAS_MACRO_SUGERIDOS, feriados) };
 }
 
@@ -153,14 +161,14 @@ export function fechasSinAlargar(macro, dias) {
 // `paralelaA`: la fase con la que empieza a la vez (las fases pueden ir en
 // paralelo); sin ella, empieza al terminar la última.
 export function fechasNuevaFase({ etapas = [], duracion = null, dibujo = null, hoy, paralelaA = null, feriados }) {
-  if (dibujo?.inicio && dibujo?.fin && !duracion) return { inicio: dibujo.inicio, fin: dibujo.fin };
+  if (dibujo?.inicio && dibujo?.fin && !duracion) return enHabiles(dibujo, feriados);
   const companera = paralelaA ? etapas.find((etapa) => etapa.id === paralelaA) : null;
   if (companera && !dibujo?.inicio) {
     return { inicio: companera.inicio, fin: duracion ? finHabil(companera.inicio, duracion.dias, feriados) : companera.fin };
   }
   const ultimoFin = etapas.map((etapa) => etapa.fin).filter(Boolean).sort().pop();
   const despues = ultimoFin ? addDays(ultimoFin, 1) : hoy;
-  const inicio = dibujo?.inicio ?? siguienteHabil(hoy && despues < hoy ? hoy : despues, feriados);
+  const inicio = siguienteHabil(dibujo?.inicio ?? (hoy && despues < hoy ? hoy : despues), feriados);
   return { inicio, fin: finHabil(inicio, duracion?.dias ?? DIAS_FASE_SUGERIDOS, feriados) };
 }
 

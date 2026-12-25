@@ -22,6 +22,8 @@ import { recordarCambio } from '../../lib/ultimo-cambio.js';
 import { registrarExtras } from '../../lib/registro-reporte.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
+import { rangoMicro } from '../../lib/domain.js';
+import { ignorarSegundoClic } from '../../lib/toque.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import EstampasDeCapsulas from '../bitacora/escribir/EstampasDeCapsulas.jsx';
 import MenuCapsula from '../bitacora/escribir/MenuCapsula.jsx';
@@ -33,8 +35,9 @@ import './explicar-cambio.css';
 
 const CTX = { canal: 'interfaz' };
 const LIMITE = 3000;
-// Cómo quedó, para el aviso de guardado.
-const comoQuedo = ({ antes, ahora }) => (ahora.fecha && ahora.fecha !== antes.fecha ? `Pasa al ${corta(deIso(ahora.fecha))}`
+// Cómo quedó, para el aviso de guardado: con el día en que termina, como la ventana.
+const enQueDias = ({ inicio, fin }) => (inicio === fin ? `Pasa al ${corta(deIso(fin))}` : `Va del ${corta(deIso(inicio))} al ${corta(deIso(fin))}`);
+const comoQuedo = ({ antes, ahora }) => (ahora.fecha && ahora.fecha !== antes.fecha ? enQueDias(rangoMicro({ dias: antes.dias, ...ahora }))
   : ahora.inicio && ahora.fin && (ahora.inicio !== antes.inicio || ahora.fin !== antes.fin) ? `Va del ${corta(deIso(ahora.inicio))} al ${corta(deIso(ahora.fin))}`
     : ahora.dias && ahora.dias !== antes.dias ? `Dura ${duracion(ahora.dias)}` : 'Cambia de responsable');
 const SALIDA = 500; // tope: se quita cuando la animación termina
@@ -261,6 +264,8 @@ export default function ExplicarCambio(entradas) {
       },
     });
     irse();
+    // La ventana ya no está: el segundo clic de un doble clic caería en lo de atrás.
+    ignorarSegundoClic();
   };
 
   // ── Dónde sale ──────────────────────────────────────────────────────────

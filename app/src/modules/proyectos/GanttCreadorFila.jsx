@@ -37,9 +37,14 @@ export default function GanttCreadorFila({
   // la parte visible, el cronograma se desplaza hasta ella (no al dibujar).
   // Escribir corta el desplazamiento suave a medio camino: se vuelve a intentar
   // hasta que la barra esté a la vista, salvo que la persona se mueva a otra parte.
+  // Al crear queda vacía y ya propone la siguiente fecha: se va ahí al escribirla,
+  // para que lo recién creado no salga de la vista.
+  const activaAntes = useRef(false);
   useEffect(() => {
     const scroll = fantasmaRef.current?.closest('.gantt-scroll');
-    if (!scroll || dibujando) return undefined;
+    const recienActiva = activo && !activaAntes.current;
+    activaAntes.current = activo;
+    if (!scroll || dibujando || (!texto && !recienActiva)) return undefined;
     let intentos = 0;
     let antes = null;
     const mostrar = () => {

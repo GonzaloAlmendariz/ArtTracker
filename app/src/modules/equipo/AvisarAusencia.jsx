@@ -4,6 +4,8 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { useBorrador } from '../../components/useBorrador.js';
 import AppDateField from '../../components/AppDateField.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import { ausenciasALaVista, problemaDeAusencia, textoAusencia } from '../../lib/ausencias.js';
@@ -16,15 +18,16 @@ const ESTADO = {
   descartada: { tono: 'por-vencer', texto: 'No confirmada' },
 };
 
+const VACIO = Object.freeze({ desde: '', hasta: '', motivo: '' });
+
 export default function AvisarAusencia({ data, personaId, accion, hoy }) {
-  const [abierto, setAbierto] = useState(false);
-  const [desde, setDesde] = useState('');
-  const [hasta, setHasta] = useState('');
-  const [motivo, setMotivo] = useState('');
+  const { valor: { desde, hasta, motivo }, setValor, borrador, descartar } = useBorrador(`arttracker:borrador-ausencia:${personaId}`, VACIO, { campos: ['desde', 'hasta', 'motivo'] });
+  const poner = (cambio) => setValor((v) => ({ ...v, ...cambio }));
+  const [abierto, setAbierto] = useState(Boolean(borrador));
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const suyas = ausenciasALaVista(data, personaId, hoy);
-  const cerrar = () => { setAbierto(false); setDesde(''); setHasta(''); setMotivo(''); setError(''); };
+  const cerrar = () => { setAbierto(false); descartar(); setError(''); };
   const correr = async (op, args) => {
     setOcupado(true);
     setError('');
@@ -59,11 +62,12 @@ export default function AvisarAusencia({ data, personaId, accion, hoy }) {
       )}
       {abierto && (
         <form className="ausencias-form se-arma" aria-label="Avisar una ausencia" onSubmit={enviar}>
+          <AvisoBorrador borrador={borrador} />
           <div className="ausencias-fechas">
-            <AppDateField label="Primer día" value={desde} min={hoy} onChange={(v) => { setDesde(v ?? ''); if (hasta && v && hasta < v) setHasta(''); }} />
-            <AppDateField label="Último día" value={hasta || desde} min={desde || hoy} onChange={(v) => setHasta(v ?? '')} />
+            <AppDateField label="Primer día" value={desde} min={hoy} onChange={(v) => poner({ desde: v ?? '', ...(hasta && v && hasta < v ? { hasta: '' } : {}) })} />
+            <AppDateField label="Último día" value={hasta || desde} min={desde || hoy} onChange={(v) => poner({ hasta: v ?? '' })} />
           </div>
-          <TextInput label="Motivo (opcional)" description="Solo lo lee coordinación" value={motivo} onChange={setMotivo} maxLength={120} />
+          <TextInput label="Motivo (opcional)" description="Solo lo lee coordinación" value={motivo} onChange={(v) => poner({ motivo: v })} maxLength={120} />
           {problema && <p className="acciones-equipo-aviso" role="alert">{problema}</p>}
           <div className="ausencias-botones">
             <Button label="Cancelar" type="button" variant="ghost" isDisabled={ocupado} onClick={cerrar} />

@@ -135,7 +135,7 @@ export default function MenuDeSeleccion() {
         const ahora = Date.now();
         const texto = (ahora < tipeo.current.hasta ? tipeo.current.texto : '') + event.key;
         tipeo.current = { texto, hasta: ahora + 700 };
-        mover(buscarPorTipeo(filas, texto, texto.length > 1 ? activo - 1 : activo));
+        mover(buscarPorTipeo(filas, texto, texto.length > 1 ? activo - 1 : activo, activo));
       }
     };
 

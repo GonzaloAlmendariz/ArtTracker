@@ -38,6 +38,31 @@ export function borrarBorrador(clave, { almacen = almacenPorDefecto() } = {}) {
   try { almacen?.removeItem(clave); } catch { /* nada */ }
 }
 
+// Lo guardado encima de lo inicial. `borrador` lleva solo la hora: es lo que
+// muestra AvisoBorrador, y la fecha del formulario no es la del borrador.
+// `sirve`: si lo guardado todavía vale. `unir`: cómo se junta con lo inicial.
+const encima = (inicial, escrito) => ({ ...inicial, ...escrito });
+export function recuperarBorrador(clave, base, { campos, sirve, unir = encima, almacen } = {}) {
+  const guardado = clave && leerBorrador(clave, { campos, almacen });
+  if (!guardado || (sirve && !sirve(guardado))) return { valor: base, borrador: null };
+  const { guardado: hora, ...escrito } = guardado;
+  return { valor: unir(base, escrito), borrador: { guardado: hora } };
+}
+
+// Del borrador de un evento, sin el proyecto ni las personas que ya no están.
+export const soloVigentes = (data, campos) => ({
+  ...campos,
+  proyectoId: data.proyectos.some((p) => p.id === campos.proyectoId) ? campos.proyectoId : null,
+  responsableIds: (campos.responsableIds ?? []).filter((id) => data.responsables.some((r) => r.id === id)),
+});
+
+// Al corregir algo que ya existía: solo lo que la persona cambió. Lo demás queda
+// como esté ahora, por si alguien lo corrigió mientras tanto. `antes`: cómo estaba.
+export const soloLoCambiado = (nuevo, { antes, ...escrito }) => ({
+  ...nuevo,
+  ...Object.fromEntries(Object.entries(escrito).filter(([campo, valor]) => !antes || valor !== antes[campo])),
+});
+
 // Los borradores de una misma clase, por lo que sigue al prefijo: el del reporte
 // va por día.
 export function borradoresDe(prefijo, { campos = null, almacen = almacenPorDefecto() } = {}) {

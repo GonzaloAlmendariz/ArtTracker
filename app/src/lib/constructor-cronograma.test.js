@@ -68,6 +68,16 @@ test('una micro dura de 1 a 4 días y avisa si se recortó', () => {
   assert.equal(fechasNuevaMicro({ macro, dibujo: { inicio: '2026-10-10' } }).fecha, '2026-10-12');
 });
 
+test('lo dibujado no empieza ni termina en un día que no se trabaja', () => {
+  const etapa = { inicio: '2026-12-01', fin: '2026-12-31' };
+  const feriados = new Set(['2026-12-25']);
+  // Del domingo 20 al domingo 27, con el viernes 25 feriado.
+  assert.deepEqual(fechasNuevaMacro({ etapa, feriados, dibujo: { inicio: '2026-12-20', fin: '2026-12-27' } }), { inicio: '2026-12-21', fin: '2026-12-24' });
+  // Solo el fin de semana: el lunes.
+  assert.deepEqual(fechasNuevaFase({ etapas: [], feriados, dibujo: { inicio: '2026-12-12', fin: '2026-12-13' } }), { inicio: '2026-12-14', fin: '2026-12-14' });
+  assert.deepEqual(fechasNuevaMacro({ etapa, feriados, dibujo: { inicio: '2026-12-13' }, duracion: { dias: 2 } }), { inicio: '2026-12-14', fin: '2026-12-15' });
+});
+
 test('una fase nueva empieza al terminar la última', () => {
   const d = base();
   assert.deepEqual(fechasNuevaFase({ etapas: d.proyectos[0].etapas, hoy: '2026-10-01' }), { inicio: '2026-10-19', fin: '2026-10-30' });

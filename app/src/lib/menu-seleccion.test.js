@@ -43,6 +43,7 @@ test('el tipeo busca sin tildes, después de la actual y da la vuelta', () => {
   assert.equal(buscarPorTipeo(filas, 'este', 0), 7);
   assert.equal(buscarPorTipeo(filas, 'g', 7), 2, 'da la vuelta');
   assert.equal(buscarPorTipeo(filas, 'ren', 0), 0, 'no elige desactivadas');
+  assert.equal(buscarPorTipeo(filas, 'zapato', -1, 0), 0, 'sin coincidencias queda la marcada');
 });
 
 test('el menú abre abajo si cabe, arriba si hay más espacio, y no sale de la ventana', () => {

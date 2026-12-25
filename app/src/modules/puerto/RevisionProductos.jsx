@@ -392,6 +392,9 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const enLista = ['esperando', 'revisando', 'por_enviar', 'vencidas', 'corrigiendo'].flatMap((grupo) => bandeja[grupo].map((i) => ({ id: i.entregable.id, grupo })));
   const [elegida, setElegida] = useState(null);
   const abierta = elegirAbierta(enLista, elegida);
+  // La que se abrió sola queda fija: si llega otra entrega, no la reemplaza
+  // mientras se revisa.
+  if (abierta && abierta !== elegida) setElegida(abierta);
   const reloj = useRef(null);
   useEffect(() => () => clearTimeout(reloj.current), []);
   const desplegar = (id) => { clearTimeout(reloj.current); setElegida(id === abierta ? '' : id); };

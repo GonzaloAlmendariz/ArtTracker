@@ -1,6 +1,6 @@
 /* Vista de árbol: el tronco al centro y una rama por macro a cada lado. En el
    teléfono, una sola columna a la derecha del tronco, sin deslizar de lado. */
-.arbol-lienzo { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; container: arbol / inline-size; }
+.arbol-lienzo { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; container: arbol / inline-size; -webkit-user-select: none; user-select: none; }
 .arbol {
   --tronco: 10px; --brazo: 40px;
   position: relative; min-height: 100%; box-sizing: border-box; max-width: 72rem; margin-inline: auto;

@@ -43,21 +43,21 @@ export function primeraElegible(filas, desdeElFinal = false) {
 
 // Escribir con el menú abierto salta a la primera opción que empieza con lo
 // tecleado (sin distinguir tildes ni mayúsculas), buscando después de la
-// actual y dando la vuelta.
+// actual y dando la vuelta. Sin ninguna, `siNoHay`: la que ya estaba marcada.
 export function normalizar(texto) {
   return String(texto ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
-export function buscarPorTipeo(filas, consulta, desde) {
+export function buscarPorTipeo(filas, consulta, desde, siNoHay = desde) {
   const q = normalizar(consulta);
-  if (!q) return desde;
+  if (!q) return siNoHay;
   const total = filas.length;
   for (let n = 1; n <= total; n += 1) {
     const i = (desde + n + total) % total;
     const fila = filas[i];
     if (fila.tipo === 'opcion' && !fila.disabled && normalizar(fila.etiqueta).startsWith(q)) return i;
   }
-  return desde;
+  return siNoHay;
 }
 
 // Ubicación del menú: debajo del control si cabe; si no, arriba cuando allí

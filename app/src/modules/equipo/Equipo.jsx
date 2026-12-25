@@ -5,6 +5,8 @@ import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { useToast } from '@astryxdesign/core/Toast';
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { useFormularioConBorrador } from '../../components/useBorrador.js';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
@@ -54,7 +56,7 @@ const ALIASES_EQUIPO = {
 export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', setEquipoSeccion, personaId = null }) {
   const { data, mutate, soloLectura = false } = useStore();
   const toast = useToast();
-  const [formPersona, setFormPersona] = useState(null);
+  const [formPersona, setFormPersona, borradorPersona] = useFormularioConBorrador((persona) => (persona.id ? null : 'arttracker:borrador-integrante'), { campos: ['nombre', 'correo'] });
   const [personaEliminar, setPersonaEliminar] = useState(null);
   const [porRetirar, setPorRetirar] = useState(null);
   const [formGrupo, setFormGrupo] = useState(null);
@@ -289,6 +291,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             onClose={() => setFormPersona(null)}
           />
           <div className="astryx-dialog-cuerpo form-stack">
+            <AvisoBorrador borrador={borradorPersona.borrador} onDescartar={borradorPersona.descartar} />
             <div className="form-inline">
               <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
                 <TextInput label="Nombre" value={formPersona.nombre} placeholder="Nombre y apellido"

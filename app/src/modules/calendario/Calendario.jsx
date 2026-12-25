@@ -65,6 +65,9 @@ import ElevarActividad from './ElevarActividad.jsx';
 import DeslizarDia from './DeslizarDia.jsx';
 import Reacomodo from '../../components/Reacomodo.jsx';
 import EnCurso from './EnCurso.jsx';
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { useBorrador } from '../../components/useBorrador.js';
+import { borrarBorrador, guardarBorrador, leerBorrador, soloVigentes } from '../../lib/borrador.js';
 import EscribirEvento, { AvisosDelEvento, SugerenciaDeReunion, cambiosDeSugerencia, sinQuitadas } from './EscribirEvento.jsx';
 import { ID_BORRADOR, esBorrador, propuestaDeTitulo } from '../../lib/evento-borrador.js';
 import { sugerenciaDeReuniones } from '../../lib/reunion-anterior.js';
@@ -473,8 +476,19 @@ function DialogoEditor({ titulo, subtitulo, onCancelar, children }) {
   );
 }
 
+// Un evento nuevo a medias queda en el equipo, como los demás formularios.
+const claveDetalle = (evento) => (evento.id ? null : `arttracker:borrador-evento-detalle:${evento.origenEntregable?.entregableId ?? 'nuevo'}`);
+const CAMPOS_DETALLE = { campos: ['titulo', 'descripcion', 'ubicacion', 'enlace'] };
+// El de un entregable va al día que tiene ahora: si alguien lo movió mientras
+// tanto, guardar no lo devuelve al anterior.
+const unirDetalle = (nuevo, escrito) => ({ ...nuevo, ...escrito, ...(nuevo.origenEntregable ? { fecha: nuevo.fecha, motivoCambio: '' } : {}) });
+
 function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
-  const [form, setForm] = useState(inicial);
+  const { valor: form, setValor: setForm, borrador, descartar } = useBorrador(claveDetalle(inicial), inicial, {
+    ...CAMPOS_DETALLE,
+    unir: (nuevo, escrito) => unirDetalle(nuevo, soloVigentes(data, escrito)),
+    escrito: Boolean(!inicial.id && inicial.titulo && !inicial.origenEntregable),
+  });
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   // Lo que el título ya dice («Reunión con Ana el jueves 10am») se propone.
   const operativos = useMemo(() => proyectosOperativos(data.proyectos), [data.proyectos]);
@@ -494,7 +508,7 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
   // Cambiar el inicio corre el fin: la reunión sigue durando lo mismo.
   const cambiarInicio = (v) => setForm((f) => ({ ...f, horaInicio: v ?? '', horaFin: finTrasInicio(f, v) }));
   const [masDetalles, setMasDetalles] = useState(() => Boolean(
-    inicial.descripcion || inicial.ubicacion || inicial.enlace || (inicial.recurrencia && inicial.recurrencia !== 'ninguna'),
+    form.descripcion || form.ubicacion || form.enlace || (form.recurrencia && form.recurrencia !== 'ninguna'),
   ));
   const togglePersona = (id) => set('responsableIds', form.responsableIds.includes(id)
     ? form.responsableIds.filter((x) => x !== id)
@@ -553,6 +567,7 @@ function FormularioEvento({ data, eventos, inicial, onCancelar, onGuardar }) {
 
   return (
     <form className="cal-form" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+      <AvisoBorrador borrador={borrador} onDescartar={descartar} />
 
       <div className="field">
         <label htmlFor="cal-titulo">Título</label>
@@ -1806,6 +1821,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       };
     }
   };
+  const cancelarEvento = () => { if (!formulario.id) borrarBorrador(claveDetalle(formulario)); cancelarInspector(setFormulario); };
   const cancelarInspector = (setter) => {
     const remembered = inspectorTriggerRef.current;
     setter(null);
@@ -1896,15 +1912,23 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     if (escribir && renglonRef.current) { if (fechaPedida) renglonRef.current.cambiar({ fecha, ...franja }); renglonRef.current.enfocar(); return; }
     anclaAntesRef.current = null;
     setBorrador(null);
-    setFormulario(null);
-    setEscribir({
-      clave: Date.now(), titulo: '', tipo: 'reunion', fecha, horaInicio: horaDeMinutos(hora * 60), horaFin: horaDeMinutos(hora * 60 + 60),
-      ...franja, conHora: Boolean(franja), conDia: Boolean(fechaPedida),
+    const nuevo = {
+      titulo: '', tipo: 'reunion', fecha, horaInicio: horaDeMinutos(hora * 60), horaFin: horaDeMinutos(hora * 60 + 60),
+      ...franja,
       proyectoId: proyectoFiltro === 'todos' ? null : proyectoFiltro,
       responsableIds: personaFiltro === 'todos' ? [] : [personaFiltro],
       descripcion: '', ubicacion: '', enlace: '', recurrencia: 'ninguna',
       recurrenciaHasta: '', recordatorioMinutos: 15, estado: 'pendiente',
-    });
+    };
+    // Lo que quedó a medias en "Más detalles" sigue ahí, en el día que se tocó.
+    const aMedias = leerBorrador(claveDetalle(nuevo), CAMPOS_DETALLE);
+    if (aMedias) {
+      if (fechaPedida) guardarBorrador(claveDetalle(nuevo), { ...aMedias, fecha, ...franja }, CAMPOS_DETALLE);
+      setFormulario(nuevo);
+      return;
+    }
+    setFormulario(null);
+    setEscribir({ clave: Date.now(), conDia: Boolean(fechaPedida), conHora: Boolean(franja), ...nuevo });
   };
   // El calendario va al día que dice la frase, tras una pausa y no con cada
   // letra; si se cierra sin guardar, vuelve a donde estaba.
@@ -2058,6 +2082,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     // Uno nuevo se dice y se ve: el calendario va a su día. Con invitados de
     // Google no se ofrece deshacer, porque la invitación ya salió.
     if (!campos.id) {
+      borrarBorrador(claveDetalle(campos));
       const mensaje = esTramoDeDias(campos) ? `"${campos.titulo}": ${fmtCorto(campos.fecha)} al ${fmtCorto(campos.recurrenciaHasta)}` : `"${campos.titulo}": ${DIAS_CORTOS[parseISO(campos.fecha).getDay()]} ${fmtCorto(campos.fecha)}${campos.horaInicio ? `, ${campos.horaInicio}` : ''}`;
       if (campos.google?.eventoId || moverEntregable) { mutate(cambio); toast({ body: mensaje, uniqueID: 'evento-creado' }); }
       else aplicarConDeshacer({ toast, mutate, cambio, colecciones: ['eventos'], mensaje, uniqueID: 'evento-creado' });
@@ -2706,8 +2731,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           if (original && original.recurrencia && original.recurrencia !== 'ninguna') return `Los cambios se aplican a toda la serie, que empieza el ${fmtCorto(original.fecha)}`;
           // Un evento de un entregable: si cambia de día, el entregable lo sigue.
           return formulario.origenEntregable ? 'Evento del entregable: si cambias el día, el entregable se mueve con él' : 'Calendario';
-        })()} onCancelar={() => cancelarInspector(setFormulario)}>
-          <FormularioEvento key={formulario.id ?? `new-${formulario.fecha}`} data={data} eventos={eventosGuardados} inicial={formulario} onCancelar={() => cancelarInspector(setFormulario)} onGuardar={guardar} />
+        })()} onCancelar={cancelarEvento}>
+          <FormularioEvento key={formulario.id ?? `new-${formulario.fecha}`} data={data} eventos={eventosGuardados} inicial={formulario} onCancelar={cancelarEvento} onGuardar={guardar} />
         </DialogoEditor>}
         {reprogramacion && <DialogoEditor titulo="Reprogramar reunión de estatus" subtitulo="La agenda no cambia" onCancelar={() => cancelarInspector(setReprogramacion)}>
           <FormularioBloqueComite key={reprogramacion.id} data={data} evento={reprogramacion} onCancelar={() => cancelarInspector(setReprogramacion)} onGuardar={guardarReprogramacion} />

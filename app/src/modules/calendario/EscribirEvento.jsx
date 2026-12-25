@@ -16,6 +16,9 @@ import { horaDeMinutos } from '../../lib/calendario-mover.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { sugerenciaDeReuniones } from '../../lib/reunion-anterior.js';
 import { DIAS_CORTOS, textoDeRepeticion } from '../../lib/repeticion.js';
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { useBorrador } from '../../components/useBorrador.js';
+import { soloVigentes } from '../../lib/borrador.js';
 import CampoConMarcas from '../../components/CampoConMarcas.jsx';
 import { Capsula } from '../../components/Piezas.jsx';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
@@ -86,6 +89,8 @@ export function SugerenciaDeReunion({ data, sugerencia, onAceptar, onQuitar, con
   );
 }
 
+const CLAVE_FRASE = 'arttracker:borrador-evento';
+
 export const sinQuitadas = (s, quitadas) => {
   if (!s) return null;
   const queda = {
@@ -100,27 +105,43 @@ export const sinQuitadas = (s, quitadas) => {
 const ROTULO = { fecha: 'Fecha', hora: 'Hora', duracion: 'Duración', repeticion: 'Repetición', persona: 'Persona', proyecto: 'Proyecto' };
 const TIPO_DE_MARCA = (m) => (m.duda ? 'duda' : m.tipo);
 
-export default function EscribirEvento({ ref, data, eventos, inicial, saliendo = false, alTerminar, onBorrador, onGuardar, onDetalles, onCancelar }) {
-  const [texto, setTexto] = useState('');
-  const [base, setBase] = useState(() => { const { clave, conHora: _, ...campos } = inicial; return campos; });
-  // La hora ya la eligió alguien: tocó un hueco del calendario o la cambió aquí.
-  const [conHora, setConHora] = useState(Boolean(inicial.conHora));
-  const [conDia, setConDia] = useState(Boolean(inicial.conDia));
-  // Tab usa la primera hora libre una vez; después vuelve a pasar al siguiente campo.
-  const [usoLibre, setUsoLibre] = useState(false);
-  const [elegida, setElegida] = useState(null);
-  const [elecciones, setElecciones] = useState({});
-  const [quitadas, setQuitadas] = useState([]);
-  // A quien se quitó no se le vuelve a poner porque su nombre esté en la frase.
-  const [fuera, setFuera] = useState([]);
-  // La palabra que se tocó, y si se dejó de escribir: el fondo no sigue a cada letra.
-  const [tocada, setTocada] = useState(null);
-  const [enPausa, setEnPausa] = useState(true);
-  const campo = useRef(null);
+export default function EscribirEvento({ ref, data, eventos, inicial, saliendo = false, alTerminar, onBorrador, onGuardar: guardar, onDetalles, onCancelar: cancelar }) {
   const contexto = useMemo(() => ({
     hoy: hoyISO(), ahora: new Date().getHours() * 60 + new Date().getMinutes(), data,
     responsables: data.responsables, proyectos: proyectosOperativos(data.proyectos),
   }), [data]);
+  // `conHora`, `conDia`: ya los eligió alguien, al tocar un hueco del calendario o
+  // al cambiarlos aquí. `fuera`: a quien se quitó no se le vuelve a poner porque su
+  // nombre esté en la frase.
+  const { valor, setValor, borrador, olvidar } = useBorrador(CLAVE_FRASE, () => {
+    const { clave, conHora: hora, conDia: dia, ...campos } = inicial;
+    return { texto: '', base: campos, conHora: Boolean(hora), conDia: Boolean(dia), elegida: null, elecciones: {}, fuera: [] };
+  }, {
+    campos: ['texto'],
+    unir: (nuevo, guardado) => {
+      const escrito = { ...nuevo, ...guardado, base: soloVigentes(data, guardado.base) };
+      if (!inicial.conDia) return escrito;
+      // Manda el día que se tocó, y la frase queda con el nombre, como en `cambiar`.
+      const { campos, dijo } = camposEscritos(escrito, contexto);
+      const { fecha, horaInicio, horaFin } = nuevo.base;
+      return {
+        ...escrito, texto: campos.titulo, elegida: null, conDia: true, conHora: Boolean(inicial.conHora || escrito.conHora || dijo.hora),
+        base: { ...campos, fecha, ...(inicial.conHora ? { horaInicio, horaFin } : {}) },
+      };
+    },
+  });
+  const { texto, base, conHora, conDia, elegida, elecciones, fuera } = valor;
+  const poner = (clave) => (cambio) => setValor((v) => ({ ...v, [clave]: typeof cambio === 'function' ? cambio(v[clave]) : cambio }));
+  const [setTexto, setBase, setConHora, setConDia, setElegida, setElecciones, setFuera] = ['texto', 'base', 'conHora', 'conDia', 'elegida', 'elecciones', 'fuera'].map(poner);
+  const onGuardar = (campos) => { olvidar(); guardar(campos); };
+  const onCancelar = () => { olvidar(); cancelar(); };
+  // Tab usa la primera hora libre una vez; después vuelve a pasar al siguiente campo.
+  const [usoLibre, setUsoLibre] = useState(false);
+  const [quitadas, setQuitadas] = useState([]);
+  // La palabra que se tocó, y si se dejó de escribir: el fondo no sigue a cada letra.
+  const [tocada, setTocada] = useState(null);
+  const [enPausa, setEnPausa] = useState(true);
+  const campo = useRef(null);
   const { campos, opciones, noExiste, marcas, dijo } = useMemo(() => {
     const leido = camposEscritos({ texto, base, elegida, elecciones }, contexto);
     return { ...leido, campos: { ...leido.campos, responsableIds: leido.campos.responsableIds.filter((x) => !fuera.includes(x)) } };
@@ -205,6 +226,7 @@ export default function EscribirEvento({ ref, data, eventos, inicial, saliendo =
           onChange={(e) => { setTexto(e.target.value.replace(/\n/g, ' ')); setElegida(null); setTocada(null); setEnPausa(false); }} />
       </div>
       <IconButton className="cal-escribir-cerrar" label="Cerrar sin guardar" Icon={IconCerrar} onClick={onCancelar} />
+      <AvisoBorrador borrador={borrador} />
       {abierta && (
         <div className="cal-escribir-opciones" role="group" aria-label={`${ROTULO[abierta.tipo]}: "${texto.slice(abierta.ini, abierta.fin)}"`}>
           <span className="cal-sugerencia-rotulo">{ROTULO[abierta.tipo]}</span>
@@ -250,7 +272,7 @@ export default function EscribirEvento({ ref, data, eventos, inicial, saliendo =
       )}
       <AvisosDelEvento data={data} eventos={eventos} campos={campos} onCambio={cambiar} conSalidas={!libres.length} />
       <span className="cal-escribir-acciones">
-        <button type="button" className="btn-ghost" onClick={() => onDetalles(campos)}>Más detalles</button>
+        <button type="button" className="btn-ghost" onClick={() => { olvidar(); onDetalles(campos); }}>Más detalles</button>
         <button type="submit" className="btn-cta" aria-disabled={!listo || undefined}>Agregar</button>
       </span>
     </form>

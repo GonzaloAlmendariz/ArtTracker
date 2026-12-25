@@ -78,7 +78,9 @@ export function useRetornoEnShell() {
 }
 
 // En el teléfono todas las secciones comparten la caja que se desplaza: una
-// nueva se abre arriba, y con «Atrás» se vuelve al punto donde se estaba.
+// nueva se abre arriba, y con «Atrás» se vuelve al punto donde se estaba. En
+// Mac y iPad lo que se desplaza es el cuerpo de la página: también vuelve.
+const CAJAS = ['.app-main', '.app-main .page-frame-body'];
 export function useSeccionArriba() {
   const location = useLocation();
   const tipo = useNavigationType();
@@ -86,7 +88,10 @@ export function useSeccionArriba() {
   const actual = useRef(location);
   useEffect(() => {
     // En captura: la caja entra después, cuando la app termina de abrir.
-    const anotar = (e) => { if (e.target.classList?.contains('app-main')) puntos.current.set(actual.current.key, e.target.scrollTop); };
+    const anotar = (e) => {
+      const cual = CAJAS.find((caja) => e.target.matches?.(caja));
+      if (cual) puntos.current.set(actual.current.key, { ...puntos.current.get(actual.current.key), [cual]: e.target.scrollTop });
+    };
     document.addEventListener('scroll', anotar, { capture: true, passive: true });
     return () => document.removeEventListener('scroll', anotar, { capture: true });
   }, []);
@@ -103,17 +108,27 @@ export function useSeccionArriba() {
       if (previa.pathname !== location.pathname) caja.scrollTop = 0;
       return undefined;
     }
-    const top = puntos.current.get(location.key) ?? 0;
+    const guardados = { '.app-main': 0, ...puntos.current.get(location.key) };
+    if (location.state?.destacar) delete guardados['.app-main .page-frame-body'];
     let cuadro = 0;
     let intentos = 0;
-    // La sección puede tardar en tener su alto.
+    // La sección puede tardar en abrir y en tener su alto; si mientras tanto
+    // alguien la mueve, manda quien la mueve.
     const volver = () => {
-      caja.scrollTop = top;
+      let faltan = false;
+      for (const [cual, top] of Object.entries(guardados)) {
+        const el = document.querySelector(cual);
+        if (el) el.scrollTop = top;
+        if (top && !(el?.scrollTop >= top - 1)) faltan = true;
+      }
       intentos += 1;
-      if (caja.scrollTop < top - 1 && intentos < 40) cuadro = requestAnimationFrame(volver);
+      if (faltan && intentos < 40) cuadro = requestAnimationFrame(volver);
     };
+    const soltar = () => cancelAnimationFrame(cuadro);
     volver();
-    return () => cancelAnimationFrame(cuadro);
+    const gestos = ['wheel', 'pointerdown', 'keydown'];
+    for (const gesto of gestos) window.addEventListener(gesto, soltar, { capture: true, passive: true, once: true });
+    return () => { soltar(); for (const gesto of gestos) window.removeEventListener(gesto, soltar, { capture: true }); };
   }, [location, tipo]);
 }
 

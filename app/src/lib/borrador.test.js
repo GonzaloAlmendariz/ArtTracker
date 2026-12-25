@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { borradoresDe, diaDelBorrador, borrarBorrador, guardarBorrador, leerBorrador, tieneTexto } from './borrador.js';
+import { borradoresDe, diaDelBorrador, borrarBorrador, guardarBorrador, leerBorrador, recuperarBorrador, soloLoCambiado, soloVigentes, tieneTexto } from './borrador.js';
 
 const almacen = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
 
@@ -40,4 +40,30 @@ test('el borrador conserva el día en que se escribió', () => {
   assert.equal(diaDelBorrador({ texto: 'x', guardado: '2026-12-23T02:00:00.000Z' }), '2026-12-22', 'las 9 p. m. del 22 en Lima');
   assert.equal(diaDelBorrador({ texto: 'x', guardado: '2026-12-23T07:00:00.000Z' }), '2026-12-22', 'la madrugada es de la noche anterior');
   assert.equal(diaDelBorrador(null), null);
+});
+
+test('un formulario se abre con lo que quedó a medias, si todavía vale', () => {
+  const a = almacen();
+  const nuevo = { nombre: '', etapaId: 'e-1', oficial: false };
+  const campos = ['nombre'];
+  assert.deepEqual(recuperarBorrador('m', nuevo, { campos, almacen: a }), { valor: nuevo, borrador: null });
+  guardarBorrador('m', { nombre: 'Piloto', etapaId: 'e-2' }, { campos, almacen: a });
+  const { valor, borrador } = recuperarBorrador('m', nuevo, { campos, almacen: a });
+  assert.deepEqual(valor, { nombre: 'Piloto', etapaId: 'e-2', oficial: false });
+  assert.deepEqual(Object.keys(borrador), ['guardado'], 'la fecha del formulario no es la del borrador');
+  // La fase ya no existe.
+  assert.equal(recuperarBorrador('m', nuevo, { campos, almacen: a, sirve: (b) => b.etapaId === 'e-1' }).valor, nuevo);
+  assert.equal(recuperarBorrador(null, nuevo, { campos, almacen: a }).valor, nuevo);
+});
+
+test('al corregir algo que otra persona corrigió, solo se escribe lo que uno cambió', () => {
+  const antes = { titulo: 'Piloto', quepaso: 'Tarde' };
+  const ahora = { titulo: 'Piloto en Lima', quepaso: 'Tarde', antes: { titulo: 'Piloto en Lima', quepaso: 'Tarde' } };
+  assert.deepEqual(soloLoCambiado(ahora, { titulo: 'Piloto', quepaso: 'Muy tarde', antes }), { ...ahora, quepaso: 'Muy tarde' });
+  assert.deepEqual(soloLoCambiado({ titulo: '' }, { titulo: 'Nueva' }), { titulo: 'Nueva' });
+});
+
+test('el borrador de un evento no trae proyectos ni personas que ya no están', () => {
+  const data = { proyectos: [{ id: 'p1' }], responsables: [{ id: 'r1' }] };
+  assert.deepEqual(soloVigentes(data, { titulo: 'X', proyectoId: 'p9', responsableIds: ['r1', 'r9'] }), { titulo: 'X', proyectoId: null, responsableIds: ['r1'] });
 });

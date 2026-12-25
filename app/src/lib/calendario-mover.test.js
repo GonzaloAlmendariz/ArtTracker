@@ -76,3 +76,12 @@ test('lo que se ve al arrastrar es lo que queda al soltar: una micro pasa de lar
   const reunion = buscar(conEvento(), (x) => x.titulo === 'Seguimiento');
   assert.deepEqual(quedaAlMover(conEvento(), reunion, 4, comoQueda), { inicio: '2026-12-26', fin: '2026-12-26' });
 });
+
+test('si otra persona cambió la hora durante el arrastre, queda la que decía la etiqueta', () => {
+  const evento = buscar(conEvento(), (x) => x.titulo === 'Seguimiento');
+  const otra = conEvento({ horaInicio: '15:00', horaFin: '16:00' });
+  const id = otra.eventos.find((x) => x.titulo === 'Seguimiento').id;
+  const franja = { horaInicio: evento.horaInicio, horaFin: evento.horaFin };
+  const final = planDeMovimiento(otra, { ...evento, sourceId: id }, { dias: 1, franja }).cambio()(otra).eventos.find((x) => x.id === id);
+  assert.deepEqual([final.fecha, final.horaInicio, final.horaFin], ['2026-12-23', '12:00', '13:00']);
+});

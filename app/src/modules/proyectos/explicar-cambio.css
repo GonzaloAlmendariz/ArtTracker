@@ -11,12 +11,14 @@
   border-radius: var(--radius-panel);
   color: var(--text);
   transform-origin: center top;
-  visibility: hidden;
+  /* Se mide antes de verse. Con visibility, "Reducir movimiento" la retrasaba y
+     el cuadro se quedaba sin foco. */
+  opacity: 0;
 }
 @supports (color: oklch(from red 0.7 c h)) {
   :root[data-theme="dark"] .exp-cambio { --np-color: oklch(from var(--p-color) 0.73 c h); }
 }
-.exp-cambio[data-lista] { visibility: visible; animation: exp-entra var(--dur-panel) var(--ease-out); }
+.exp-cambio[data-lista] { opacity: 1; animation: exp-entra var(--dur-panel) var(--ease-out); }
 .exp-cambio.es-arriba { --exp-desde: var(--space-2); transform-origin: center bottom; }
 .exp-cambio[data-se-va] { pointer-events: none; animation: exp-sale var(--dur-base) var(--ease-sale) forwards; }
 .exp-cuerpo { display: grid; gap: var(--space-3); min-height: 0; padding: var(--space-4) var(--space-4) var(--space-1); overflow-y: auto; overscroll-behavior: contain; }
