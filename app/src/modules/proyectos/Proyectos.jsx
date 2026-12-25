@@ -89,7 +89,10 @@ import {
 } from '../../lib/project-lifecycle.js';
 import { formalizarCierreProyecto } from '../../lib/project-closure.js';
 import { esFrente, NATURALEZA_FRENTE, resumenDeFrente, seccionAplica, textoResumenFrente } from '../../lib/frentes.js';
-import { funcionesNecesarias, personaConFuncion, responsablePorFuncion } from '../../lib/funciones-plan.js';
+import { quienHariaLaActividad } from '../../lib/funciones-a-cargo.js';
+import { funcionesNecesarias, personaConFuncion } from '../../lib/funciones-plan.js';
+import AusenciaDe, { conAusencias } from '../../components/AusenciaDe.jsx';
+import DosPersonas from './DosPersonas.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { findNavigationModule } from '../../app/navigation.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
@@ -157,8 +160,9 @@ import { colorPintado } from '../../lib/colorProyecto.js';
 // Opciones de responsable para los selectores de Astryx (D6). El MultiSelector
 // guarda `responsableIds`: varias personas pueden hacer juntas una actividad y
 // cada asignada carga el esfuerzo completo (regla del dominio).
-const opcionesResponsables = (data) =>
-  responsablesActivos(data).map((r) => opcionPersona(r));
+const opcionesResponsables = (data, desde, hasta) =>
+  conAusencias(data, responsablesActivos(data).map((r) => opcionPersona(r)), desde, hasta);
+const finDeMicro = (form) => (form.fecha ? rangoMicro({ fecha: form.fecha, dias: form.dias ?? 1 }).fin : null);
 
 // Esfuerzo declarado de la actividad, del 1 al 10: la duración dice cuántos
 // días ocupa la ventana; el esfuerzo dice cuán pesada es cada jornada. El 5 es
@@ -174,16 +178,17 @@ const reconciliarEsfuerzoPersona = (ids, previo = {}) =>
   ]));
 
 // Quién hace una actividad nueva: al escribir su nombre se propone a quien
-// tiene esa función en el proyecto. Si se elige a mano, ya no cambia.
+// tiene esa función en el proyecto. Si podrían ser dos, no se pone a nadie y se
+// ofrecen las dos. Si se elige a mano, ya no cambia.
 const conNombreYQuien = (data, form, nombre) => {
   if (form.id || form.quienElegido || !moduloActivo(data.ajustes, 'equipo')) return { ...form, nombre };
-  const hallada = responsablePorFuncion(data, form.proyectoId, nombre, { macroId: form.macroId });
+  const { segura: hallada, dudas = null } = quienHariaLaActividad(data, form.proyectoId, nombre, { macroId: form.macroId });
   // Un paso que no es de coordinación queda con todas las personas de su actividad.
   const propuesta = hallada?.funcion ? hallada : null;
   const quienInicial = form.quienInicial ?? { ids: form.responsableIds ?? [], esfuerzo: form.esfuerzoPorResponsable, funcion: form.quienFuncion ?? null };
-  const ids = propuesta ? [propuesta.persona.id] : quienInicial.ids;
+  const ids = propuesta ? [propuesta.persona.id] : dudas ? [] : quienInicial.ids;
   return {
-    ...form, nombre, quienInicial, responsableIds: ids, quienFuncion: propuesta?.funcion ?? quienInicial.funcion,
+    ...form, nombre, quienInicial, responsableIds: ids, dudas, quienFuncion: propuesta?.funcion ?? (dudas ? null : quienInicial.funcion),
     esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, { ...quienInicial.esfuerzo, ...form.esfuerzoPorResponsable }),
   };
 };
@@ -196,7 +201,7 @@ const conMacroYQuien = (data, form, macroId) => {
   return conNombreYQuien(data, { ...form, macroId, quienInicial, responsableIds: ids, esfuerzoPorResponsable: quienInicial.esfuerzo }, form.nombre);
 };
 const conQuien = (form, ids) => ({
-  ...form, responsableIds: ids, quienElegido: true, quienFuncion: null,
+  ...form, responsableIds: ids, quienElegido: true, dudas: null, quienFuncion: null,
   esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, form.esfuerzoPorResponsable),
 });
 const ayudaDeQuien = (form) => (form.quienFuncion ? `Por su función: ${RESPONSABILIDAD_LABEL[form.quienFuncion]}` : undefined);
@@ -836,10 +841,12 @@ export default function Proyectos({
                 <MultiSelector label="Quién (opcional)" placeholder="Nadie en particular"
                   triggerDisplay="badges"
                   description={ayudaDeQuien(formMacro)}
-                  options={opcionesResponsables(data)}
+                  options={opcionesResponsables(data, formMacro.inicio, formMacro.fin)}
                   renderOption={renderOpcionTarjeta}
                   value={formMacro.responsableIds ?? []}
                   onChange={(ids) => setFormMacro(conQuien(formMacro, ids))} />
+                <AusenciaDe ids={formMacro.responsableIds} desde={formMacro.inicio} hasta={formMacro.fin} />
+                <DosPersonas dudas={formMacro.dudas} onElegir={(id) => setFormMacro(conQuien(formMacro, [id]))} />
               </div>}
             </div>
             {oficialMacroForm !== null && (
@@ -963,10 +970,12 @@ export default function Proyectos({
                 <MultiSelector label="Quién (opcional)" placeholder="Nadie en particular"
                   triggerDisplay="badges"
                   description={ayudaDeQuien(formMicro)}
-                  options={opcionesResponsables(data)}
+                  options={opcionesResponsables(data, formMicro.fecha, finDeMicro(formMicro))}
                   renderOption={renderOpcionTarjeta}
                   value={formMicro.responsableIds ?? []}
                   onChange={(ids) => setFormMicro(conQuien(formMicro, ids))} />
+                <AusenciaDe ids={formMicro.responsableIds} desde={formMicro.fecha} hasta={finDeMicro(formMicro)} />
+                <DosPersonas dudas={formMicro.dudas} onElegir={(id) => setFormMicro(conQuien(formMicro, [id]))} />
               </div>}
             </div>
             {!formMicro.id && formMicro.macroId && formMicro.editor !== 'cronograma' && (

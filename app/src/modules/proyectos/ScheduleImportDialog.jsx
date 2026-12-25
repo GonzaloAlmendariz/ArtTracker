@@ -15,6 +15,9 @@ import { leerArchivoCronograma } from '../../lib/schedule-import-file.js';
 import { IconAlerta, IconCronograma, IconDesplegar, IconEntregable, IconProyecto } from '../../lib/icons.js';
 import './schedule-import.css';
 import { DIAS_CORTOS } from '../../lib/selector-fecha.js';
+import { repartoPorFuncion } from '../../lib/funciones-a-cargo.js';
+import { moduloActivo } from '../../lib/modulos.js';
+import { responsablesActivos } from '../../lib/team-management.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 // Por qué la actividad quedó en esa fase: el libro la declaraba, la persona la
@@ -49,6 +52,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const [plan, setPlan] = useState(null);
   const [mappings, setMappings] = useState({});
   const [personasElegidas, setPersonasElegidas] = useState([]);
+  const [porFila, setPorFila] = useState({});
   // Entre ArtTracker y el Excel, cuando dicen cosas distintas.
   const [elecciones, setElecciones] = useState({});
   const [loading, setLoading] = useState(false);
@@ -86,6 +90,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       setPlan(conLoLeido(next));
       setElecciones({});
       setPersonasElegidas([]);
+      setPorFila({});
       setMappings(defaultMappings(next, data));
       setSinAsignar([]);
       setStep(2);
@@ -108,6 +113,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       setPlan(conLoLeido(next));
       setElecciones({});
       setPersonasElegidas([]);
+      setPorFila({});
       setSelectedSheet(next.sheet);
       setMappings(defaultMappings(next, data));
     } catch (reason) {
@@ -128,14 +134,20 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const bloqueadas = useMemo(() => (plan && projectId && existingCount > 0
     ? filasQueSiguenComoMacro(data, projectId, plan) : new Set()), [data, projectId, plan, existingCount]);
   const actividadesOrdenables = useMemo(() => (plan ? sinMicrosBloqueadas(plan.activities, bloqueadas) : []), [plan, bloqueadas]);
+  // En un proyecto sin programación, lo que el Excel no dice de quién es se
+  // propone a quien tiene esa función. `porFila`: lo elegido en la lista.
+  const reparto = useMemo(() => (existingCount === 0 && projectId && moduloActivo(data.ajustes, 'equipo')
+    ? repartoPorFuncion(data, projectId, actividadesOrdenables.map((x) => ({ clave: x.key, nombre: x.name }))) : null), [data, projectId, existingCount, actividadesOrdenables]);
+  const personaDeFila = (activity) => porFila[activity.key] ?? (mappings[activity.responsibleRaw] || (activity.responsibleRaw ? '' : reparto?.[activity.key]) || '');
   const reviewedPlan = useMemo(() => plan ? {
     ...plan,
     activities: conFechasDeMacrosOrdenadas(actividadesOrdenables).map((activity) => ({
       ...activity,
-      responsibleId: mappings[activity.responsibleRaw] || null,
+      responsibleId: (reparto ? personaDeFila(activity) : mappings[activity.responsibleRaw]) || null,
       ...(personasElegidas.includes(activity.responsibleRaw) ? { aMano: [...(activity.aMano ?? []), 'responsable'] } : {}),
     })),
-  } : null, [mappings, plan, actividadesOrdenables, personasElegidas]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  } : null, [mappings, plan, actividadesOrdenables, personasElegidas, reparto, porFila]);
   const selectedActivities = reviewedPlan?.activities.filter((item) => item.include !== false) ?? [];
   const invalidActivities = selectedActivities.filter((item) => !item.name.trim() || !item.phase || !item.start || !item.end || item.end < item.start);
   const conciliacion = useMemo(() => (reviewedPlan && projectId && existingCount > 0
@@ -226,6 +238,11 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       {!activity.nueva && <>
         <div><span>Inicio</span><SelectorFecha etiqueta={activityFieldLabel('Inicio', activity)} invalido={!vale.start} valor={activity.start || null} onCambio={(v) => editActivity(activity.key, { start: v ?? '', serie: undefined })} /></div>
         <div><span>Fin</span><SelectorFecha etiqueta={activityFieldLabel('Fin', activity)} invalido={!vale.end} valor={activity.end || null} onCambio={(v) => editActivity(activity.key, { end: v ?? '', serie: undefined })} /></div>
+        {reparto && <label><span>Responsable</span><select aria-label={activityFieldLabel('Responsable', activity)} value={personaDeFila(activity)}
+          onChange={(event) => { const { value } = event.target; setPorFila((current) => ({ ...current, [activity.key]: value })); }}>
+          <option value="">Sin asignar</option>
+          {responsablesActivos(data).map((person) => <option key={person.id} value={person.id}>{person.nombre}</option>)}
+        </select></label>}
         <button type="button" className="btn-ghost" aria-pressed={activity.deliverableCandidate === true} onClick={() => editActivity(activity.key, { deliverableCandidate: !activity.deliverableCandidate })}><IconEntregable aria-hidden="true" />{activity.deliverableCandidate ? 'Con entregable' : 'Sin entregable'}</button>
         <button type="button" className="btn-ghost" onClick={() => editActivity(activity.key, { include: false })}>No incluir</button>
       </>}

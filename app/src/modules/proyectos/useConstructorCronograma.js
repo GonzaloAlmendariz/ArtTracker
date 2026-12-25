@@ -11,7 +11,7 @@ import {
   conPersonaElegida, crearEnCronograma, crearLectorDeEntrada, diasHabiles, fechasConLoEscrito, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, fechasSinAlargar,
   motivoVinculoInvalido, moverAContinuacion, quitarVinculo, vincularEnCronograma, vinculoEnConflicto,
 } from '../../lib/constructor-cronograma.js';
-import { responsablePorFuncion } from '../../lib/funciones-plan.js';
+import { quienHariaLaActividad } from '../../lib/funciones-a-cargo.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 
 // Clave estable de cada fila creadora: también decide a cuál va el foco.
@@ -87,7 +87,13 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
     let responsable = entrada.responsable;
     // Sin @nombre, quien tiene en el proyecto la función que dice el nombre; un
     // paso, la persona de su actividad o, si es revisar o enviar, quien coordina.
-    if (destino.tipo !== 'fase') responsable ??= responsablePorFuncion(datos, suyo.id, entrada.nombre, { macroId: destino.macroId ?? null })?.persona ?? null;
+    // Con dos personas posibles va la más probable y se ofrece la otra.
+    let otra = null;
+    if (destino.tipo !== 'fase' && !responsable && !entrada.mencionSinPersona) {
+      const { segura, dudas = [] } = quienHariaLaActividad(datos, suyo.id, entrada.nombre, { macroId: destino.macroId ?? null });
+      responsable = segura?.persona ?? dudas[0]?.persona ?? null;
+      otra = dudas[1]?.persona ?? null;
+    }
     let alarga = null;
     let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado "${entrada.mencionSinPersona}"` : '';
     if (destino.tipo === 'fase') {
@@ -115,7 +121,7 @@ export default function useConstructorCronograma({ data, proyecto, mutate, toast
       }
     }
     if (!fechas) return null;
-    return { ...entrada, responsable, fechas, aviso, alarga, dibujado: Boolean(dibujo), habiles: diasHabiles(fechas.inicio, fechas.fin, destino.tipo === 'micro' ? null : feriados) };
+    return { ...entrada, responsable, otra, fechas, aviso, alarga, dibujado: Boolean(dibujo), habiles: diasHabiles(fechas.inicio, fechas.fin, destino.tipo === 'micro' ? null : feriados) };
   };
 
   // ---------- escribir ----------

@@ -82,6 +82,12 @@ export default function GanttCreadorFila({
     </select>
   );
 
+  // Dos personas podrían hacerla: la que va puesta y la otra, a un toque.
+  const conOtra = activo && previa?.otra && (
+    <button type="button" className="gantt-creador-otra" onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => { onElegirPersona(previa.otra.id); inputRef.current?.focus(); }}>Cambiar a {previa.otra.nombre.split(' ')[0]}</button>
+  );
+
   const alTeclear = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -116,7 +122,7 @@ export default function GanttCreadorFila({
       </div>
       <div className="gantt-track es-dibujable" onPointerDown={(e) => onIniciarDibujo(e, destino)}>
         {pos && (
-          <div ref={fantasmaRef} className={`gantt-pieza is-fantasma is-${destino.tipo === 'fase' ? 'etapa' : destino.tipo}`} style={{ '--col': pos.ini, '--span': span }} aria-hidden={elegirPersona ? undefined : true}>
+          <div ref={fantasmaRef} className={`gantt-pieza is-fantasma is-${destino.tipo === 'fase' ? 'etapa' : destino.tipo}`} style={{ '--col': pos.ini, '--span': span }} aria-hidden={elegirPersona || conOtra ? undefined : true}>
             <div className={`gantt-barra is-fantasma is-${destino.tipo === 'fase' ? 'etapa' : destino.tipo}`}>
               {previa.responsable && destino.tipo !== 'fase' && <span className="gantt-avatar">{previa.responsable.iniciales}</span>}
             </div>
@@ -125,6 +131,7 @@ export default function GanttCreadorFila({
               <span className="tnum">{fmtCorto(previa.fechas.inicio)} al {fmtCorto(previa.fechas.fin)}</span>
               {elegirPersona || (previa.aviso ? <em>{previa.aviso}</em>
                 : <span className="tnum">{previa.habiles} {previa.habiles === 1 ? 'día hábil' : 'días hábiles'}</span>)}
+              {conOtra}
             </span>
           </div>
         )}

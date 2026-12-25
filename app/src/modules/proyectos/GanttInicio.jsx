@@ -6,12 +6,16 @@ import { contar, diffDays, fmtCorto, fmtLargo } from '../../lib/domain.js';
 import { DIAS_FASE_SUGERIDOS, PLANTILLAS_CRONOGRAMA, finHabil, planDePlantilla, siguienteHabil } from '../../lib/constructor-cronograma.js';
 import { Switch } from '@astryxdesign/core/Switch';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
+import { repartoPorFuncion } from '../../lib/funciones-a-cargo.js';
+import { moduloActivo } from '../../lib/modulos.js';
+import { responsablesActivos } from '../../lib/team-management.js';
+import { Avatar } from '../../components/ui.jsx';
 import { IconCronograma, IconImportar } from '../../lib/icons.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
 
 const EN_BLANCO = 'blanco';
 
-export default function GanttInicio({ proyecto, hoy, feriados, onCrear, onImportar }) {
+export default function GanttInicio({ data, proyecto, hoy, feriados, onCrear, onImportar }) {
   const [opcion, setOpcion] = useState('encuesta');
   const [inicio, setInicio] = useState(() => siguienteHabil(hoy, feriados));
   const [nombreFase, setNombreFase] = useState('');
@@ -24,6 +28,13 @@ export default function GanttInicio({ proyecto, hoy, feriados, onCrear, onImport
     const fin = finHabil(desde, DIAS_FASE_SUGERIDOS, feriados);
     return { fases: [{ nombre: nombreFase.trim() || 'Primera fase', inicio: desde, fin, macros: [] }], inicio: desde, fin, macros: 0, entregables: 0 };
   }, [opcion, inicio, nombreFase, encajar, deadline, feriados]);
+  // Quién haría cada una, según su función. Lo elegido a mano manda.
+  const personas = responsablesActivos(data);
+  const conEquipo = moduloActivo(data.ajustes, 'equipo') && personas.length > 0;
+  const [elegidos, setElegidos] = useState({});
+  const macros = plan?.fases.flatMap((fase) => fase.macros) ?? [];
+  const reparto = conEquipo && opcion !== EN_BLANCO
+    ? { ...repartoPorFuncion(data, proyecto.id, macros.map((m) => ({ clave: m.indice, nombre: m.nombre }))), ...elegidos } : null;
   // La opción de encajar solo aparece si la plantilla completa no cabe.
   const noCabe = opcion !== EN_BLANCO && deadline && (planDePlantilla(opcion, inicio, { feriados })?.fin ?? '') > deadline;
   const limite = plan && deadline && deadline > plan.fin ? deadline : plan?.fin;
@@ -35,7 +46,7 @@ export default function GanttInicio({ proyecto, hoy, feriados, onCrear, onImport
     e.preventDefault();
     if (!puedeCrear) return;
     onCrear(opcion === EN_BLANCO ? { nombreFase: nombreFase.trim(), inicio: plan.inicio, fin: plan.fin }
-      : { plantillaId: opcion, inicio, hasta: encajar ? deadline : null });
+      : { plantillaId: opcion, inicio, hasta: encajar ? deadline : null, reparto });
   };
 
   return (
@@ -53,7 +64,7 @@ export default function GanttInicio({ proyecto, hoy, feriados, onCrear, onImport
           <legend>Plantilla</legend>
           {[...PLANTILLAS_CRONOGRAMA, { id: EN_BLANCO, nombre: 'En blanco', detalle: 'Una sola fase con el nombre que elijas.' }].map((item) => (
             <label key={item.id} className={`gantt-inicio-opcion ${opcion === item.id ? 'is-elegida' : ''}`.trim()}>
-              <input type="radio" name="gantt-inicio" value={item.id} checked={opcion === item.id} onChange={() => setOpcion(item.id)} />
+              <input type="radio" name="gantt-inicio" value={item.id} checked={opcion === item.id} onChange={() => { setOpcion(item.id); setElegidos({}); }} />
               <span className="gantt-inicio-opcion-texto">
                 <strong>{item.nombre}</strong>
                 <small>{item.detalle}</small>
@@ -108,6 +119,27 @@ export default function GanttInicio({ proyecto, hoy, feriados, onCrear, onImport
                   : `, ${-holgura} ${holgura === -1 ? 'día' : 'días'} después de la fecha final (${fmtCorto(deadline)}).`)}
               {plan.macros > 0 && <span className="tnum"> {contar(plan.macros, 'macro', 'macros')}{plan.entregables ? ` y ${contar(plan.entregables, 'entregable', 'entregables')}` : ''}{plan.macros > 1 ? ', ya unidas en orden' : ''}.</span>}
             </p>
+          )}
+          {reparto && macros.length > 0 && (
+            <section className="gantt-inicio-reparto" aria-label="Responsables">
+              <h4>Responsables</h4>
+              <ul>
+                {macros.map((m) => {
+                  const persona = personas.find((p) => p.id === reparto[m.indice]);
+                  return (
+                    <li key={m.indice}>
+                      <span>{m.nombre}</span>
+                      {persona && <Avatar resp={persona} title="" />}
+                      <select aria-label={`Responsable de ${m.nombre}`} value={persona?.id ?? ''} data-vacio={persona ? undefined : ''}
+                        onChange={(e) => { const { value } = e.target; setElegidos((x) => ({ ...x, [m.indice]: value || null })); }}>
+                        <option value="">Sin asignar</option>
+                        {personas.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                      </select>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
         </section>
       </div>

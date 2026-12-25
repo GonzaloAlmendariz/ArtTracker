@@ -53,7 +53,7 @@ export function etiquetaDeNota(texto) {
 const nombreDe = (datos, id) => lista(datos?.responsables).find((r) => r?.id === id)?.nombre ?? null;
 const porId = (v) => new Map(lista(v).filter((x) => x?.id).map((x) => [x.id, x]));
 
-// Avisos de un guardado: [{ canal: 'p:<id>', texto }]. `autor`: quien guardó
+// Avisos de un guardado: [{ canal: 'p:<id>', texto, entrega? }]. `autor`: quien guardó
 // ({ nombre }); las notas con autorId nombran a su autor.
 export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
   if (!antes || !despues || antes === despues) return [];
@@ -61,10 +61,11 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
   const proyectos = new Map(lista(despues.proyectos).filter((p) => p?.id).map((p) => [p.id, p]));
   const porProyecto = new Map();
   const generales = [];
-  const sumar = (proyectoId, texto) => {
+  // `entrega`: qué paso dio qué entrega, para reunirlos en una línea (chat-entregas.js).
+  const sumar = (proyectoId, texto, entrega = null) => {
     if (!proyectos.has(proyectoId)) return;
     if (!porProyecto.has(proyectoId)) porProyecto.set(proyectoId, []);
-    porProyecto.get(proyectoId).push(texto);
+    porProyecto.get(proyectoId).push({ texto, ...(entrega ? { entrega } : {}) });
   };
 
   // Bitácora: cada nota nueva de un proyecto.
@@ -98,6 +99,8 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
     for (const e of lista(p.entregables)) {
       if (!e?.id) continue;
       const pieza = piezaComoTexto('entregable', `${p.id}/${e.id}`, e.nombre || e.titulo || 'producto');
+      const paso = (cual, extra = {}) => ({ id: `${p.id}/${e.id}`, nombre: e.nombre || e.titulo || 'producto', paso: cual, version: lista(e.rondas).length || null, ...extra });
+      const enElGeneral = (entrega) => ({ ...entrega, proyecto: p.nombre || 'proyecto' });
       const a = previos.get(e.id);
       if (!a) { sumar(p.id, `${quien} agregó el producto ${pieza}`); continue; }
       // Deshacer un "ya no aplica" no es volver a mandarlo ni a devolverlo.
@@ -115,27 +118,28 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
         // Y lo que escribió de su entrega, en una línea aparte.
         const descripcion = String(lista(e.rondas).at(-1)?.cambios ?? '').trim().replace(/([.,;:!?])?\s*\n\s*/g, (_, signo) => (signo ? `${signo} ` : ', ')).slice(0, 280);
         const resto = `para revisar${rondas > 1 ? ` (versión ${rondas})` : ''}${conArchivos}${descripcion ? `\n${descripcion}` : ''}`;
-        sumar(p.id, `${quien} mandó ${pieza} ${resto}`);
+        const enviada = paso('enviada', { detalle: `${archivos.map((x) => piezaComoTexto('archivo', x.id, x.nombre)).join(' ')}${descripcion ? `\n${descripcion}` : ''}`.trim() });
+        sumar(p.id, `${quien} mandó ${pieza} ${resto}`, enviada);
         // También en el canal general, para que todo el equipo vea la entrega
         // (dueño, 21 dic: «que avise que envió los archivos por el chat general»).
-        generales.push(`${quien} mandó ${pieza} de ${piezaComoTexto('proyecto', p.id, p.nombre || 'proyecto')} ${resto}`);
+        generales.push({ texto: `${quien} mandó ${pieza} de ${piezaComoTexto('proyecto', p.id, p.nombre || 'proyecto')} ${resto}`, entrega: enElGeneral(enviada) });
       }
       // El camino de la revisión se avisa en el proyecto y en el general
       // (dueño, 21 dic: «debería salir que ya lo estoy revisando»).
-      const enAmbos = (texto, enGeneral) => { sumar(p.id, texto); generales.push(enGeneral); };
+      const enAmbos = (texto, enGeneral, entrega) => { sumar(p.id, texto, entrega); generales.push({ texto: enGeneral, entrega: enElGeneral(entrega) }); };
       const deProyecto = piezaComoTexto('proyecto', p.id, p.nombre || 'proyecto');
       if (ciclo.fase === 'revision' && cicloAntes.fase === 'listo') {
-        enAmbos(`${quien} está revisando ${pieza}`, `${quien} está revisando ${pieza} de ${deProyecto}`);
+        enAmbos(`${quien} está revisando ${pieza}`, `${quien} está revisando ${pieza} de ${deProyecto}`, paso('revision'));
       }
       if (ciclo.fase === 'comentarios' && (cicloAntes.fase !== 'comentarios' || rondas !== rondasAntes)) {
         // Con su nueva fecha: puede ser el mismo día (dueño, 21 dic).
         const volvio = `volvió con observaciones${ciclo.plazo ? `, por corregir hasta el ${fmtCorto(ciclo.plazo)}` : ''}`;
-        enAmbos(`${pieza} ${volvio}`, `${pieza} de ${deProyecto} ${volvio}`);
+        enAmbos(`${pieza} ${volvio}`, `${pieza} de ${deProyecto} ${volvio}`, paso('observaciones', { plazo: ciclo.plazo ?? null }));
       }
       if (ciclo.fase === 'visto_bueno' && cicloAntes.fase !== 'visto_bueno') {
-        enAmbos(`${pieza} tiene visto bueno`, `${pieza} de ${deProyecto} tiene visto bueno`);
+        enAmbos(`${pieza} tiene visto bueno`, `${pieza} de ${deProyecto} tiene visto bueno`, paso('visto_bueno'));
       }
-      if (entregableEntregado(e) && !entregableEntregado(a) && ciclo.fase !== 'visto_bueno') sumar(p.id, `${pieza} quedó entregado`);
+      if (entregableEntregado(e) && !entregableEntregado(a) && ciclo.fase !== 'visto_bueno') sumar(p.id, `${pieza} quedó entregado`, paso('entregada'));
       if (entregableNoAplica(e) && !entregableNoAplica(a)) sumar(p.id, `${pieza} quedó como "ya no aplica"`);
       if (a.porDefinir && !e.porDefinir && ISO.test(e.fecha ?? '') && !entregableCerrado(e)) {
         sumar(p.id, `${pieza} ya tiene fecha: ${fmtCorto(e.fecha)}`);
@@ -151,10 +155,10 @@ export function avisosDelCambio(antes, despues, { autor = {} } = {}) {
     if (textos.length > MAX_AVISOS_POR_PROYECTO) {
       salida.push({ canal, texto: `${quien} hizo ${textos.length} cambios en el proyecto` });
     } else {
-      for (const texto of textos) salida.push({ canal, texto });
+      for (const aviso of textos) salida.push({ canal, ...aviso });
     }
   }
-  for (const texto of generales) salida.push({ canal: 'general', texto });
+  for (const aviso of generales) salida.push({ canal: 'general', ...aviso });
   return salida;
 }
 

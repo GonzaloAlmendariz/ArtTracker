@@ -119,3 +119,32 @@ button.fun-persona { cursor: pointer; }
 .fun-carga li[data-de-mas] strong { color: var(--danger-fg); }
 @media (prefers-reduced-motion: reduce) { .fun-paso > *, .fun-puesta[data-sale] { animation: none; } .fun-pliegue, .fun-abrir svg { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .fun-puesta { animation: none; } .fun-persona, .fun-opcion { transition: none; } }
+
+/* La función de una persona: sus pendientes y, si otra la hace, qué hacer. */
+.fun-de-quien { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-section); }
+.fun-de-quien strong { font-weight: 600; }
+.fun-otra { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); }
+.fun-otra p { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-body); }
+.fun-otra .avatar { flex: none; width: var(--h-control); height: var(--h-control); }
+.fun-otra > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-2); }
+.fun-otra button { width: 100%; }
+.fun-suyos { margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.fun-suyos li + li { border-top: 1px solid var(--border); }
+.fun-suyos button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; min-height: 44px; padding: var(--space-2); border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-note); line-height: 1.35; text-align: left; cursor: pointer; }
+.fun-suyos svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.fun-suyos small { color: var(--text-soft); font-size: var(--text-note); }
+.fun-suyos span > small { display: block; font-size: var(--text-caption); }
+.fun-suyos small[data-vencido] { color: var(--warn-fg); font-weight: 500; }
+.fun-suyos + .dialog-actions, .fun-nota + .dialog-actions { margin-top: var(--space-4); }
+.fun-de-quien + .fun-nota { margin-top: var(--space-3); }
+@media (max-width: 767px) { .fun-otra button { min-height: var(--toque-minimo); } }
+
+/* Dos personas posibles para una actividad nueva. */
+.dos-personas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+.dos-personas > button { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); border: 1px dashed var(--border-strong); border-radius: var(--radius-control); background: transparent; color: var(--text); font: inherit; font-size: var(--text-note); line-height: 1.3; text-align: left; cursor: pointer; transition: background var(--dur-base) var(--ease-std); }
+.dos-personas .avatar { flex: none; width: var(--h-control); height: var(--h-control); }
+.dos-personas > button > span:last-child { display: grid; min-width: 0; overflow-wrap: break-word; }
+.dos-personas strong { font-weight: 600; }
+.dos-personas small { color: var(--text-soft); font-size: var(--text-caption); }
+.dos-personas > button:focus-visible { border-style: solid; }
+@media (hover: hover) { .dos-personas > button:hover { background: var(--primary-soft); } }

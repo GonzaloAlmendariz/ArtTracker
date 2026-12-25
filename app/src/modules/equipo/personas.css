@@ -26,10 +26,10 @@
 .per-quien > span:nth-child(2) { display: grid; flex: 1; gap: 1px; min-width: 0; line-height: 1.3; }
 .per-quien strong { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-size: var(--text-section); font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .per-quien small { color: var(--text-soft); font-size: var(--text-note); }
-.per-quien > .estado { flex: none; align-self: flex-start; }
-/* Con la etiqueta de atraso, el nombre guarda su ancho y ella baja si no cabe: partía el nombre en sílabas (24 dic). */
-.per-quien:has(> .estado) { flex-wrap: wrap; }
-.per-quien:has(> .estado) > span:nth-child(2) { flex: 1 1 8rem; }
+.per-marcas { display: grid; flex: none; align-self: flex-start; justify-items: end; gap: var(--space-1); }
+/* Con etiquetas, el nombre guarda su ancho y ellas bajan si no caben: partía el nombre en sílabas (24 dic). */
+.per-quien:has(> .per-marcas) { flex-wrap: wrap; }
+.per-quien:has(> .per-marcas) > span:nth-child(2) { flex: 1 1 8rem; }
 
 .per-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 /* Sin nada a cargo: "Libre" sube junto a su nombre. */
@@ -80,6 +80,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .per-tarjeta, .per-tarjetas > li, .per-cifras > button, .per-quien > .avatar { transition: none; } }
 @media (max-width: 767px) {
-  .per-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
-  .app-shell .app-main .per-cifras > button { justify-content: center; }
+  .per-cifras { flex-wrap: wrap; overflow: visible; }
+  .app-shell .app-main .per-cifras > button { flex: 1 1 auto; justify-content: center; }
 }

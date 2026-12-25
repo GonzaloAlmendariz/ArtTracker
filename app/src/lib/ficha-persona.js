@@ -8,12 +8,14 @@ import { agruparMovimientosSeguidos } from './historial-actividad.js';
 import { nombreComparable } from './reuniones.js';
 
 // Cada cifra con su gente; la que sería cero no sale. `dias`: persona → miDia().
+export const enRevisionDe = (dia) => (dia?.avisadas ?? []).filter((x) => x.tono === 'revision').length;
 export function cifrasDePersonas(personas, { cargas, dias }) {
   const quienes = (cumple) => new Set(personas.filter((p) => cumple(cargas.get(p.id), dias.get(p.id))).map((p) => p.id));
   return [
     { id: 'atraso', etiqueta: 'con atraso', tono: 'alerta', ids: quienes((_, dia) => dia?.grupos.atrasado.length > 0) },
     { id: 'demas', etiqueta: 'con carga de más', tono: 'alerta', ids: quienes((c) => c && c.dias > c.capacidad) },
-    { id: 'revision', etiqueta: 'en revisión', ids: quienes((_, dia) => (dia?.enRevision ?? 0) + (dia?.avisadas.length ?? 0) > 0) },
+    { id: 'revision', etiqueta: 'en revisión', ids: quienes((_, dia) => enRevisionDe(dia) > 0) },
+    { id: 'espera', etiqueta: 'en espera', ids: quienes((_, dia) => dia?.grupos.espera.length > 0) },
     { id: 'espacio', etiqueta: 'con espacio', ids: quienes((c) => c && !c.ausencia && !c.sinTerminar && c.dias < c.capacidad) },
   ].filter((x) => x.ids.size);
 }

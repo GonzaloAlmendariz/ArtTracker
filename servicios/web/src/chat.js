@@ -48,7 +48,8 @@ import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../ap
 import { avatarValido, claveDeAvatar, DUENO_COORDINACION } from '../../../app/src/lib/avatar-pixeles.js';
 import { notaDeObservacion, observacionPosible, resumenDeObservacion } from '../../../app/src/lib/chat-observacion.js';
 import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, aCargoDe, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
-import { piezaComoTexto } from '../../../app/src/lib/chat-piezas.js';
+import { personasNombradas, piezaComoTexto } from '../../../app/src/lib/chat-piezas.js';
+import { novedadesDeMencion } from '../../../app/src/lib/chat-mencion.js';
 import { feriadosSet, hoyISO } from '../../../app/src/lib/domain.js';
 import { faltanConfirmar, hastaElSiguienteHabil } from '../../../app/src/lib/chat-para-mi.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
@@ -116,7 +117,7 @@ export async function avisarEnElChat(env, antes, despues, usuario) {
     for (const a of avisos) {
       // eslint-disable-next-line no-await-in-loop
       await chat.pedir({
-        op: 'publicar', canal: a.canal, texto: a.texto, aviso: true,
+        op: 'publicar', canal: a.canal, texto: a.texto, aviso: true, entrega: a.entrega ?? null,
         autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
       });
     }
@@ -146,6 +147,32 @@ function servicioDe(env, usuario, quien) {
       },
     },
   });
+}
+
+// A quiénes nombró con @ un mensaje y pueden leerlo. En un directo de dos no hace
+// falta: ahí todo es para la otra persona.
+function nombradosQueVen(datos, canal, texto) {
+  if (miembrosDeDirecto(canal)?.length === 2) return [];
+  const ids = new Set(activas(datos).map((r) => r.id));
+  return personasNombradas(texto).filter((id) => ids.has(id) && puedeEnCanal(datos, { personaId: id }, canal));
+}
+
+// Las menciones ya vistas en el chat no quedan pendientes en Novedades, y las de
+// un mensaje borrado salen. Si el chat no responde, la bandeja sigue igual.
+export async function conMencionesAlDia(env, lector, novedades) {
+  const ids = novedades.filter((n) => n.tipo === 'mencion' && n.objetivo?.tipo === 'mensaje').map((n) => n.objetivo.id);
+  if (!ids.length || !env.CHAT) return novedades;
+  try {
+    const r = await chatDO(env.CHAT).pedir({ op: 'vistosPor', lector, ids });
+    const vistos = new Set(r.vistos);
+    const fuera = new Set(r.fuera);
+    const deMencion = (n) => n.tipo === 'mencion' && n.objetivo?.tipo === 'mensaje';
+    return novedades.filter((n) => !(deMencion(n) && fuera.has(n.objetivo.id)))
+      .map((n) => (deMencion(n) && vistos.has(n.objetivo.id) ? { ...n, leida: true } : n));
+  } catch (e) {
+    console.error('No se pudo revisar qué menciones ya se leyeron:', e);
+    return novedades;
+  }
 }
 
 // ¿Puede leer y escribir en este canal?
@@ -184,6 +211,7 @@ async function canalesDe(datos, quien, chat) {
   const dia = hoyISO();
   const { canales: resumen } = await chat.pedir({
     op: 'resumen', lector: quien.clave, canales: ids, personaId: quien.personaId, dia, hasta: hastaElSiguienteHabil(dia, feriadosSet(datos)), entregas: entregasDelPlan(datos),
+    activos: activas(datos).map((r) => r.id), feriados: [...feriadosSet(datos)],
     aCargo: proyectosACargo(datos, quien),
   });
   return ids.map((id) => ({
@@ -197,6 +225,7 @@ async function canalesDe(datos, quien, chat) {
     ...(resumen[id]?.porVer ? { porVer: resumen[id].porVer } : {}),
     ...(resumen[id]?.urgentes ? { urgentes: resumen[id].urgentes } : {}),
     ...(resumen[id]?.paraMi ? { paraMi: resumen[id].paraMi, mio: resumen[id].mio } : {}),
+    ...(resumen[id]?.sinRespuesta ? { sinRespuesta: resumen[id].sinRespuesta } : {}),
     ...(resumen[id]?.ultimo ? { ultimo: resumen[id].ultimo } : {}),
   }));
 }
@@ -366,8 +395,16 @@ export async function rutaChat(request, env, usuario, ruta, { fetchImpl, ctx } =
       const mensajes = { vacio: 'El mensaje está vacío.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.`, respuesta: 'El mensaje al que respondes ya no está.' };
       return falla(400, r.error, mensajes[r.error] ?? 'No se pudo enviar.');
     }
-    if (!r.repetido) await avisarDe(r.mensaje);
+    if (!r.repetido) {
+      const menciones = novedadesDeMencion({ mensaje: r.mensaje, autor: quien, datos, nombrados: nombradosQueVen(datos, canal, r.mensaje.texto) });
+      if (menciones.length && bucketDe(env)) await guardarNovedades(bucketDe(env), menciones);
+      await avisarDe(r.mensaje);
+    }
     return json({ ok: true, mensaje: r.mensaje });
+  }
+  if (ruta === '/api/chat/quitar-pregunta') {
+    const r = await chat.pedir({ op: 'quitarPregunta', id: String(cuerpo.id ?? ''), lector: quien.clave });
+    return r.error ? falla(404, 'no_encontrado', 'Ese mensaje ya no existe.') : json({ ok: true });
   }
   // Corregir un mensaje propio poco después de enviarlo (CH18).
   if (ruta === '/api/chat/editar') {

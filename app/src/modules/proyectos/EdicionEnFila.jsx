@@ -8,8 +8,9 @@ import { MOMENTOS } from '../../lib/momento-dia.js';
 import { borradorDeFila, cambiosDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
 import { useSinGuardar } from '../../components/SinGuardar.jsx';
 import { sinGuardar } from '../../lib/sin-guardar.js';
+import AusenciaDe from '../../components/AusenciaDe.jsx';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
-import { OPCIONES_DIAS_MICRO, esEvento, responsablesDeActividad } from '../../lib/domain.js';
+import { OPCIONES_DIAS_MICRO, esEvento, rangoMicro, responsablesDeActividad } from '../../lib/domain.js';
 
 // `contexto`: la fase (macro) o la macro (micro) donde vive la actividad; su
 // calendario la muestra y no deja salir de ella, como en el formulario.
@@ -100,6 +101,8 @@ export default function EdicionEnFila({ kind, actividad, responsables, onGuardar
         <input aria-label="En espera de" value={borrador.esperaDe} placeholder="nadie" list={listaEspera} onChange={cambiar('esperaDe')} />
         <datalist id={listaEspera}>{sugerenciasEspera.map((de) => <option key={de} value={de} />)}</datalist>
       </label>
+      <AusenciaDe ids={[plazoDe].flat().filter(Boolean)} desde={kind === 'macro' ? borrador.inicio : borrador.fecha}
+        hasta={kind === 'macro' ? borrador.fin : borrador.fecha && rangoMicro({ fecha: borrador.fecha, dias: borrador.dias ?? 1 }).fin} />
       <span className="acts-edicion-acciones">
         {faltan.length > 0 && <small className="acts-edicion-falta" role="status">Falta: {faltan.join(', ')}.</small>}
         <button type="button" className="btn-cta acts-mini" onClick={guardar} disabled={faltan.length > 0}>Guardar</button>

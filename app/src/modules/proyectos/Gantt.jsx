@@ -80,6 +80,8 @@ import { useSalida } from '../../lib/use-salida.js';
 import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { nombreCorto, personasJuntas, responsablesActivos } from '../../lib/team-management.js';
+import { conAusencias } from '../../components/AusenciaDe.jsx';
+import { textoDeAusencias } from '../../lib/ausencias.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import PersonaGantt, { EsperaA } from './PersonaGantt.jsx';
 import { diasOcupados } from '../../lib/cruces.js';
@@ -1544,6 +1546,11 @@ export default function Gantt({
   // "Bruno tiene otra actividad", si se suelta ahí y ese día no lo tenía ya.
   const cruceEnDrag = (fila) => {
     const queda = comoQuedara(fila);
+    // Si ahí no está, se dice eso; si ya no estaba donde venía, no es del movimiento.
+    for (const id of responsablesDeActividad(fila)) {
+      const texto = textoDeAusencias(data, id, queda.inicio, queda.fin);
+      if (texto && texto !== textoDeAusencias(data, id, fila.inicio, fila.fin)) return <b>{`${resp(id)?.nombre ?? 'Quien la tiene'}: ${texto.replace(/^./, (c) => c.toLowerCase())}`}</b>;
+    }
     const dia = [...(ocupados?.keys() ?? [])].find((d) => d >= queda.inicio && d <= queda.fin && (d < fila.inicio || d > fila.fin));
     return dia ? <b>{`${resp(ocupados.get(dia)[0].responsableId)?.nombre ?? 'Quien la tiene'} tiene otra actividad`}</b> : null;
   };
@@ -1656,13 +1663,13 @@ export default function Gantt({
     setEntrarTrasCrear(false);
     ctor.entrar();
   }, [entrarTrasCrear, proyecto?.etapas.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const crearDesdeInicio = ({ plantillaId, inicio, hasta = null, nombreFase, fin }) => {
+  const crearDesdeInicio = ({ plantillaId, inicio, hasta = null, reparto = null, nombreFase, fin }) => {
     const plan = plantillaId ? planDePlantilla(plantillaId, inicio, { hasta, feriados: feriadosSet(data) }) : { inicio, fin };
     if (!plan) return;
     aplicarConDeshacer({
       toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'gantt-construir',
       cambio: plantillaId
-        ? aplicarPlantilla({ plantillaId, proyectoId: proyecto.id, inicio, hasta })
+        ? aplicarPlantilla({ plantillaId, proyectoId: proyecto.id, inicio, hasta, reparto })
         : crearEnCronograma({ tipo: 'fase', proyectoId: proyecto.id, nombre: nombreFase, fechas: { inicio, fin } }),
       mensaje: plantillaId ? 'Cronograma creado: ajusta nombres, fechas y responsables' : `Fase "${nombreFase}" creada`,
     });
@@ -1713,7 +1720,7 @@ export default function Gantt({
 
   if (sinEstructura && alcance === 'proyecto' && puedeConstruir) {
     return (<>
-      <GanttInicio proyecto={proyecto} hoy={hoy} feriados={feriadosSet(data)} onCrear={crearDesdeInicio} onImportar={() => setImportarCronograma(true)} />
+      <GanttInicio data={data} proyecto={proyecto} hoy={hoy} feriados={feriadosSet(data)} onCrear={crearDesdeInicio} onImportar={() => setImportarCronograma(true)} />
       {importarCronograma && <ScheduleImportDialog data={guardada} defaultProjectId={proyecto?.id}
         onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
     </>);
@@ -1807,7 +1814,7 @@ export default function Gantt({
     const lista = kind === 'micro' ? data.micros : data.macros;
     return lista.find((item) => item.id === id && item.proyectoId === proyectoId)?.nombre ?? 'otra actividad';
   };
-  const opcionesResponsables = responsablesActivos(data).map((persona) => opcionPersona(persona));
+  const opcionesResponsables = conAusencias(data, responsablesActivos(data).map((persona) => opcionPersona(persona)), detalleSeleccionado?.inicio, detalleSeleccionado?.fin);
   const redesCriticas = [...rutaCriticaPorProyecto.values()];
   const dependencias = redesCriticas.reduce((total, red) => total + red.dependencias, 0);
   const fechasCriticas = redesCriticas.reduce((total, red) => total
