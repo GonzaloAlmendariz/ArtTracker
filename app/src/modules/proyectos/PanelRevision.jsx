@@ -11,8 +11,9 @@ import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import LoQueToca from '../../components/LoQueToca.jsx';
 import ObservacionesRonda from '../../components/ObservacionesRonda.jsx';
+import { alAnotarFalta, alMarcarPunto } from '../../lib/verificar-observaciones.js';
 import { observacionesDeRonda } from '../../lib/ciclo-a-la-vista.js';
-import { alMarcarEnLaDevolucion, observacionesEscritas } from '../../lib/devolucion.js';
+import { alAnotarLoQueFalta, alMarcarEnLaDevolucion, observacionesEscritas } from '../../lib/devolucion.js';
 import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { useCorreoAlCerrar } from '../../components/useCorreoDeDevolucion.jsx';
 import { hayBorradorDevolucion, useBorradorDevolucion } from '../../components/useBorradorDevolucion.js';
@@ -109,16 +110,15 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
     accion(mut.darVistoBueno(ids), `Visto bueno a "${nombre}"`, 'revision-visto-bueno', ['proyectos', 'macros', 'micros'], { alDeshacer: correo.cancelar, alCerrar: correo.salir });
   };
   const reenviado = () => accion(mut.recibirParaRevision(ids), `"${nombre}" vuelve a tu revisión`, 'revision-recibir', ['proyectos', 'micros']);
-  // Un punto puede reunir varias observaciones guardadas: se marcan juntas.
   const marcar = (punto) => {
-    mutate((d) => punto.ids.reduce((datos, observacionId) => mut.marcarObservacion({
-      ...ids, ronda: verificar.ronda, observacionId, estado: punto.resuelta ? 'pendiente' : 'resuelta',
-    })(datos), d));
+    mutate(alMarcarPunto(ids, verificar.ronda, punto));
     if (devolviendo) setDevolucion((actual) => alMarcarEnLaDevolucion(actual, punto, verificar.ronda));
   };
-  const marcarDeAvance = (avance, punto) => mutate((d) => punto.ids.reduce((datos, observacionId) => mut.marcarObservacion({
-    proyectoId: proyecto.id, entregableId: avance.id, ronda: avance.ronda, observacionId, estado: punto.resuelta ? 'pendiente' : 'resuelta',
-  })(datos), d));
+  const anotarFalta = (punto, falta) => {
+    mutate(alAnotarFalta(ids, verificar.ronda, punto, falta));
+    if (devolviendo) setDevolucion((actual) => alAnotarLoQueFalta(actual, punto, falta));
+  };
+  const deAvance = (avance) => ({ proyectoId: proyecto.id, entregableId: avance.id });
   const devolver = () => {
     if (!escritas.length || !plazo) return;
     const correo = correoDeDevolucion({ ...ids, ronda: ciclo.ronda });
@@ -187,7 +187,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
         )}
         {/* Lo que llegó con la versión: se revisa aquí mismo, sin bajar al historial. */}
         {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && ultima && (
-          <EntregaRecibida producto={entregable.nombre} ronda={ultima} quien={quien(ultima)} plana />
+          <EntregaRecibida producto={entregable.nombre} ronda={ultima} anterior={rondas.at(-2)} quien={quien(ultima)} plana />
         )}
         {(ciclo.fase === 'listo' || ciclo.fase === 'revision') && <PuntosSinMarcar ronda={ultima} onAgregar={agregar} />}
         {/* Lo que registraste tú pudo llegar antes: su llegada se corrige. */}
@@ -202,7 +202,7 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
               {corrigiendo ? 'Observaciones por corregir' : `Verifica lo observado en la versión ${verificar.ronda}`}
             </h4>
             <ObservacionesRonda observaciones={observado} nombreDe={(id) => personaDe?.(id)?.nombre ?? null}
-              onMarcar={observado.marcable && !corrigiendo ? marcar : null}
+              onMarcar={observado.marcable && !corrigiendo ? marcar : null} onFalta={anotarFalta}
               preguntas={(punto, numero) => <PreguntasDeObservacion entregable={entregable} punto={punto} numero={numero} hoy={hoy} personaDe={personaDe} mensaje={mensaje} />} />
           </div>
         )}
@@ -210,7 +210,8 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
         {deAvances.map((avance) => (
           <div key={avance.id} className="revision-panel-observaciones">
             <h4 className="micro-label">{avance.rotulo}</h4>
-            <ObservacionesRonda observaciones={avance.observaciones} nombreDe={(id) => personaDe?.(id)?.nombre ?? null} onMarcar={(punto) => marcarDeAvance(avance, punto)} />
+            <ObservacionesRonda observaciones={avance.observaciones} nombreDe={(id) => personaDe?.(id)?.nombre ?? null} 
+              onMarcar={(punto) => mutate(alMarcarPunto(deAvance(avance), avance.ronda, punto))} onFalta={(punto, falta) => mutate(alAnotarFalta(deAvance(avance), avance.ronda, punto, falta))} />
           </div>
         ))}
 

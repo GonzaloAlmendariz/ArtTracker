@@ -138,3 +138,15 @@ button.version-en-drive-estado:focus-visible { outline: 0; box-shadow: 0 0 0 var
   .subir-archivos-fila { --subir-boton: var(--toque-minimo); }
   :is(.subir-archivos-descargar, .subir-archivos-quitar) { min-width: var(--toque-minimo); min-height: var(--toque-minimo); }
 }
+
+/* Cuánto lleva subido, qué trae un Excel y qué cambió desde la versión anterior. */
+.subir-archivos-avance { display: block; height: 4px; margin-top: var(--space-1); border-radius: var(--radius-pill); background: var(--surface-mist); overflow: hidden; }
+.subir-archivos-avance > i { display: block; height: 100%; border-radius: inherit; background: var(--primary); transform-origin: left; transition: transform var(--dur-base) linear; }
+.subir-archivos-cifras { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--text-soft); font-size: var(--text-caption); font-weight: 400; }
+.subir-archivos-cifras b { color: var(--text); font-weight: 600; }
+.subir-archivos-fallo { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600; }
+.subir-archivos-fallo svg { flex: none; width: var(--icon-micro); height: var(--icon-micro); margin-top: 3px; }
+.subir-archivos-fila[data-fallo] { grid-template-columns: auto minmax(0, 1fr) auto var(--subir-boton); background: var(--warn-bg); }
+.subir-archivos-estado { display: inline-block; margin-left: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-mist); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
+.subir-archivos-estado:is([data-estado="nuevo"], [data-estado="cambio"]) { background: var(--primary-soft); color: var(--primary); }
+.subir-archivos-no-vino { margin: var(--space-1) 0 0; color: var(--text-soft); font-size: var(--text-caption); overflow-wrap: anywhere; }

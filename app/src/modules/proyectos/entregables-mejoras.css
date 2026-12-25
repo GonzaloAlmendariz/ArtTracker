@@ -68,3 +68,11 @@
   .insumos-lane-header:has(> .con-menu) { column-gap: var(--space-1); }
   .insumos-lane-header:has(> .con-menu) > .astryx-stack > .astryx-button { padding-inline: var(--space-2); }
 }
+
+/* Por fecha o por fase, sobre la lista. */
+.insumos-lane > .entregables-orden { justify-self: start; align-self: flex-start; margin: var(--space-3) var(--space-4); }
+/* El detalle dentro de la hoja que sube (HojaDetalle.jsx). */
+.hoja-detalle > .entregables-inspector { min-height: 0; padding-top: 0; border: 0; border-radius: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+.hoja-detalle:has(> .entregables-inspector) { max-height: 88dvh; }
+.hoja-detalle .entregables-inspector-acciones { inset-block-start: 0; }
+.hoja-detalle .entregables-inspector-cabeza:has(> .entregables-inspector-acciones) > h3 { padding-inline-end: calc(var(--toque-minimo) * 3); }

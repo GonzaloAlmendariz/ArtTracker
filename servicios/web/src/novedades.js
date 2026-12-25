@@ -24,7 +24,7 @@
 // apagar su correo.
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
-import { quienEnElChat } from './chat.js';
+import { conMencionesAlDia, quienEnElChat } from './chat.js';
 import { rolDeUsuario } from './equipo.js';
 import { guardarParaDespues, marcarTerminada, sinLoDeReunion } from './novedades-reunion.js';
 import { correoConfigurado } from './correo.js';
@@ -239,7 +239,7 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
   if (ruta === '/api/novedades') {
     if (metodo !== 'GET') return falla(405, 'metodo', 'Método no permitido.');
     const estado = await leerEstado(bucket, quien.clave);
-    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado);
+    const novedades = await conMencionesAlDia(env, quien.clave, conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado));
     return json({
       ok: true,
       novedades,
@@ -259,7 +259,7 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
       const guardado = await actualizarJson(bucket, claveEstado(quien.clave), (previo) => ({
         ...(previo ?? {}), leidas: idsLeidas([...new Set([...idsLeidas(previo?.leidas), ...idsLeidas(cuerpo.ids)])]),
       }));
-      const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), guardado);
+      const novedades = await conMencionesAlDia(env, quien.clave, conLeidas(await leerBandejas(bucket, bandejasDe(quien)), guardado));
       return json({ ok: true, leidas: guardado.leidas, noLeidas: novedades.filter((n) => !n.leida).length });
     }
     const tope = new Date(ahora).toISOString();
@@ -272,7 +272,7 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
       return { ...(previo ?? {}), leidoHasta: anterior && anterior > hasta ? anterior : hasta };
     });
     const { leidoHasta } = guardado;
-    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), guardado);
+    const novedades = await conMencionesAlDia(env, quien.clave, conLeidas(await leerBandejas(bucket, bandejasDe(quien)), guardado));
     return json({ ok: true, leidoHasta, noLeidas: novedades.filter((n) => !n.leida).length });
   }
 
@@ -297,10 +297,10 @@ export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.
   if (ruta === '/api/novedades/resumen') {
     if (metodo !== 'GET') return falla(405, 'metodo', 'Método no permitido.');
     const estado = await leerEstado(bucket, quien.clave);
-    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado);
+    const novedades = await conMencionesAlDia(env, quien.clave, conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado));
     const hoy = diaEnZona(new Date(ahora));
     const resumen = resumenDelDia(datos, {
-      personaId: quien.personaId, nombre: quien.nombre, coordinacion: quien.rol === 'coordinacion', novedades: novedades.filter((n) => !n.leida), hoy,
+      personaId: quien.personaId, nombre: quien.nombre, coordinacion: quien.rol === 'coordinacion', novedades: novedades.filter((n) => !n.leida && n.tipo !== 'mencion'), hoy,
       urlApp: new URL('/', request.url).href,
     });
     return json({ ok: true, ...resumen });

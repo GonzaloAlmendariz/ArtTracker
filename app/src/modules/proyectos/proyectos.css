@@ -2189,11 +2189,12 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
   .entregables-rows > li .entregable-deadline { padding-inline-start: calc(var(--icon-standard) + var(--space-2)); }
 }
 
-@container proyecto (max-width: 900px) {
+@container proyecto (max-width: 880px) {
   .insumos-workbench:has(> .insumos-command--linea) > .insumos-lanes {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "lista" "inspector" "insumos";
+    grid-template-areas: "lista" "insumos";
   }
+  .insumos-workbench:has(> .insumos-command--linea) > .insumos-lanes:has(> .entregables-inspector) { grid-template-areas: "lista" "inspector" "insumos"; }
 }
 .insumos-command--linea .insumos-command-meta,
 .insumos-command--linea .insumos-next.insumos-next--linea { font-size: var(--text-caption); }
@@ -2313,7 +2314,7 @@ button.entregable-paso:not([data-actual]) { cursor: pointer; }
    la izquierda solo había vacío. Ahora queda fijo arriba con su propio
    desplazamiento, del alto de la vista (6.75rem = cabecera del proyecto y
    márgenes en su versión más alta). */
-@container proyecto (min-width: 901px) {
+@container proyecto (min-width: 881px) {
   .insumos-workbench:has(> .insumos-command--linea) .entregables-inspector {
     position: sticky;
     top: 0;

@@ -15,7 +15,7 @@
 //   observacion.atendidaPor    persona que la marcó
 import { normalizarPiezas } from './piezas-de-entrega.js';
 import { marcarListoParaRevision, updMicro, updSub } from './mutators.js';
-import { rondaAbierta } from './revision.js';
+import { MAX_RESPUESTA, rondaAbierta } from './revision.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const entregableDe = (d, pid, id) => lista(d?.proyectos).find((p) => p.id === pid)?.entregables?.find((e) => e.id === id) ?? null;
@@ -83,17 +83,21 @@ export function observacionDe(entregable, observacionId, n = null) {
   return i < 0 ? null : entregable.rondas[i].observaciones.find((o) => o.id === observacionId);
 }
 
-export const marcarAtendida = ({ proyectoId, entregableId, observacionId, ronda = null, personaId, atendida = true, fecha }) => (d) => {
+export const marcarAtendida = ({ proyectoId, entregableId, observacionId, ronda = null, personaId, atendida = true, respuesta = null, fecha }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   const i = rondaConObservacion(e, observacionId, ronda);
   if (i < 0) return d;
   const actual = e.rondas[i].observaciones.find((o) => o.id === observacionId);
-  if (actual.estado === 'resuelta' || Boolean(actual.atendidaEn) === atendida) return d;
+  const dicho = respuesta === null ? null : String(respuesta).trim().slice(0, MAX_RESPUESTA);
+  if (actual.estado === 'resuelta') return d;
+  if (Boolean(actual.atendidaEn) === atendida && !(atendida && dicho !== null && dicho !== (actual.respuesta ?? ''))) return d;
   const observaciones = e.rondas[i].observaciones.map((o) => {
     if (o.id !== observacionId) return o;
-    if (atendida) return { ...o, atendidaEn: fecha, atendidaPor: personaId };
-    const { atendidaEn: _a, atendidaPor: _p, ...resto } = o;
-    return resto;
+    const { atendidaEn: _a, atendidaPor: _p, respuesta: antes, ...resto } = o;
+    if (!atendida) return resto;
+    const queda = dicho ?? antes;
+    // Escribir la respuesta después no cambia cuándo se marcó.
+    return { ...resto, atendidaEn: o.atendidaEn ?? fecha, atendidaPor: o.atendidaPor ?? personaId, ...(queda ? { respuesta: queda } : {}) };
   });
   const rondas = e.rondas.map((r, j) => (j === i ? { ...r, observaciones } : r));
   return updSub(proyectoId, 'entregables', entregableId, { rondas })(d);

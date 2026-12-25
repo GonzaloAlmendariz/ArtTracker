@@ -9,7 +9,7 @@ import Reacomodo from '../../components/Reacomodo.jsx';
 import { colorPintado } from '../../lib/colorProyecto.js';
 import { fmtCorto } from '../../lib/domain.js';
 import { vaciasAlFinal } from '../../lib/carga-semanas.js';
-import { enDias, fmtDias, QuienEs } from '../equipo/piezas-equipo.jsx';
+import { enDias, fmtDias, iconoDeAusencia, palabraDeAusencia, QuienEs } from '../equipo/piezas-equipo.jsx';
 import '../../components/lineas-de-proyecto.css';
 import './carga-por-semana.css';
 
@@ -49,7 +49,21 @@ function SemanaEquipo({ c, i, queda, alto, elegida, enfocable, angosta, onElegir
 // gráfico: se ven los primeros y el resto se pide.
 const A_LA_VISTA = 6;
 
-export default function CargaPorSemana({ queda = false, columnas, proyectos, tope, filas, orden = '', seleccion, onElegir, onElegirSemana, acciones }) {
+// Quien no está: la palabra y cuántas actividades tiene en esos días. "13 de 0"
+// no decía nada.
+function Ausente({ ausencia, actividades }) {
+  const Icono = iconoDeAusencia(ausencia.motivo);
+  return (
+    <span className="cps-ausente" aria-hidden="true">
+      <span><Icono /><b>{palabraDeAusencia(ausencia.motivo)}</b></span>
+      {actividades > 0 && <small className="tnum">{actividades} <i>{actividades === 1 ? 'actividad' : 'actividades'}</i></small>}
+    </span>
+  );
+}
+
+// `previendo`: las cifras son las de un cambio que se está mirando; las celdas
+// que cambian traen `antes`.
+export default function CargaPorSemana({ queda = false, previendo = false, columnas, proyectos, tope, filas, orden = '', seleccion, onElegir, onElegirSemana, acciones }) {
   const alto = (dias) => `${(dias / tope) * 100}%`;
   const [todos, setTodos] = useState(false);
   const plegable = proyectos.length > A_LA_VISTA + 2;
@@ -69,7 +83,7 @@ export default function CargaPorSemana({ queda = false, columnas, proyectos, top
   // persona, y Enter abre el detalle.
   const elegidaFila = filas.findIndex((f) => f.persona.id === seleccion?.personaId) + 1;
   const elegidaColumna = Math.max(0, columnas.findIndex((c) => c.semana === seleccion?.semana));
-  const sinNada = (f) => f.celdas.every((c) => c.dias === 0 && !c.sinTerminar && c.capacidad > 0);
+  const sinNada = (f) => f.celdas.every((c) => c.dias === 0 && c.antes === undefined && !c.sinTerminar && c.capacidad > 0);
   const flechas = (e) => {
     const paso = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
     const celda = e.target.closest('[data-columna]');
@@ -83,7 +97,7 @@ export default function CargaPorSemana({ queda = false, columnas, proyectos, top
   const angostas = columnas.length - vaciasAlFinal(columnas);
   const anchos = `repeat(${angostas}, minmax(var(--cps-ancha), 1fr))${angostas < columnas.length ? ` repeat(${columnas.length - angostas}, minmax(var(--cps-angosta), 3.25rem))` : ''}`;
   return (
-    <section className="cps" aria-labelledby="carga-semana-titulo">
+    <section className="cps" data-previendo={previendo ? '' : undefined} aria-labelledby="carga-semana-titulo">
       <header>
         <h2 id="carga-semana-titulo" className="section-title">Carga por semana</h2>
         <div className="cps-acciones">{acciones}</div>
@@ -106,15 +120,18 @@ export default function CargaPorSemana({ queda = false, columnas, proyectos, top
                 onClick={() => onElegir({ personaId: persona.id, semana: columnas[elegidaColumna].semana })}>Sin actividades</button>
             ) : celdas.map((c, i) => {
               const elegida = seleccion?.personaId === persona.id && seleccion?.semana === c.semana;
-              const estado = estadoDe({ ...c, libres: Math.round((c.capacidad - c.dias) * 10) / 10 });
+              const cuantas = c.actividades === 1 ? '1 actividad' : `${c.actividades} actividades`;
+              const lectura = c.ausencia ? [c.ausencia.motivo || 'No está', c.actividades > 0 && `${cuantas} en esos días`].filter(Boolean).join(', ')
+                : `${fmtDias(c.dias)} ${enDias(c.capacidad, c.queda)}, ${estadoDe({ ...c, libres: Math.round((c.capacidad - c.dias) * 10) / 10 })}`;
               return (
                 <button key={c.semana} type="button" className="cps-celda" tabIndex={elegida ? 0 : -1} data-fila={f + 1} data-columna={i} data-angosta={i >= angostas ? '' : undefined} aria-pressed={elegida}
-                  data-sobre={c.deMas > 0 ? '' : undefined} data-vacia={c.dias === 0 ? '' : undefined}
+                  data-sobre={c.deMas > 0 && !c.ausencia ? '' : undefined} data-vacia={c.dias === 0 ? '' : undefined}
                   onClick={() => onElegir({ personaId: persona.id, semana: c.semana })}
-                  title={[`${fmtDias(c.dias)} ${enDias(c.capacidad, c.queda)}, ${estado}`, ...detalleDe(c.partes)].join('\n')}
-                  aria-label={`${persona.nombre}, semana del ${fmtCorto(c.semana)}: ${fmtDias(c.dias)} ${enDias(c.capacidad, c.queda)}, ${estado}`}>
-                  <span className="tnum" aria-hidden="true">{c.dias > 0 && <><b>{fmtDias(c.dias)}</b> <small>{c.queda ? 'en' : 'de'} {fmtDias(c.capacidad)}</small></>}</span>
-                  <MedidorCarga partes={c.partes} dias={c.dias} capacidad={c.capacidad} />
+                  data-cambia={c.antes === undefined ? undefined : ''} data-ausente={c.ausencia ? '' : undefined}
+                  title={[lectura, ...detalleDe(c.partes)].join('\n')}
+                  aria-label={`${persona.nombre}, semana del ${fmtCorto(c.semana)}: ${lectura}`}>
+                  {c.ausencia ? <Ausente ausencia={c.ausencia} actividades={c.actividades} /> : <><span className="tnum" aria-hidden="true">{c.dias > 0 && <><b>{fmtDias(c.dias)}</b> <small>{c.queda ? 'en' : 'de'} {fmtDias(c.capacidad)}</small></>}</span>
+                  <MedidorCarga partes={c.partes} dias={c.dias} capacidad={c.capacidad} /></>}
                 </button>
               );
             })}

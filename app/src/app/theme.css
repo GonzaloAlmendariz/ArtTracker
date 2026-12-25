@@ -14,8 +14,8 @@ body { overflow-wrap: break-word; }
   .cs-falta, .carril h4, .carril-nombre, .cps-proyectos, .carga-ajustes,
   .cal-agenda-copy, .cal-day-item, .arbol-nudo, .np-rapidas button, .np-plan-de,
   .nt-nota, .proyecto-boton-texto, .acts-result-open, .inspector-title,
-  .inspector-body dd, .fic-cifra-entrega, .revision-devolver-producto,
-  .fic-tomar, .np-leido, .carga-review-activity, .ramas-detalle h2,
+  .inspector-body dd, .fic-cifra-entrega,
+  .fic-tomar, .np-leido, .ramas-detalle h2,
   .ramas-detalle dd, .ramas-detalle-macro, .panel-lateral-texto,
   .poner-al-dia-texto, .confirm-action-intro, .confirm-action-details,
   .activity-completion-blocked) { overflow-wrap: anywhere; }

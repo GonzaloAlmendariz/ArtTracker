@@ -17,6 +17,9 @@ import {
   IconParticipantes, IconProyecto, IconRepetir,
 } from '../../lib/icons.js';
 import './schedule-import.css';
+import { repartoPorFuncion } from '../../lib/funciones-a-cargo.js';
+import { moduloActivo } from '../../lib/modulos.js';
+import { responsablesActivos } from '../../lib/team-management.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const FORMAT_LABEL = {
@@ -158,14 +161,21 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const bloqueadas = useMemo(() => (plan && projectId && existingCount > 0
     ? filasQueSiguenComoMacro(data, projectId, plan) : new Set()), [data, projectId, plan, existingCount]);
   const actividadesOrdenables = useMemo(() => (plan ? sinMicrosBloqueadas(plan.activities, bloqueadas) : []), [plan, bloqueadas]);
+  // En un proyecto sin programación, lo que el Excel no dice de quién es se
+  // propone a quien tiene esa función. `porFila`: lo elegido en la lista.
+  const [porFila, setPorFila] = useState({});
+  const reparto = useMemo(() => (existingCount === 0 && projectId && moduloActivo(data.ajustes, 'equipo')
+    ? repartoPorFuncion(data, projectId, actividadesOrdenables.map((x) => ({ clave: x.key, nombre: x.name }))) : null), [data, projectId, existingCount, actividadesOrdenables]);
+  const personaDeFila = (activity) => porFila[activity.key] ?? (mappings[activity.responsibleRaw] || reparto?.[activity.key] || '');
   const reviewedPlan = useMemo(() => plan ? {
     ...plan,
     activities: conFechasDeMacrosOrdenadas(actividadesOrdenables).map((activity) => ({
       ...activity,
-      responsibleId: mappings[activity.responsibleRaw] || null,
+      responsibleId: (reparto ? personaDeFila(activity) : mappings[activity.responsibleRaw]) || null,
       ...(personasElegidas.includes(activity.responsibleRaw) ? { aMano: [...(activity.aMano ?? []), 'responsable'] } : {}),
     })),
-  } : null, [mappings, plan, actividadesOrdenables, personasElegidas]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  } : null, [mappings, plan, actividadesOrdenables, personasElegidas, reparto, porFila]);
   const selectedActivities = reviewedPlan?.activities.filter((item) => item.include !== false) ?? [];
   const invalidActivities = selectedActivities.filter((item) => !item.name.trim() || !item.phase || !item.start || !item.end || item.end < item.start);
   const conciliacion = useMemo(() => (reviewedPlan && projectId && existingCount > 0
@@ -324,7 +334,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           )}
           <div className="schedule-review-table-wrap">
             <AppDataTable caption="Macros y micros interpretadas de la importación" className="schedule-review-table">
-              <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada fila entra como macro. Una de 1 o 2 días dentro de otra puede entrar como micro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
+              <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada fila entra como macro. Una de 1 o 2 días dentro de otra puede entrar como micro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th>{reparto && <th scope="col">Responsable</th>}<th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
               <tbody>{plan.activities.filter((activity) => !activity.nueva).map((activity) => {
                 const fieldValidity = activityFieldValidity(activity);
                 return <Fragment key={activity.key}><tr className={activity.include === false ? 'is-excluded' : ''}>
@@ -333,11 +343,16 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
                 <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false, phaseManual: true })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><PhaseOrigin activity={activity} /></td>
                 <td><SelectorFecha etiqueta={activityFieldLabel('Inicio', activity)} invalido={!fieldValidity.start} valor={activity.start || null} onCambio={(v) => editActivity(activity.key, { start: v ?? '', serie: undefined })} /></td>
                 <td><SelectorFecha etiqueta={activityFieldLabel('Fin', activity)} invalido={!fieldValidity.end} valor={activity.end || null} onCambio={(v) => editActivity(activity.key, { end: v ?? '', serie: undefined })} /></td>
+                {reparto && <td><select aria-label={activityFieldLabel('Responsable', activity)} value={personaDeFila(activity)}
+                  onChange={(event) => { const { value } = event.target; setPorFila((current) => ({ ...current, [activity.key]: value })); setConfirmed(false); }}>
+                  <option value="">Sin asignar</option>
+                  {responsablesActivos(data).map((person) => <option key={person.id} value={person.id}>{person.nombre}</option>)}
+                </select></td>}
                 <td><span className={`schedule-source-tag is-${activity.responsibilityType}`}>{activity.externalGate && <IconCompuerta aria-hidden="true" />}{activity.responsibleRaw || 'Sin responsable'}</span><small>{activity.dateEvidence === 'columns' ? 'Fechas declaradas' : activity.dateEvidence === 'grid' ? `Marcas ${activity.markers.join('/') || 'X'}` : 'Periodo escrito'}</small></td>
                 <td><label className="schedule-deliverable-toggle"><input type="checkbox" aria-label={activityFieldLabel('Crear entregable', activity)} checked={activity.deliverableCandidate} onChange={(event) => editActivity(activity.key, { deliverableCandidate: event.target.checked })} /><IconEntregable aria-hidden="true" /></label></td>
               </tr>
               {/* Una serie (reportes semanales) se explica en su propia fila: cuántas entregas y cuándo. */}
-              {activity.serie && <tr className={`schedule-serie-fila ${activity.include === false ? 'is-excluded' : ''}`}><td /><td colSpan={6}><IconRepetir aria-hidden="true" />{`Se repite ${activity.serie.semanal ? 'cada semana' : 'cada dos semanas'}: ${activity.serie.fechas.length} entregas (${activity.serie.fechas.map(fmtCorto).join(', ')}). Cada una será una micro de un día con su entregable.`}</td></tr>}
+              {activity.serie && <tr className={`schedule-serie-fila ${activity.include === false ? 'is-excluded' : ''}`}><td /><td colSpan={reparto ? 7 : 6}><IconRepetir aria-hidden="true" />{`Se repite ${activity.serie.semanal ? 'cada semana' : 'cada dos semanas'}: ${activity.serie.fechas.length} entregas (${activity.serie.fechas.map(fmtCorto).join(', ')}). Cada una será una micro de un día con su entregable.`}</td></tr>}
               </Fragment>;
               })}</tbody>
             </AppDataTable>

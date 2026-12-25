@@ -42,7 +42,7 @@ export default function CampoMotivoCambio({ valor, onCambio, autoFocus = false }
         maxLength={600}
         value={tipo ? enlace : ''}
         disabled={!tipo}
-        placeholder="Enlace al correo donde se acordó (si lo hay)"
+        placeholder="Enlace al correo (opcional)"
         aria-label="Enlace al correo donde se acordó"
         aria-invalid={enlaceMalo || undefined}
         onChange={(event) => onCambio(componerMotivo(tipo, detalle, event.target.value.replace(/\s+/g, '')))}

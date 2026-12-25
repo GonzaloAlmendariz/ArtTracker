@@ -16,6 +16,7 @@ import { leccionNoAplica } from '../lecciones.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
+import { actividadesDelProyecto } from '../insumo-que-mueve.js';
 import { MAX_ADJUNTOS, normalizarAdjuntos } from '../adjuntos.js';
 import { MAX_CAMBIOS, MAX_TEXTO_CAMBIO, normalizarCambios, seguimientoDelCliente } from '../con-el-cliente.js';
 import { anotarCambiosDelCliente, fijarPlazoDelCliente, reenviarAlCliente } from '../cambios-del-cliente.js';
@@ -25,7 +26,7 @@ import { MAX_PIEZAS, MAX_TEXTO_PIEZA, normalizarPiezas } from '../piezas-de-entr
 import { devolverYAlargar, moverCorreccion } from '../ronda-con-plazo.js';
 import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEnvio } from '../revision-equipo.js';
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
-import { CLASES_ENTREGABLE, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
+import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, MAX_RESPUESTA, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
 import { nombresAprendidos } from '../notas-plan/nombres-aprendidos.js';
 import { MAX_DIAS_AUSENCIA, problemaDeAusencia, semanasDeAusencia, textoAusencia } from '../ausencias.js';
@@ -846,6 +847,20 @@ const definiciones = [
     resumen: (a, d) => `"${nombreDe(insumo(d, a.proyectoId, a.insumoId))}" se espera para el ${a.esperadoPara}`,
   },
   {
+    nombre: 'insumo.vincular_actividad',
+    grupo: 'esperas',
+    titulo: 'Decir qué actividad espera un insumo',
+    descripcion: 'Une un insumo con la macro o micro que lo necesita para empezar. Sin "tipo" ni "id", quita la unión. "seMantiene": aunque no llegue a tiempo, la actividad sigue con ese día de inicio. No mueve fechas.',
+    esquema: objeto({ proyectoId: ID, insumoId: ID, tipo: TIPO_ACTIVIDAD, id: ID, seMantiene: DIA }, ['proyectoId', 'insumoId']),
+    construir: (a, d) => {
+      insumo(d, a.proyectoId, a.insumoId);
+      if (Boolean(a.tipo) !== Boolean(a.id)) falla('Faltan el tipo o el id de la actividad');
+      if (a.id && !actividadesDelProyecto(d, a.proyectoId).some((x) => x.clave === `${a.tipo}:${a.id}`)) falla('Esa actividad no es de este proyecto o tiene micros', 'invalida');
+      return mut.updSub(a.proyectoId, 'insumos', a.insumoId, { actividadClave: a.id ? `${a.tipo}:${a.id}` : null, seMantiene: a.seMantiene ?? null });
+    },
+    resumen: (a, d) => (a.id ? `"${nombreDe(insumo(d, a.proyectoId, a.insumoId))}" hace falta para "${nombreDe(actividad(d, a.tipo, a.id))}"` : `"${nombreDe(insumo(d, a.proyectoId, a.insumoId))}" sin actividad`),
+  },
+  {
     nombre: 'insumo.recibir',
     grupo: 'esperas',
     titulo: 'Insumo recibido',
@@ -1064,6 +1079,18 @@ const definiciones = [
     resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" al ${a.fecha}${a.motivo ? ` (${a.motivo})` : ''}`,
   },
   {
+    nombre: 'entregable.fijar_fecha_acordada',
+    grupo: 'entregables',
+    titulo: 'Anotar la fecha acordada con el cliente',
+    descripcion: 'Guarda la fecha que se acordó con el cliente para un entregable. No mueve la fecha de trabajo.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA }, ['proyectoId', 'entregableId', 'fecha']),
+    construir: (a, d) => {
+      if (entregable(d, a.proyectoId, a.entregableId).clase !== 'cliente') falla('Solo lo que va al cliente tiene fecha acordada', 'invalida');
+      return mut.updSub(a.proyectoId, 'entregables', a.entregableId, { fechaComprometida: a.fecha });
+    },
+    resumen: (a, d) => `"${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" se acordó para el ${a.fecha}`,
+  },
+  {
     nombre: 'entregable.mover_correccion',
     grupo: 'entregables',
     titulo: 'Mover el plazo de una corrección',
@@ -1139,6 +1166,25 @@ const definiciones = [
       return devolverYAlargar({ proyectoId: a.proyectoId, entregableId: a.entregableId, mensaje: a.mensaje ?? '', observaciones: a.observaciones, plazo: a.plazo ?? null, fecha: ctx.ahora });
     },
     resumen: (a, d) => `Devolver "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}" con ${a.observaciones.length} ${a.observaciones.length === 1 ? 'observación' : 'observaciones'}`,
+  },
+
+  {
+    nombre: 'entregable.verificar_observacion',
+    grupo: 'entregables',
+    titulo: 'Verificar una observación',
+    descripcion: 'Coordinación dice si una observación devuelta quedó resuelta. Si se resolvió solo en parte, sigue pendiente y "falta" dice qué queda: pasa a la ronda siguiente.',
+    esquema: objeto({
+      proyectoId: ID, entregableId: ID, observacionId: ID,
+      ronda: { type: 'integer', minimum: 1, description: 'Número de la versión devuelta.' },
+      estado: { type: 'string', enum: [...ESTADOS_OBSERVACION] },
+      falta: { type: 'string', maxLength: MAX_RESPUESTA, description: 'Lo que falta. Vacío lo quita.' },
+    }, ['proyectoId', 'entregableId', 'observacionId', 'ronda', 'estado']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (!observacionDe(e, a.observacionId, a.ronda)) falla('No existe esa observación en una versión devuelta', 'no_encontrado');
+      return mut.marcarObservacion({ proyectoId: a.proyectoId, entregableId: e.id, ronda: a.ronda, observacionId: a.observacionId, estado: a.estado, falta: a.falta ?? null });
+    },
+    resumen: (a, d) => `${a.estado === 'resuelta' ? 'Resuelta' : a.falta ? 'Resuelta en parte' : 'Pendiente'}: una observación de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },
 
   // Pasos marcables y pasos que esperan una aprobación (tanda 4)
@@ -1755,20 +1801,22 @@ const definiciones = [
     nombre: 'equipo.marcar_atendida',
     grupo: 'entregables',
     titulo: 'Marcar una observación como atendida',
-    descripcion: 'Quien tiene a cargo el producto marca (o desmarca) una observación como atendida. Coordinación la confirma después.',
+    descripcion: 'Quien tiene a cargo el producto marca (o desmarca) una observación como atendida y, si quiere, dice qué cambió. Coordinación la confirma después.',
     publica: false,
     esquema: objeto({
       proyectoId: ID, entregableId: ID, observacionId: ID,
       ronda: { type: 'integer', minimum: 1, description: 'Número de la versión devuelta (opcional; por omisión, la más reciente con esa observación).' },
       atendida: { type: 'boolean', default: true },
+      respuesta: { type: 'string', maxLength: MAX_RESPUESTA, description: 'Qué cambió (opcional). Vacío la quita.' },
     }, ['proyectoId', 'entregableId', 'observacionId']),
     construir: (a, d, ctx) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       const personaId = yo(d, ctx) ?? falla('Falta saber quién marca', 'no_permitida');
       const o = observacionDe(e, a.observacionId, a.ronda ?? null) ?? falla('No existe esa observación en una versión devuelta', 'no_encontrado');
       if (o.estado === 'resuelta') falla('Esa observación ya está confirmada', 'sin_efecto');
-      if (Boolean(o.atendidaEn) === (a.atendida !== false)) falla(a.atendida !== false ? 'Ya estaba marcada como atendida' : 'No estaba marcada como atendida', 'sin_efecto');
-      return marcarAtendida({ proyectoId: a.proyectoId, entregableId: e.id, observacionId: a.observacionId, ronda: a.ronda ?? null, personaId, atendida: a.atendida !== false, fecha: ctx.ahora });
+      const respondeAlgo = a.atendida !== false && a.respuesta !== undefined && a.respuesta.trim() !== (o.respuesta ?? '');
+      if (Boolean(o.atendidaEn) === (a.atendida !== false) && !respondeAlgo) falla(a.atendida !== false ? 'Ya estaba marcada como atendida' : 'No estaba marcada como atendida', 'sin_efecto');
+      return marcarAtendida({ proyectoId: a.proyectoId, entregableId: e.id, observacionId: a.observacionId, ronda: a.ronda ?? null, personaId, atendida: a.atendida !== false, respuesta: a.respuesta ?? null, fecha: ctx.ahora });
     },
     resumen: (a, d) => `${a.atendida === false ? 'Desmarcar' : 'Marcar atendida'} una observación de "${nombreDe(entregable(d, a.proyectoId, a.entregableId))}"`,
   },

@@ -89,6 +89,12 @@ export function observacionesDeRonda(ronda) {
   return { ronda: ronda.n, marcable, devueltaEn: ronda.cerradaEn, ...lectura, resueltas: lectura.puntos.filter((p) => p.resuelta).length };
 }
 
+// Al verificar, primero lo que el equipo no marcó como corregido, si marcó
+// alguna. El orden no cambia mientras se verifica.
+export function porVerificar(puntos) {
+  return puntos.some((p) => p.marcada) ? [...puntos.filter((p) => !p.marcada), ...puntos.filter((p) => p.marcada)] : puntos;
+}
+
 // El número con que se lee una observación en su ronda; null si ya no está.
 export function observacionDe(entregable, observacionId) {
   if (!observacionId) return null;

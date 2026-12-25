@@ -8,7 +8,7 @@
 // «debía terminar» en vez de «venció»; y el tono de atención es el ámbar, sin
 // rojo.
 import {
-  addDays, entregableCerrado, fechaDeEntrega, hoyISO, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
+  addDays, asignacionesDe, entregableCerrado, fechaDeEntrega, hoyISO, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { cicloDe, diaEnFrase, lecturaPlazo } from './revision.js';
@@ -366,7 +366,7 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
         macroId: kind === 'micro' ? a.macroId ?? null : null,
         detalle: kind === 'micro' ? macros.get(a.macroId)?.nombre ?? null : null,
         enCurso: enCurso || abierta, atraso, espera, abierta, texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
-        pasos: progresoPasos(a), esperaDe: espera ? a.espera.de ?? null : null, desdeEspera: a.espera?.desde ?? null, devuelta: a.devuelta ?? null,
+        pasos: progresoPasos(a), esperaDe: espera ? a.espera.de ?? null : null, esperaHasta: espera ? a.espera.hasta ?? null : null, desdeEspera: a.espera?.desde ?? null, devuelta: a.devuelta ?? null,
         pedido: pedidoALaVista(data, personaId, kind, a.id, hoy),
         fechaAntes: cambioVigente(a.fechaAntes, fin, hoy) ? a.fechaAntes.de : null, apoyo: a.apoyo ?? null,
         entrega: entrega.get(`${kind}:${a.id}`)?.entregable ?? null,
@@ -434,6 +434,13 @@ export function personaDelEspacio(data, { elegida = null, sesion = null, demo = 
   return existe(perfil) ? perfil : null;
 }
 
+// Quién tiene lo que alguien ya entregó y desde qué día: quien coordina el
+// proyecto. A quien se revisa a sí mismo no se le dice su nombre.
+function enManosDe(data, proyectoId, personaId, instante) {
+  const id = asignacionesDe(data, proyectoId).find((x) => x.responsabilidad === 'coordina' && x.responsableId)?.responsableId ?? null;
+  return { desde: diaDe(instante), quien: id && id !== personaId ? nombreDe(data, id) : null };
+}
+
 // ── Mi día (vistas por rol, 16 dic, E1) ──────────────────────────────────────
 // Una sola lista para la persona del equipo: sus actividades y productos
 // abiertos juntos, cada uno una vez, por cuándo le tocan. Lo que cambió vive en
@@ -495,7 +502,7 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
     const base = { clave: `actividad:${a.clave}`, tipo: 'actividad', nombre: a.nombre, detalle: a.detalle, proyectoId: a.proyectoId, ruta: a.ruta, texto: a.texto, tarea: a.clave, pasos: a.pasos, devuelta: a.devuelta, pedido: a.pedido, fechaActual: a.fin, fechaAntes: a.fechaAntes, apoyo: a.apoyo };
     // Lo que espera a otra persona no es atraso suyo: va aparte, con la fecha
     // desde la que espera. Lo abierto hasta completar algo sigue en curso.
-    if (a.espera) { grupos.espera.push({ ...base, orden: a.desdeEspera ?? '9999', tono: 'espera', entregar: false, esperaDe: a.esperaDe }); continue; }
+    if (a.espera) { grupos.espera.push({ ...base, orden: a.desdeEspera ?? '9999', tono: 'espera', entregar: false, esperaDe: a.esperaDe, esperaHasta: a.esperaHasta }); continue; }
     if (a.abierta) { grupos.curso.push({ ...base, orden: '9999', tono: 'curso', entregar: false }); continue; }
     const mismo = porNombre.get(claveNombre(a));
     if (mismo) {
@@ -544,7 +551,7 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
   const avisadas = actividadesDe(data)
     .filter(({ a }) => enMarcha.has(a.proyectoId) && !a.noAplica && actividadAvisada(a) && a.avisoListo.por === personaId)
     // La misma clave de cuando estaba en la lista: así la fila baja hasta aquí.
-    .map(({ kind, a }) => ({ clave: `actividad:${kind}:${a.id}`, tarea: `${kind}:${a.id}`, tipo: 'actividad', nombre: a.nombre, detalle: kind === 'micro' ? lista(data?.macros).find((m) => m.id === a.macroId)?.nombre ?? null : null, proyectoId: a.proyectoId, texto: 'Completada, por cerrar', tono: 'revision', accion: 'deshacer' }));
+    .map(({ kind, a }) => ({ clave: `actividad:${kind}:${a.id}`, tarea: `${kind}:${a.id}`, tipo: 'actividad', nombre: a.nombre, detalle: kind === 'micro' ? lista(data?.macros).find((m) => m.id === a.macroId)?.nombre ?? null : null, proyectoId: a.proyectoId, texto: 'Completada, por cerrar', tono: 'revision', accion: 'deshacer', revision: enManosDe(data, a.proyectoId, personaId, a.avisoListo.en) }));
   // Lo enviado, con su estado; la versión aprobada se queda hasta el día siguiente.
   for (const p of proyectosEnMarcha(data)) {
     for (const e of lista(p.entregables)) {
@@ -553,7 +560,8 @@ export function miDia(data, personaId, hoy, { dias = 21 } = {}) {
       const cerrada = diaDe(lista(e.rondas).at(-1)?.cerradaEn);
       if (fase !== 'listo' && fase !== 'revision' && !(fase === 'visto_bueno' && cerrada && cerrada >= addDays(hoy, -1))) continue;
       const estado = estadoLlano(e, hoy);
-      avisadas.push({ clave: `producto:${e.id}`, tipo: 'producto', nombre: e.nombre, proyectoId: p.id, ruta: rutaProducto(p.id, e.id), texto: estado.texto, tono: estado.tono });
+      avisadas.push({ clave: `producto:${e.id}`, tipo: 'producto', nombre: e.nombre, proyectoId: p.id, ruta: rutaProducto(p.id, e.id), texto: estado.texto, tono: estado.tono,
+        ...(estado.tono === 'revision' ? { revision: enManosDe(data, p.id, personaId, lista(e.rondas).at(-1)?.enviadoEn) } : {}) });
     }
   }
   return { grupos, total, enRevision, productos: espacio.productos.length, avisadas };

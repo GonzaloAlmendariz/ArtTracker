@@ -129,11 +129,15 @@ function conRevisionEnCurso(datos, hoy) {
     { n: 1, enviadoEn: a(-3, '16:00'), enviadoPor: kamila.id, revisionDesde: a(-2, '09:00'), resultado: 'comentarios',
       comentarios: 'Separar los rechazos por motivo\nAgregar el plan de supervisión de la segunda semana\nRevisar el n de Lima Sur, no cuadra con la base',
       observaciones: [
-        { id: 'o1', texto: 'Separar los rechazos por motivo', estado: 'pendiente' },
-        { id: 'o2', texto: 'Agregar el plan de supervisión de la segunda semana', estado: 'pendiente' },
+        { id: 'o1', texto: 'Separar los rechazos por motivo', estado: 'pendiente', atendidaEn: a(-1, '16:40'), atendidaPor: kamila.id, respuesta: 'Van en una tabla nueva, con el motivo por distrito' },
+        { id: 'o2', texto: 'Agregar el plan de supervisión de la segunda semana', estado: 'pendiente', atendidaEn: a(-1, '16:52'), atendidaPor: kamila.id },
         { id: 'o3', texto: 'Revisar el n de Lima Sur, no cuadra con la base', estado: 'pendiente' },
       ],
-      plazoCorreccion: addDays(hoy, -1), cerradaEn: a(-2, '11:30') },
+      plazoCorreccion: addDays(hoy, -1), cerradaEn: a(-2, '11:30'),
+      adjuntos: [
+        { id: 'ad-demorechazos00', nombre: 'Rechazos por motivo_v1.xlsx', tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: 121000, subidoEn: a(-3, '15:52') },
+        { id: 'ad-demodistritos0', nombre: 'Cuadro por distrito.xlsx', tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: 64000, subidoEn: a(-3, '15:53') },
+      ] },
     { n: 2, enviadoEn: a(-1, '17:10'), enviadoPor: kamila.id, revisionDesde: a(0, '09:00'), resultado: null, comentarios: '', plazoCorreccion: null, cerradaEn: null,
       // Lo que trae la versión 2 (historial de versiones, tanda 11).
       cambios: 'Rechazos separados por motivo\nPlan de supervisión de la segunda semana',
@@ -141,7 +145,7 @@ function conRevisionEnCurso(datos, hoy) {
       archivo: { id: 'demo-reporte-calidad-v2', nombre: 'Reporte de control de calidad v2.docx', modificado: a(-1, '17:00') },
       // Archivos entregados por la app (lib/adjuntos.js); en la demo se bajan como texto de ejemplo.
       adjuntos: [
-        { id: 'ad-demorechazos01', nombre: 'Rechazos por motivo.xlsx', tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: 186000, subidoEn: a(-1, '17:05') },
+        { id: 'ad-demorechazos01', nombre: 'Rechazos por motivo.xlsx', tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', bytes: 186000, subidoEn: a(-1, '17:05'), excel: { casos: 1240, columnas: 18, hojas: 2 } },
         { id: 'ad-demosupervision', nombre: 'Plan de supervisión semana 2.pdf', tipo: 'application/pdf', bytes: 412000, subidoEn: a(-1, '17:06') },
       ] },
   ];

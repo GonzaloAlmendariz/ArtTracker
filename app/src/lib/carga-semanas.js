@@ -47,7 +47,7 @@ export function celdaPorMirar(filas, semana = null) {
   return { personaId: elegida.personaId, semana: elegida.semana };
 }
 
-export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capacidad, capacidadDe, sinTerminarDe = () => 0 }) {
+export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capacidad, capacidadDe, sinTerminarDe = () => 0, ordenDe = null }) {
   const porId = new Map(proyectos.map((p) => [p.id, p]));
   const sumaTotal = new Map();
   const columnas = semanas.map((semana) => {
@@ -73,7 +73,8 @@ export function semanasDeCarga({ semanas, matriz, responsables, proyectos, capac
     return { semana, total, capacidad: efectiva, deMas, conEspacio, pasados, porProyecto };
   });
   // El mismo orden en todas las semanas: el proyecto que más ocupa va abajo.
-  const orden = [...sumaTotal].sort((a, b) => b[1] - a[1]).map(([id]) => porId.get(id)).filter(Boolean);
+  // `ordenDe`: con una vista previa se conserva el de hoy.
+  const orden = ordenDe ?? [...sumaTotal].sort((a, b) => b[1] - a[1]).map(([id]) => porId.get(id)).filter(Boolean);
   return {
     proyectos: orden,
     tope: Math.max(1, ...columnas.map((c) => Math.max(c.total, c.capacidad))),

@@ -29,6 +29,9 @@ import { nombresDeReaccion } from '../../lib/chat-reacciones.js';
 import SelectorEmoji from './SelectorEmoji.jsx';
 import Emoji from './Emoji.jsx';
 import ParaTi from './ParaTi.jsx';
+import SinRespuesta from './SinRespuesta.jsx';
+import LineaEntrega from './LineaEntrega.jsx';
+import { sinPasosReunidos } from '../../lib/chat-entregas.js';
 import MenuMensaje, { usePresionLarga } from './MenuMensaje.jsx';
 import MarcaMensaje, { EtiquetaMarca } from './MarcaMensaje.jsx';
 import EspejoEmojis from './EspejoEmojis.jsx';
@@ -65,13 +68,16 @@ export const claveBorradorChat = (canal, quien) => `arttracker:borrador-chat:${q
 // escribe (el panel del plan tiñe esas filas) y `ponerRef.current(opcion)` deja
 // poner una pieza desde fuera, donde está el cursor.
 export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, alNombrar = null, ponerRef = null, hallado = null }) {
-  const { estado } = useChat();
+  const { estado, chat, cargarEstado } = useChat();
   const suyo = estado.canales.find((c) => c.id === canal);
   // Hasta dónde se había leído al abrir, o al dejar de mirar la ventana: ahí va
   // «Sin leer». Se queda hasta que se escribe algo o se sale (null).
   const [corte, setCorte] = useState(undefined);
   if (corte === undefined && !estado.cargando) setCorte(suyo?.leidoHasta ?? null);
-  const { lista, cargado, hayMas, enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reavisar, mirando, marcarLeido, traerHasta, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
+  const { lista: todos, cargado, fresco, hayMas, enviar, editar, borrar, masAntiguos, responderEstado, guardarObservacion, reaccionar, confirmar, reavisar, mirando, marcarLeido, traerHasta, reintentar, descartar, enviando, aviso, avisoBien } = useConversacion(canal, { visible: visible && !estado.cargando });
+  // Los pasos de una entrega que su última línea ya reúne no van aparte.
+  const lista = useMemo(() => sinPasosReunidos(todos), [todos]);
+  const porIdDeTodos = useMemo(() => new Map(todos.map((m) => [m.id, m])), [todos]);
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   // El mensaje que llega (propio o de otro) entra con un leve desplazamiento;
   // el desplazamiento de la lista ya lo maneja la conversación.
@@ -174,7 +180,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     senalar(el, 2800);
   }, [irA]); // eslint-disable-line react-hooks/exhaustive-deps
   // Lo que se encontró al buscar: la conversación se abre ahí.
-  useEffect(() => { if (hallado && cargado) irAMensaje(hallado.id); }, [hallado, cargado]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (hallado && fresco) irAMensaje(hallado.id); }, [hallado, fresco]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Menú de «@», «#» y «$» mientras se escribe.
   // «/» al empezar el mensaje ofrece los comandos.
@@ -186,8 +192,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   const opciones = useMemo(() => (comando
     ? COMANDOS.filter((c) => c.visible.startsWith(comando))
     : enCurso
-    ? opcionesDePieza(enCurso.disparador, enCurso.consulta, { personas: estado.personas, proyectos: data?.proyectos, hoy, proyectoId, dentroDe: dentroDeActivo, contexto: contextoDePiezas(texto, piezas) })
-    : []), [comando, enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId, dentroDeActivo, piezas]); // eslint-disable-line react-hooks/exhaustive-deps
+    ? opcionesDePieza(enCurso.disparador, enCurso.consulta, { personas: estado.personas, proyectos: data?.proyectos, hoy, proyectoId, dentroDe: dentroDeActivo, contexto: contextoDePiezas(texto, piezas), respondeA: respondiendo?.autorId ?? null })
+    : []), [comando, enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId, dentroDeActivo, piezas, respondiendo]); // eslint-disable-line react-hooks/exhaustive-deps
   const proyectoAbierto = dentroDeActivo ? data?.proyectos?.find((p) => p.id === dentroDeActivo) ?? null : null;
   const menuAbierto = opciones.length > 0 || Boolean(proyectoAbierto);
   // Escribir de corrido: «Bruno», «el viernes» o el nombre de una entrega se
@@ -366,7 +372,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   // mensaje nuevo la lista queda pegada al fondo y lo anterior sube con fluidez
   // (lib/deslizar-mensajes.js) si se estaba mirando el final; si se estaba
   // leyendo más arriba no se mueve, y un botón dice cuántos llegaron.
-  const ancla = useRef(null); // { canal, clave, hueco }
+  const ancla = useRef(null); // { canal, clave, hueco, fresco }
   const pegadoAbajo = useRef(true);
   const [arriba, setArriba] = useState(false);
   const [llegaron, setLlegaron] = useState(0);
@@ -376,8 +382,12 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     if (!ol || !fin) return;
     const previo = ancla.current;
     const mismoCanal = previo?.canal === canal;
-    const huboNuevo = mismoCanal && previo.clave != null && previo.clave !== ultimaClave;
+    // Lo guardado se confirmó con el servidor: si no trajo nada, nadie se mueve; si
+    // trajo algo y no se subió a leer, se abre como siempre, en lo no leído.
+    const confirma = mismoCanal && fresco && !previo.fresco;
+    if (confirma && previo.clave === ultimaClave) { previo.fresco = true; return; }
     const estabaAbajo = pegadoAbajo.current;
+    const huboNuevo = mismoCanal && previo.clave != null && previo.clave !== ultimaClave && !(confirma && estabaAbajo);
     const ultimo = lista.at(-1);
     if (huboNuevo && !estabaAbajo && ultimo && !esPropio(ultimo)) {
       const desde = lista.findIndex((m) => claveDeMensaje(m) === previo.clave);
@@ -392,15 +402,21 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
         deslizar(ol, desplazamiento(previo.hueco, hueco(ol, fin, previo.clave), ol.clientHeight));
       }
     }
-    ancla.current = { canal, clave: ultimaClave, hueco: hueco(ol, fin, ultimaClave) };
-  }, [ultimaClave, visible, canal]); // eslint-disable-line react-hooks/exhaustive-deps
+    ancla.current = { canal, clave: ultimaClave, hueco: hueco(ol, fin, ultimaClave), fresco };
+  }, [ultimaClave, visible, canal, fresco]); // eslint-disable-line react-hooks/exhaustive-deps
   function subirASinLeer(ol) {
     const raya = ol.querySelector('.chat-sin-leer');
     if (!raya) return;
     const sube = ol.getBoundingClientRect().top + 24 - raya.getBoundingClientRect().top;
     if (sube > 0) { ol.scrollTop -= sube; medirLugar(ol); }
   }
-  useLayoutEffect(() => { if (volvio && listaRef.current) subirASinLeer(listaRef.current); }, [volvio]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const ol = listaRef.current;
+    if (!volvio || !ol) return;
+    // La línea «Sin leer» que se agrega empuja el final: se vuelve a él primero.
+    if (pegadoAbajo.current) ol.scrollTop = ol.scrollHeight;
+    subirASinLeer(ol);
+  }, [volvio]); // eslint-disable-line react-hooks/exhaustive-deps
   // Una reacción o una imagen que carga cambian el hueco sin mensaje nuevo:
   // se vuelve a medir en cada dibujo para que el próximo desplazamiento sea exacto.
   useLayoutEffect(() => {
@@ -426,7 +442,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
   // quedó fuera se anuncia arriba y conserva su número.
   const vistos = useRef(new Set());
   const [, setVistosN] = useState(0);
-  const porVer = tipo === 'directo' || !cargado ? [] : (suyo?.porVer ?? []).filter((id) => !vistos.current.has(id));
+  const porVer = tipo === 'directo' || !fresco ? [] : (suyo?.porVer ?? []).filter((id) => !vistos.current.has(id));
   const revisarVistos = () => {
     const ol = listaRef.current;
     if (!ol || !mirando || !porVer.length) return;
@@ -468,6 +484,24 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
     ol?.scrollTo({ top: ol.scrollHeight, behavior: sinMovimiento() ? 'auto' : 'smooth' });
   };
 
+  // La pregunta que nadie contestó. Al aparecer le quita alto a la lista: si se
+  // miraba el final, se sigue mirando.
+  const [quitada, setQuitada] = useState(null);
+  const sinRespuesta = suyo?.sinRespuesta && suyo.sinRespuesta.id !== quitada ? suyo.sinRespuesta : null;
+  const quitarPregunta = async (id) => {
+    setQuitada(id);
+    const r = await chat.quitarPregunta(id);
+    if (!r.ok) { setQuitada(null); return; }
+    void cargarEstado();
+  };
+  useEffect(() => {
+    const ol = listaRef.current;
+    if (!ol || !globalThis.ResizeObserver) return undefined;
+    const vigia = new ResizeObserver(() => { if (pegadoAbajo.current) ol.scrollTop = ol.scrollHeight; });
+    vigia.observe(ol);
+    return () => vigia.disconnect();
+  }, []);
+
   const grupos = useMemo(() => agruparMensajes(lista, { corte: sinLeer }), [lista, sinLeer]);
   // Si el original citado se borró después, la cita lo dice aunque la respuesta se cargó antes.
   const porId = useMemo(() => new Map(lista.map((m) => [m.id, m])), [lista]);
@@ -504,6 +538,7 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
 
   return (
     <div className="chat-conv">
+      <SinRespuesta pregunta={sinRespuesta} estado={estado} onIr={irAMensaje} onQuitar={quitarPregunta} />
       <ol ref={listaRef} onScroll={alDesplazarLista} className="chat-mensajes" aria-live="polite" aria-label={`Mensajes de ${nombre}`}>
         {hayMas && <li className="chat-mas"><Button label="Ver mensajes anteriores" variant="ghost" size="sm" onClick={traerAnteriores} /></li>}
         {cargado && !lista.length && (
@@ -526,6 +561,24 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
           if (grupo.aviso) {
             return [
               marcaDia,
+              primero.entrega ? (
+              <li key={`entrega-${primero.entrega.id}-${primero.entrega.pasos[0].mensaje}`} className="chat-aviso chat-aviso--entrega" data-mensaje-id={primero.id} data-clave={claveDeMensaje(primero)}>
+                <LineaEntrega
+                  entrega={primero.entrega}
+                  canal={canal}
+                  estado={estado}
+                  reaccionesDe={(id) => {
+                    const m = porIdDeTodos.get(id);
+                    return m?.reacciones?.length ? <Reacciones reacciones={m.reacciones} estado={estado} onAlternar={(e) => reaccionar(m.id, e)} /> : null;
+                  }}
+                >
+                  <SelectorEmoji etiqueta="Reaccionar" rapidas marcadas={misReacciones(primero, estado)} onElegir={(e) => reaccionar(primero.id, e)} alignment="center" className="chat-aviso-reaccionar">
+                    <IconReaccionar size={13} aria-hidden="true" />
+                  </SelectorEmoji>
+                </LineaEntrega>
+                {primero.reacciones?.length > 0 && <Reacciones reacciones={primero.reacciones} estado={estado} onAlternar={(e) => reaccionar(primero.id, e)} />}
+              </li>
+              ) : (
               <li key={claveDeMensaje(primero)} className="chat-aviso" data-mensaje-id={primero.id} data-clave={claveDeMensaje(primero)}>
                 <IconHistorial size={14} aria-hidden="true" />
                 {/* Una sola celda: el texto y, debajo, sus archivos (no columnas sueltas). */}
@@ -535,7 +588,8 @@ export default function Conversacion({ canal, tipo, nombre, cara = null, visible
                 <SelectorEmoji etiqueta="Reaccionar" rapidas marcadas={misReacciones(primero, estado)} onElegir={(e) => reaccionar(primero.id, e)} alignment="center" className="chat-aviso-reaccionar">
                   <IconReaccionar size={13} aria-hidden="true" />
                 </SelectorEmoji>
-              </li>,
+              </li>
+              ),
             ];
           }
           return [

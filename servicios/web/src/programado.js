@@ -134,7 +134,7 @@ export async function mandarResumenes(env, datos, { ahora = Date.now(), fetchImp
     const estado = await leerEstado(bucket, d.lector);
     if (!estado.correoDiario || !tocaResumen(datos, d.personaId, momento, { ultimoCorreo: estado.ultimoCorreo })) continue;
     // eslint-disable-next-line no-await-in-loop
-    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(d)), estado).filter((n) => !n.leida);
+    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(d)), estado).filter((n) => !n.leida && n.tipo !== 'mencion'); // una mención se avisa solo en la app
     const resumen = resumenDelDia(datos, {
       personaId: d.personaId, nombre: d.nombre, coordinacion: d.rol === 'coordinacion', novedades, hoy: momento.dia, urlApp,
     });

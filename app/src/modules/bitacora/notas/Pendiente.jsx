@@ -8,6 +8,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { useIrA } from '../../../app/ir-a.jsx';
 import IconoProyecto from '../../../components/IconoProyecto.jsx';
 import MenuMas from '../../../components/MenuMas.jsx';
+import { conAusencias } from '../../../components/AusenciaDe.jsx';
 import { marcaElegida, opcionPersona, renderOpcionTarjeta } from '../../../components/OpcionTarjeta.jsx';
 import PasarAlPlan from '../../../components/PasarAlPlan.jsx';
 import SelectorFecha from '../../../components/SelectorFecha.jsx';
@@ -99,7 +100,7 @@ const ROTULO_FECHA = { hacer: 'Fecha', espera: 'Llega el', resolver: 'Fecha de r
 
 function EditarAsunto({ item, data, alGuardar, alCancelar }) {
   const [forma, setForma] = useState({ estado: item.estado, responsableId: item.quienes[0] ?? '', fecha: item.fecha });
-  const personas = [{ value: '', label: 'Sin responsable' }, ...responsablesActivos(data).map((r) => opcionPersona(r))];
+  const personas = [{ value: '', label: 'Sin responsable' }, ...conAusencias(data, responsablesActivos(data).map((r) => opcionPersona(r)), forma.fecha)];
   return (
     <form className="nt-editar" onSubmit={(e) => { e.preventDefault(); alGuardar({ ...forma, responsableId: forma.responsableId || null, fecha: forma.fecha || null }); }}>
       <Selector label="Estado" options={ESTADOS} value={forma.estado} onChange={(estado) => setForma({ ...forma, estado })} />

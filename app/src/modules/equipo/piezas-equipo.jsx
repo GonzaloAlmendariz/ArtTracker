@@ -5,12 +5,17 @@ import { useIrA } from '../../app/ir-a.jsx';
 import MedidorCarga from '../../components/MedidorCarga.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { fmtCorto, ROL_LABEL } from '../../lib/domain.js';
+import { IconAusencia, IconEstudio, IconVacaciones } from '../../lib/icons.js';
 import { rutaPersona } from '../../lib/que-te-toca.js';
 import './piezas-equipo.css';
 
 export { rutaPersona };
 export const fmtDias = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','));
 export const cargoDe = (persona) => (persona.rol && persona.rol !== 'sin_definir' ? ROL_LABEL[persona.rol] : null);
+
+// El dibujo y la palabra de una ausencia. El motivo entero no cabe en una celda.
+export const iconoDeAusencia = (motivo = '') => (/vacacion/i.test(motivo) ? IconVacaciones : /estudi|ex[aá]men|clase|universidad/i.test(motivo) ? IconEstudio : IconAusencia);
+export const palabraDeAusencia = (motivo = '') => (/vacacion/i.test(motivo) ? 'Vacaciones' : /ex[aá]men/i.test(motivo) ? 'Exámenes' : 'No está');
 
 export const MarcaTu = ({ children = 'Tú' }) => <em className="equipo-marca-tu">{children}</em>;
 

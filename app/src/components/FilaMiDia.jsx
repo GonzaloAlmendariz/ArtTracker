@@ -12,7 +12,7 @@ import { colorPintado } from '../lib/colorProyecto.js';
 import { fmtCorto } from '../lib/domain.js';
 import { cuandoConHora, diaEnFrase } from '../lib/revision.js';
 import { rutaActividad } from '../lib/que-te-toca.js';
-import { IconActividades, IconActual, IconCerrar, IconChat, IconEntregable, IconReanudar, IconEstadoEspera, IconSubirArchivo } from '../lib/icons.js';
+import { IconActividades, IconActual, IconCerrar, IconChat, IconEntregable, IconReanudar, IconEstadoEspera, IconEstadoRevision, IconSubirArchivo } from '../lib/icons.js';
 import './fila-mi-dia.css';
 
 const MAX_TRAMOS = 8;
@@ -63,8 +63,14 @@ function Mensaje({ data, item, hoy }) {
       </span>
     );
   }
-  if (!item.devuelta && !item.pedido && item.esperaDe) {
-    return <span className="respuesta-tarea"><IconEstadoEspera aria-hidden="true" /><span className="respuesta-tarea-texto">Depende de {item.esperaDe}</span></span>;
+  // Lo entregado: desde cuándo y quién lo tiene.
+  if (!item.devuelta && item.revision?.desde) {
+    return <span className="respuesta-tarea"><IconEstadoRevision aria-hidden="true" /><span className="respuesta-tarea-texto">{item.tipo === 'producto' ? 'Enviado' : 'Avisado'} {diaEnFrase(item.revision.desde, hoy)}{item.revision.quien && `, lo revisa ${item.revision.quien}`}</span></span>;
+  }
+  if (!item.devuelta && !item.pedido && (item.esperaDe || item.esperaHasta)) {
+    const plazo = item.esperaHasta ? `${item.esperaHasta < hoy ? 'debía llegar' : 'para'} ${diaEnFrase(item.esperaHasta, hoy)}` : '';
+    const texto = [item.esperaDe && `Depende de ${item.esperaDe}`, plazo].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
+    return <span className="respuesta-tarea"><IconEstadoEspera aria-hidden="true" /><span className="respuesta-tarea-texto">{texto}</span></span>;
   }
   if (!item.devuelta && !item.pedido && item.apoyo) {
     return <span className="respuesta-tarea"><IconChat aria-hidden="true" /><span className="respuesta-tarea-texto">Apoyo pedido {cuandoConHora(item.apoyo.en, hoy)}</span></span>;

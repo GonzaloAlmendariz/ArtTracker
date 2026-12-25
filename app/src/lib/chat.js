@@ -181,6 +181,13 @@ export function etiquetaDeDia(dia, hoy) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+// El día dentro de una frase: "hoy", "ayer", "el 22 dic".
+export function cuandoEnFraseDelChat(dia, hoy) {
+  if (dia === hoy) return 'hoy';
+  if (hoy && dia === ayerDe(hoy)) return 'ayer';
+  return `el ${DIA_CORTO.format(new Date(`${dia}T12:00:00Z`)).replace('.', '')}`;
+}
+
 // Hora en la lista de conversaciones: la hora si es de hoy, «Ayer» o la fecha.
 export function cuandoEnLista(iso, hoy) {
   const dia = diaLocal(iso);
