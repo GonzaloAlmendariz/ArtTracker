@@ -19,6 +19,7 @@ import { marcaRecien, useRecienAgregados } from '../../lib/use-recien-agregados.
 import { DURACION_RECIEN } from '../../lib/recien-agregados.js';
 import { guardarLista, leerLista } from '../../lib/lista-al-volver.js';
 import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
+import { propuestasPendientes } from '../../lib/operaciones/propuestas.js';
 import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
@@ -436,7 +437,7 @@ export default function Hoy({ data, hoy, navegar }) {
             <QueTeToca lectura={desdeAyer} grupos={SOLO_CAMBIOS} proyectoDe={proyectoDe} navegar={irA} titulo="Cambió desde ayer" sinCabeza />
           </details>
         )}
-        {todo.total === 0 && desdeAyer.grupos.cambios.length === 0 && !conformidades.length && !campoEnRiesgo.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
+        {todo.total === 0 && desdeAyer.grupos.cambios.length === 0 && !conformidades.length && !campoEnRiesgo.length && !propuestasPendientes(data).length && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
     </div>

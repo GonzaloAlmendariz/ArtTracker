@@ -24,7 +24,7 @@ import { leer } from './datos.js';
 import { lecturaDeProyecto, modoDrive } from './drive.js';
 import { entornoDrive } from './drive-conexion.js';
 import { enviarPendientes } from './correos-programados.js';
-import { correoPendienteDeCoordinacion, correoPendienteDeEntrega } from './devoluciones.js';
+import { correoPendienteDeCoordinacion, correoPendienteDeEntrega, correoPendienteDePedido } from './devoluciones.js';
 import { avisosDeLaManana, correoPendienteDeRecordatorio } from './chat.js';
 import { correoConfigurado, enviarCorreo } from './correo.js';
 import {
@@ -247,6 +247,7 @@ export async function tareaProgramada(env, opciones = {}) {
         devolucion: correoPendienteDeEntrega,
         visto_bueno: correoPendienteDeEntrega,
         entrega: correoPendienteDeCoordinacion,
+        pedido: correoPendienteDePedido,
         recordatorio: (p, d) => correoPendienteDeRecordatorio(env, p, d),
       },
     });

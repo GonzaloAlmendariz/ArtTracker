@@ -6,6 +6,9 @@ import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote, previsualizar } from '../lib/operaciones/index.js';
 import { propuestasPendientes } from '../lib/operaciones/propuestas.js';
 import { fmtCorto } from '../lib/domain.js';
+import { deFechaAFecha, lecturaDelPedido } from '../lib/pedidos-de-plazo.js';
+import { IconMoverFecha } from '../lib/icons.js';
+import { Avatar } from './ui.jsx';
 import './bandeja-propuestas.css';
 
 // «Propuestas por revisar» (dic 2026): lo que propone un agente que el dueño
@@ -67,8 +70,23 @@ export function BandejaPropuestas({ data, navegar }) {
         {propuestas.map((p) => {
           const elegidas = elegidasDe(p);
           const ev = p.evidencia ?? {};
+          const pedido = lecturaDelPedido(data, p);
+          const prueba = pedido && p.operaciones[0] ? previsualizar(data, p.operaciones[0], { canal: 'interfaz' }) : null;
           return (
             <li key={p.id} className="bandeja-propuesta">
+              {pedido ? (
+                <div className="bandeja-pedido">
+                  {pedido.persona && <Avatar resp={pedido.persona} />}
+                  <div className="bandeja-cabeza">
+                    <strong>{pedido.persona?.nombre ?? p.autor ?? 'Alguien del equipo'} {pedido.que}</strong>
+                    <span className="bandeja-pedido-pieza">{pedido.correccion ? 'Corrección de ' : ''}"{pedido.nombre}"</span>
+                    {p.proyecto && <small>{p.proyecto}</small>}
+                    <span className="bandeja-pedido-fecha tnum"><IconMoverFecha aria-hidden="true" />{deFechaAFecha(pedido.antes, pedido.fecha).replace(/^./, (c) => c.toUpperCase())}</span>
+                    {pedido.motivo && <span className="bandeja-pedido-motivo">Motivo: {pedido.motivo}</span>}
+                    {prueba && !prueba.ok && <small role="alert">No se puede aplicar: {prueba.mensaje ?? prueba.errores?.join('; ')}</small>}
+                  </div>
+                </div>
+              ) : (
               <div className="bandeja-cabeza">
                 <strong>{fechas(p.resumen)}</strong>
                 <small>
@@ -76,7 +94,8 @@ export function BandejaPropuestas({ data, navegar }) {
                 </small>
                 {ev.extracto && <q className="bandeja-extracto">{ev.extracto}</q>}
               </div>
-              {p.operaciones.length > 0 && !p.ausencia && (
+              )}
+              {p.operaciones.length > 0 && !p.ausencia && !pedido && (
                 <ul className="bandeja-operaciones" aria-label="Cambios propuestos">
                   {p.operaciones.map((op, i) => (
                     <li key={i}>

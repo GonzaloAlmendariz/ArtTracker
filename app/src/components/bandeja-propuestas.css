@@ -10,5 +10,11 @@
 .bandeja-operaciones { list-style: none; margin: 0; padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); border-radius: var(--radius-control); background: var(--surface-subtle); }
 .bandeja-operaciones label { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-caption); color: var(--text); }
 .bandeja-operaciones input { margin-block-start: 2px; accent-color: var(--brand-primary); }
-.bandeja-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.bandeja-acciones { --bar-control-h: var(--h-cta); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .bandeja-acciones > a { margin-inline-end: auto; }
+/* Un pedido de fecha: quién, qué, de cuándo a cuándo y por qué (dueño, 30 dic). */
+.bandeja-pedido { flex: 1 1 20rem; display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.bandeja-pedido > .avatar { flex: none; }
+.bandeja-pedido-pieza, .bandeja-pedido-motivo { font-size: var(--text-note); line-height: 1.4; overflow-wrap: anywhere; }
+.bandeja-pedido-fecha { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; font-size: var(--text-note); font-weight: 600; line-height: 1.4; }
+.bandeja-pedido-fecha > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }

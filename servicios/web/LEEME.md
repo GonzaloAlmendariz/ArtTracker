@@ -404,6 +404,9 @@ reintenta cada media hora, hasta 7 días, y coordinación lo ve en Novedades.
 Deshacer una devolución no retira el correo ya enviado. Código: `src/devoluciones.js`
 y `app/src/lib/correo-devolucion.js`.
 
+Un pedido de más plazo del equipo también manda un correo a coordinación (`avisarPedido`, en el
+mismo archivo). Fuera de horario espera a las 8:00 a. m., y no sale si ya se resolvió.
+
 Para activarlo (mismo cliente web de Drive y Calendar):
 
 1. Google Cloud › APIs y servicios › Biblioteca › **Gmail API** › Habilitar.

@@ -1,6 +1,7 @@
 // Novedades por atender y para saber (N2, 25 dic). Por atender está lo que pide
 // algo de quien lo lee, y sale cuando se resuelve, no cuando se lee: la
 // corrección se envió, la versión se revisó, la pregunta se respondió.
+import { estadoDelPedido } from './pedidos-de-plazo.js';
 import { preguntaVigente, proyectosDePregunta, respuestaDe } from './pregunta-semanal.js';
 import { cicloDe } from './revision.js';
 
@@ -16,7 +17,7 @@ const SIGUE = {
   },
   para_revisar: (n, data) => { const e = entregable(data, n.objetivo?.id); return Boolean(e) && ['listo', 'revision'].includes(cicloDe(e).fase); },
   terminada: (n, data) => { const a = n.objetivo && actividad(data, n.objetivo); return Boolean(a?.avisoListo) && a.estado !== 'hecha'; },
-  propuesta: (n, data) => lista(data?.propuestas).some((p) => p.id === n.objetivo?.id && (p.estado ?? 'pendiente') === 'pendiente' && !p.retirada),
+  propuesta: (n, data) => lista(data?.propuestas).some((p) => p.id === n.objetivo?.id && estadoDelPedido(data, p).estado === 'pendiente' && !p.retirada),
   // Un recordatorio se confirma; si no se puede, basta con leerlo.
   recordatorio: (n) => (n.objetivo?.tipo === 'mensaje' ? !n.confirmada : !n.leida),
   mencion: (n) => !n.leida,

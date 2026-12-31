@@ -340,10 +340,30 @@ function conReunionDeHoy(datos, hoy) {
 // hace 5 días que dejó estado en SAT y CLI. La demo por defecto no la trae
 // (así se ve «Aún no hay reuniones…»); esta variante deja que el QA recorra
 // el camino con reunión («Lo conversado», «Desde la última reunión»).
+// Un pedido de fecha por responder y otro que ya tiene la fecha pedida, que no
+// sale en Hoy (30 dic).
+function conPedidosDeFecha(datos, hoy) {
+  const proyecto = datos.proyectos.find((p) => (p.entregables ?? []).some((e) => e.id === 'demo-base-codificada'));
+  const base = proyecto?.entregables.find((e) => e.id === 'demo-base-codificada');
+  if (!base) return datos;
+  const quien = base.responsableIds[0];
+  const plazo = base.rondas[0].plazoCorreccion;
+  const pedido = (id, fecha, antes, motivo) => ({
+    id, origen: 'nota', tipo: 'operaciones', creadaEn: `${hoy}T14:00:00.000Z`, resumen: `Pide mover la corrección de "${base.nombre}" al ${fecha}`, proyectoId: proyecto.id,
+    operaciones: [{ op: 'entregable.mover_correccion', args: { proyectoId: proyecto.id, entregableId: base.id, ronda: 1, fecha, motivo } }],
+    plazo: { tipo: 'entregable', id: base.id, proyectoId: proyecto.id, fecha, antes, correccion: true }, evidencia: {}, estado: 'pendiente', autorId: quien, canal: 'sesion',
+  });
+  return { ...datos, propuestas: [
+    ...(datos.propuestas ?? []),
+    { ...pedido('demo-pedido-atendido', plazo, hoy, 'Falta una base'), autorId: datos.responsables.find((r) => r.id !== quien).id },
+    pedido('demo-pedido', addDays(plazo, 4), plazo, 'El cliente mandó hoy las respuestas que faltaban'),
+  ] };
+}
+
 export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
-  const conCompromiso = conRevisionEnCurso(conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy), hoy);
+  const conCompromiso = conPedidosDeFecha(conRevisionEnCurso(conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy), hoy), hoy);
   const datos = conRespuestasSemana(conReporte ? conReunionDeHoy(conReporteDelEquipo(conCompromiso, hoy), hoy) : conCompromiso, hoy);
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);

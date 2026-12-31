@@ -19,7 +19,7 @@
 //     (novedades-reunion.js)
 // Nunca a quien hizo el cambio.
 import { entregableCerrado, entregableEntregado, rangoMicro, responsablesDeActividad, responsablesDeEntregable } from './domain.js';
-import { pedidosDePlazo } from './pedidos-de-plazo.js';
+import { lecturaDelPedido, pedidosDePlazo } from './pedidos-de-plazo.js';
 import { cicloDe, correccionEnviada } from './revision.js';
 import { rutaActividad, rutaProducto } from './que-te-toca.js';
 import { listasParaEmpezar } from './cadena-del-equipo.js';
@@ -278,6 +278,17 @@ export function novedadesDelCambio(antes, despues, { autor = {}, en = new Date()
   const propuestasAntes = new Set(lista(antes.propuestas).map((p) => p?.id));
   for (const p of lista(despues.propuestas)) {
     if (!p?.id || propuestasAntes.has(p.id) || (p.estado && p.estado !== 'pendiente')) continue;
+    const pedido = lecturaDelPedido(despues, p);
+    if (pedido) {
+      const cambio = rangoLlano(pedido.antes, pedido.fecha);
+      sumar(PARA_COORDINACION, {
+        tipo: 'propuesta', texto: `${pedido.persona?.nombre ?? autorNombre ?? 'Alguien del equipo'} ${pedido.que} para ${pedido.correccion ? 'la corrección de ' : ''}"${recortar(pedido.nombre, 120)}"`,
+        detalle: `${cambio[0].toUpperCase()}${cambio.slice(1)}${pedido.motivo ? `: ${pedido.motivo}` : ''}`,
+        ...(pedido.proyecto ? { proyectoId: pedido.proyecto.id, proyecto: pedido.proyecto.nombre } : {}),
+        objetivo: { tipo: 'propuesta', id: p.id }, ruta: '/panorama/hoy',
+      });
+      continue;
+    }
     // El resumen guarda sus fechas como 2027-01-14.
     const que = recortar(String(p.titulo ?? p.resumen ?? '').replace(/\b\d{4}-\d{2}-\d{2}\b/g, (f) => fechaLlana(f)), 200);
     sumar(PARA_COORDINACION, {

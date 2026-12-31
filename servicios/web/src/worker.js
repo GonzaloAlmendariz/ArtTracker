@@ -60,7 +60,7 @@ import { archivoDeOtroProducto, rutaArchivos, rutaArchivosV1 } from './archivos.
 import { participaEn, permisoDelEquipo, personaActiva } from '../../../app/src/lib/operaciones/equipo.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { avisarEnElChat, rutaChat } from './chat.js';
-import { avisarEntrega, rutaDevoluciones } from './devoluciones.js';
+import { avisarEntrega, avisarPedido, rutaDevoluciones } from './devoluciones.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
@@ -181,9 +181,12 @@ async function operacionesDeSesion(request, env, usuario, { delEquipo = false, c
         const r = await base.escribir(pedido);
         await avisarCambio(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario);
         await avisarEnElChat(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario);
-        // El correo a coordinación no hace esperar a quien envió su versión.
-        const correo = avisarEntrega(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario, { origen: new URL(request.url).origin, fetchImpl });
-        if (ctx?.waitUntil) ctx.waitUntil(correo); else await correo;
+        // El correo a coordinación no hace esperar a quien envió su versión o su pedido.
+        for (const avisar of [avisarEntrega, avisarPedido]) {
+          const correo = avisar(env, leidos.get(pedido.versionAnterior), pedido.datos, usuario, { origen: new URL(request.url).origin, fetchImpl });
+          if (ctx?.waitUntil) ctx.waitUntil(correo);
+          else await correo; // eslint-disable-line no-await-in-loop
+        }
         return r;
       },
     };
