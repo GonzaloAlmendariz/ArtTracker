@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rangoMicro } from './domain.js';
-import { alargaConLaRonda, devolverYAlargar, moverCorreccion, textoDeAlargue } from './ronda-con-plazo.js';
+import { alargaConLaRonda, devolverYAlargar, moverCorreccion, textoDeAlargue, textoDeMoverCorreccion } from './ronda-con-plazo.js';
 import { empezarRevision, marcarListoParaRevision, reenviarCorregido } from './mutators.js';
 import { aplicar } from './operaciones/index.js';
 
@@ -136,4 +136,47 @@ test('con un feriado antes del plazo, la micro no empieza en él y conserva sus 
   assert.deepEqual([x.fecha, x.dias, x.fin], ['2026-10-07', 3, '2026-10-09']);
   const mi = devolverYAlargar({ proyectoId: 'p1', entregableId: 'e-micro', comentarios: 'Falta', plazo: '2026-10-09' })(ronda(d, 'e-micro', 1)).micros[0];
   assert.deepEqual([mi.fecha, rangoMicro(mi).fin], ['2026-10-07', '2026-10-09']);
+});
+
+test('más plazo para la corrección corre la entrega solo si quedaría antes', () => {
+  const ids = { proyectoId: 'p1', entregableId: 'e-micro' };
+  const entrega = (x, id = 'e-micro') => x.proyectos[0].entregables.find((e) => e.id === id);
+  const d = devolverYAlargar({ ...ids, comentarios: 'Ajustar', plazo: '2026-10-07' })(ronda(base(), 'e-micro', 1));
+  const fin = rangoMicro(d.micros[0]).fin;
+  assert.equal(fin, '2026-10-07');
+  // Después de la entrega: la siguen su micro y su macro.
+  const r = moverCorreccion({ ...ids, fecha: '2026-10-13' })(d);
+  assert.deepEqual([entrega(r).rondas.at(-1).plazoCorreccion, entrega(r).fecha, rangoMicro(r.micros[0]).fin, macro(r, 'm2').fin], Array(4).fill('2026-10-13'));
+  assert.equal(textoDeMoverCorreccion(d, { ...ids, fecha: '2026-10-13' }), 'La entrega final pasa del 7 oct al 13 oct');
+  // Antes de la entrega: queda igual, y no hay nada que decir.
+  const antes = moverCorreccion({ ...ids, fecha: '2026-10-06' })(d);
+  assert.equal(rangoMicro(antes.micros[0]).fin, fin);
+  assert.equal(textoDeMoverCorreccion(d, { ...ids, fecha: '2026-10-06' }), null);
+  // Sin actividad en el plan, se mueve su propia fecha.
+  const suelto = { ...d, proyectos: d.proyectos.map((p) => ({ ...p, entregables: p.entregables.map((e) => (e.id === 'e-micro' ? { ...e, microId: null, fecha: '2026-10-08' } : e)) })) };
+  assert.equal(entrega(moverCorreccion({ ...ids, fecha: '2026-10-13' })(suelto)).fecha, '2026-10-13');
+  assert.equal(entrega(moverCorreccion({ ...ids, fecha: '2026-10-07' })(suelto)).fecha, '2026-10-08');
+  // Lo que va al cliente no se mueve solo, y se avisa.
+  const cliente = { proyectoId: 'p1', entregableId: 'e-cliente' };
+  const c = devolverYAlargar({ ...cliente, comentarios: 'Ajustar', plazo: '2026-10-05' })(ronda(base(), 'e-cliente', 1));
+  assert.equal(entrega(moverCorreccion({ ...cliente, fecha: '2026-10-13' })(c), 'e-cliente').fecha, '2026-10-09');
+  assert.equal(textoDeMoverCorreccion(c, { ...cliente, fecha: '2026-10-13' }), 'La entrega al cliente sigue siendo el 9 oct, antes de esa fecha');
+});
+
+test('con la vuelta en el plan, aceptar más plazo corre también la revisión y el envío', () => {
+  const ids = { proyectoId: 'p1', entregableId: 'e-micro' };
+  const d = devolverYAlargar({ ...ids, comentarios: 'Ajustar', plazo: '2026-10-05', fecha: '2026-10-01T18:00:00.000Z' })(ronda(base(), 'e-micro', 1));
+  const micro = (id, fecha, extra) => ({ id, proyectoId: 'p1', macroId: 'm2', nombre: id, dias: 1, estado: 'pendiente', fecha, ...extra });
+  const con = {
+    ...d,
+    proyectos: d.proyectos.map((p) => ({ ...p, entregables: p.entregables.map((e) => (e.id === 'e-micro' ? { ...e, macroId: null, microId: 'envio', fecha: '2026-10-07' } : e)) })),
+    micros: [
+      micro('corrige', '2026-10-05', { vuelta: { entregableId: 'e-micro', ronda: 1, tipo: 'subsanacion' } }),
+      micro('revisa', '2026-10-06', { predecesoraClave: 'micro:corrige', vuelta: { entregableId: 'e-micro', ronda: 2, tipo: 'revision' } }),
+      micro('envio', '2026-10-07', { predecesoraClave: 'micro:revisa' })],
+  };
+  const r = moverCorreccion({ ...ids, fecha: '2026-10-13' })(con);
+  assert.deepEqual(['corrige', 'revisa', 'envio'].map((id) => rangoMicro(r.micros.find((mi) => mi.id === id)).fin), Array(3).fill('2026-10-13'));
+  assert.equal(r.proyectos[0].entregables.find((e) => e.id === 'e-micro').fecha, '2026-10-13');
+  assert.equal(macro(r, 'm2').fin, '2026-10-13');
 });

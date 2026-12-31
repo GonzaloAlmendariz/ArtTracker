@@ -15,6 +15,6 @@
 /* Un pedido de fecha: quién, qué, de cuándo a cuándo y por qué (dueño, 30 dic). */
 .bandeja-pedido { flex: 1 1 20rem; display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
 .bandeja-pedido > .avatar { flex: none; }
-.bandeja-pedido-pieza, .bandeja-pedido-motivo { font-size: var(--text-note); line-height: 1.4; overflow-wrap: anywhere; }
+.bandeja-pedido-pieza, .bandeja-pedido-motivo, .bandeja-pedido-ademas { font-size: var(--text-note); line-height: 1.4; overflow-wrap: anywhere; }
 .bandeja-pedido-fecha { display: inline-flex; align-items: center; gap: var(--space-2); justify-self: start; font-size: var(--text-note); font-weight: 600; line-height: 1.4; }
 .bandeja-pedido-fecha > svg { flex: none; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-soft); }

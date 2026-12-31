@@ -6,6 +6,7 @@ import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote, previsualizar } from '../lib/operaciones/index.js';
 import { propuestasPendientes } from '../lib/operaciones/propuestas.js';
 import { fmtCorto } from '../lib/domain.js';
+import { textoDeMoverCorreccion } from '../lib/ronda-con-plazo.js';
 import { deFechaAFecha, lecturaDelPedido } from '../lib/pedidos-de-plazo.js';
 import { IconMoverFecha } from '../lib/icons.js';
 import { Avatar } from './ui.jsx';
@@ -72,6 +73,7 @@ export function BandejaPropuestas({ data, navegar }) {
           const ev = p.evidencia ?? {};
           const pedido = lecturaDelPedido(data, p);
           const prueba = pedido && p.operaciones[0] ? previsualizar(data, p.operaciones[0], { canal: 'interfaz' }) : null;
+          const ademas = pedido?.correccion && prueba?.ok ? textoDeMoverCorreccion(data, p.operaciones[0].args) : null;
           return (
             <li key={p.id} className="bandeja-propuesta">
               {pedido ? (
@@ -82,6 +84,7 @@ export function BandejaPropuestas({ data, navegar }) {
                     <span className="bandeja-pedido-pieza">{pedido.correccion ? 'Corrección de ' : ''}"{pedido.nombre}"</span>
                     {p.proyecto && <small>{p.proyecto}</small>}
                     <span className="bandeja-pedido-fecha tnum"><IconMoverFecha aria-hidden="true" />{deFechaAFecha(pedido.antes, pedido.fecha).replace(/^./, (c) => c.toUpperCase())}</span>
+                    {ademas && <span className="bandeja-pedido-ademas tnum">{ademas}</span>}
                     {pedido.motivo && <span className="bandeja-pedido-motivo">Motivo: {pedido.motivo}</span>}
                     {prueba && !prueba.ok && <small role="alert">No se puede aplicar: {prueba.mensaje ?? prueba.errores?.join('; ')}</small>}
                   </div>
