@@ -1094,7 +1094,7 @@ const definiciones = [
     nombre: 'entregable.mover_correccion',
     grupo: 'entregables',
     titulo: 'Mover el plazo de una corrección',
-    descripcion: 'Cambia hasta cuándo se corrige un producto devuelto con observaciones. La fecha de entrega no cambia.',
+    descripcion: 'Cambia hasta cuándo se corrige un producto devuelto con observaciones. La fecha de entrega cambia solo si quedaría antes de la corrección; la que va al cliente no se mueve.',
     esquema: objeto({
       proyectoId: ID, entregableId: ID, fecha: DIA, motivo: MOTIVO,
       ronda: { type: 'integer', minimum: 1, description: 'Número de la versión devuelta (opcional). Si ya hay otra, el cambio se rechaza.' },

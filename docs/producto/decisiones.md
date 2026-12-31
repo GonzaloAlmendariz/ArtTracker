@@ -273,7 +273,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Al construir el cronograma, las filas escritas y sin agregar se conservan, y al terminar se pregunta si se agregan | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | El equipo ve de otra persona una tarjeta con sus proyectos en común y "Escribir". Su carga y su ficha son de coordinación | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Un mensaje del chat cuenta como leído solo con la ventana a la vista. Lo dirigido a uno conserva su número hasta que se ve, y "1 mensaje para ti" lleva a él | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
-| Más plazo durante una corrección cambia la fecha de la corrección, no la de entrega | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
+| Más plazo durante una corrección cambia la fecha de la corrección, no la de entrega. Desde el 30 dic, la de entrega también se mueve si quedaría antes de la corrección | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | La sobrecarga es de la persona y no baja el estado de sus proyectos: sale aparte en Todos los proyectos, con las semanas y los proyectos de cada una | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | Un visto bueno dado por error se retira, y el plan vuelve a como estaba antes de darlo | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
 | El entregable con comentarios se dice "En subsanación" y el aprobado, "Con visto bueno", en todas las vistas | 23 dic 2026 | «filtremos todas las fallas para que por default sean si» |
@@ -419,6 +419,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | Un pedido de más plazo muestra en Hoy quién lo pide, de qué fecha a cuál y el motivo. Pedir y aceptar siguen igual | 30 dic 2026 | «siento que se podría notificar mejor y mostrar mejor, pero el procedimiento no está mal» |
 | Un pedido se cierra solo cuando la entrega ya tiene la fecha pedida, o una posterior, y quien lo pidió ve en qué quedó (criterio de Claude) | 30 dic 2026 | Ídem |
 | Coordinación recibe un correo corto por cada pedido. Fuera del horario laboral sale al siguiente día de trabajo a las 8:00 a. m., y no sale si ya se resolvió (criterio de Claude) | 30 dic 2026 | Ídem |
+| Al aceptar más plazo para una corrección, la entrega final pasa a esa fecha si quedaría antes, y se ve antes de aceptar. Lo que va al cliente no se mueve solo (regla del 1 oct) | 30 dic 2026 | Eligió "Moverla si ya no alcanza" |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

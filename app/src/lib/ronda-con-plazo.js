@@ -144,8 +144,42 @@ export function textoDeDevolucion(data, proyectoId, entregableId, plazo, dia = h
   return [nuevas, ...movidas, textoDeAlargue(alargue), pasada].filter(Boolean).join('. ');
 }
 
+// Un paso que movería la fecha de algo que va al cliente no se da: una macro o
+// una micro puede llevar también una entrega oficial, y su fecha la sigue.
+const sinMoverOficiales = (paso) => (d) => {
+  const oficiales = (x) => x.proyectos.flatMap((p) => (p.entregables ?? []).filter((e) => esOficial(e)).map((e) => `${e.id} ${e.fecha}`)).join();
+  const x = paso(d);
+  return oficiales(x) === oficiales(d) ? x : d;
+};
+
+// Corre la entrega, y su macro, hasta que quepa la corrección. Nunca acorta.
+function conEntregaAlcanzada(d, { proyectoId, entregableId, fecha, nota, vuelta = null }) {
+  const entregable = d.proyectos.find((p) => p.id === proyectoId)?.entregables?.find((e) => e.id === entregableId);
+  if (!esInterno(entregable)) return d;
+  // El producto cuelga de su borrador, ya hecho: solo se alarga la macro.
+  if (vuelta && !vuelta.antesDelEnvio) {
+    const macro = d.macros.find((item) => item.id === vuelta.revision.macroId);
+    return macro?.fin && macro.fin < vuelta.siguiente.fecha ? sinMoverOficiales(mut.updMacro(macro.id, { fin: vuelta.siguiente.fecha }, nota))(d) : d;
+  }
+  if (!entregable.microId && !entregable.macroId) {
+    return entregable.fecha && entregable.fecha < fecha ? mut.updSub(proyectoId, 'entregables', entregableId, { fecha }, nota)(d) : d;
+  }
+  const alargue = alargaConLaRonda(d, proyectoId, entregableId, fecha);
+  return alargue ? aplicarAlargue(d, { vuelta, alargue, nota, dar: sinMoverOficiales }) : d;
+}
+
+function aplicarAlargue(d, { vuelta, alargue, nota, dar = (paso) => paso }) {
+  const conIntermedias = intermediasMovidas(vuelta, alargue, feriadosSet(d))
+    .reduce((x, mi) => dar(mut.updMicro(mi.id, { fecha: mi.fecha, dias: mi.dias }, nota))(x), d);
+  if (!alargue) return conIntermedias;
+  if (alargue.kind === 'macro') return dar(mut.updMacro(alargue.id, { fin: alargue.fin }, nota))(conIntermedias);
+  const conMicro = dar(mut.updMicro(alargue.id, { fecha: alargue.fecha, dias: alargue.dias }, nota))(conIntermedias);
+  return alargue.macro ? dar(mut.updMacro(alargue.macro.id, { fin: alargue.macro.fin }, nota))(conMicro) : conMicro;
+}
+
 // Más plazo para corregir: cambia el plazo de la versión devuelta y, si está en
-// el plan, su subsanación y la revisión que sigue. La entrega no se mueve.
+// el plan, su subsanación y la revisión que sigue. La entrega se mueve solo si
+// quedaría antes de la corrección (dueño, 30 dic); la que va al cliente, nunca.
 export const moverCorreccion = ({ proyectoId, entregableId, fecha, motivo = '' }) => (d) => {
   const entregable = d.proyectos.find((p) => p.id === proyectoId)?.entregables?.find((e) => e.id === entregableId);
   const rondas = entregable?.rondas ?? [];
@@ -159,12 +193,34 @@ export const moverCorreccion = ({ proyectoId, entregableId, fecha, motivo = '' }
   const revisa = enPlan('revision', rondas.length + 1);
   const conCorreccion = corrige
     ? mut.updMicro(corrige.id, fechasHasta(corrige.fecha < fecha ? corrige.fecha : fecha, fecha, MAX_DIAS_MICRO, feriadosSet(d)), nota)(x) : x;
-  if (!revisa) return conCorreccion;
+  if (!revisa) return conEntregaAlcanzada(conCorreccion, { proyectoId, entregableId, fecha, nota });
   const pasos = pasosDelProducto(d, proyectoId, entregable);
   const envio = pasos.find((mi) => mi.id === entregable.microId);
   const antesDelEnvio = pasos.indexOf(envio) > pasos.findIndex((mi) => mi.id === revisa.id);
-  return mut.updMicro(revisa.id, { fecha: diaDeRevision(fecha, antesDelEnvio ? envio : null, feriadosSet(d)) }, nota)(conCorreccion);
+  const siguiente = { fecha: diaDeRevision(fecha, antesDelEnvio ? envio : null, feriadosSet(d)) };
+  const conRevision = mut.updMicro(revisa.id, siguiente, nota)(conCorreccion);
+  return conEntregaAlcanzada(conRevision, { proyectoId, entregableId, fecha, nota, vuelta: { pasos, revision: revisa, siguiente, antesDelEnvio } });
 };
+
+// Lo que cambia además de la corrección, para decirlo antes de aceptar.
+export function textoDeMoverCorreccion(data, { proyectoId, entregableId, fecha }) {
+  const de = (x) => x.proyectos.find((p) => p.id === proyectoId)?.entregables?.find((e) => e.id === entregableId);
+  const antes = de(data);
+  if (!antes) return null;
+  const x = moverCorreccion({ proyectoId, entregableId, fecha })(data);
+  const luego = de(x);
+  if (esOficial(antes)) return antes.fecha && fecha > antes.fecha ? `La entrega al cliente sigue siendo el ${fmtCorto(antes.fecha)}, antes de esa fecha` : null;
+  // Otra entrega al cliente en la misma actividad no se mueve, y se dice.
+  const macroId = antes.macroId ?? data.micros.find((mi) => mi.id === antes.microId)?.macroId;
+  const cliente = data.proyectos.find((p) => p.id === proyectoId).entregables
+    .find((e) => e.id !== entregableId && esOficial(e) && e.fecha && e.fecha < fecha && ((macroId && e.macroId === macroId) || (antes.microId && e.microId === antes.microId)));
+  const macro = x.macros.find((m) => m.fin !== data.macros.find((o) => o.id === m.id)?.fin);
+  return [
+    luego.fecha !== antes.fecha ? `La entrega final pasa del ${fmtCorto(antes.fecha)} al ${fmtCorto(luego.fecha)}`
+      : macro ? textoDeAlargue({ kind: 'macro', nombre: macro.nombre, fin: macro.fin }) : null,
+    cliente ? `"${cliente.nombre}" va al cliente y sigue para el ${fmtCorto(cliente.fecha)}` : null,
+  ].filter(Boolean).join('. ') || null;
+}
 
 export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', mensaje = '', observaciones = null, plazo = null, fecha }) => (d) => {
   const devuelto = mut.devolverConComentarios({ proyectoId, entregableId, comentarios, mensaje, observaciones, plazo, ...(fecha ? { fecha } : {}) })(d);
@@ -183,10 +239,5 @@ export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', m
       ? mut.updMacro(macro.id, { fin: vuelta.siguiente.fecha }, motivo)(conVuelta) : conVuelta;
   }
   const alargue = alargaConLaRonda(conVuelta, proyectoId, entregableId, plazoFinal);
-  const conIntermedias = intermediasMovidas(vuelta, alargue, feriadosSet(conVuelta))
-    .reduce((x, mi) => mut.updMicro(mi.id, { fecha: mi.fecha, dias: mi.dias }, motivo)(x), conVuelta);
-  if (!alargue) return conIntermedias;
-  if (alargue.kind === 'macro') return mut.updMacro(alargue.id, { fin: alargue.fin }, motivo)(conIntermedias);
-  const conMicro = mut.updMicro(alargue.id, { fecha: alargue.fecha, dias: alargue.dias }, motivo)(conIntermedias);
-  return alargue.macro ? mut.updMacro(alargue.macro.id, { fin: alargue.macro.fin }, motivo)(conMicro) : conMicro;
+  return aplicarAlargue(conVuelta, { vuelta, alargue, nota: motivo });
 };
