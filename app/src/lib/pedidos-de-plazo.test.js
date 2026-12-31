@@ -60,6 +60,20 @@ test('un pedido se cierra solo cuando la entrega ya tiene esa fecha', () => {
   assert.equal(pedidoALaVista(enviada, 'ana', 'entregable', 'e', HOY), null);
 });
 
+test('un pedido para la entrega que después se devolvió se compara con la fecha que movería', () => {
+  // La entrega era para el 30, se pidió el 4 y coordinación la devolvió con otro plazo.
+  const devuelta = (plazoCorreccion) => {
+    const d = conPedido({ correccion: false, fecha: '2027-01-04' });
+    d.proyectos[0].entregables[0].rondas = conPedido({ actual: plazoCorreccion }).proyectos[0].entregables[0].rondas;
+    return d;
+  };
+  assert.equal(leer(devuelta('2027-01-02')).antes, '2026-12-30', 'aceptar mueve la entrega, no la corrección');
+  assert.equal(propuestasPendientes(devuelta('2027-01-02')).length, 1);
+  // Con el plazo que pidió, no vuelve a salir como sugerencia de la misma fecha.
+  assert.deepEqual(propuestasPendientes(devuelta('2027-01-04')), []);
+  assert.equal(pedidoALaVista(devuelta('2027-01-04'), 'ana', 'entregable', 'e', HOY).quedo, '2027-01-04');
+});
+
 test('coordinación se entera del pedido con las dos fechas y el motivo', () => {
   const d = conPedido();
   const [n] = novedadesDelCambio({ ...d, propuestas: [] }, d, { autor: { personaId: 'ana', rol: 'equipo' } });

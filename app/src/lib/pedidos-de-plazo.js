@@ -32,8 +32,10 @@ export const enCorreccion = (entregable) => {
 };
 export const fechaQueVence = (entregable) => (enCorreccion(entregable) ? cicloDe(entregable).plazo : fechaDeEntrega(entregable));
 
-// La pieza de un pedido: { nombre, actual }, con la fecha que tiene hoy. Una
-// corrección que ya se envió no tiene fecha que mover: `actual` es null.
+// La pieza de un pedido: { nombre, actual }, con la fecha que el pedido movería.
+// Una corrección que ya se envió no tiene fecha que mover: `actual` es null. Si
+// se pidió para la entrega y después se devolvió, `vence` es el plazo que dio
+// coordinación al devolver.
 function piezaDe(data, p) {
   const plazo = plazoDe(p);
   if (plazo.tipo !== 'entregable') {
@@ -43,21 +45,24 @@ function piezaDe(data, p) {
   const e = lista(lista(data?.proyectos).find((x) => x.id === plazo.proyectoId)?.entregables).find((x) => x.id === plazo.id);
   if (!e) return null;
   const ronda = p.operaciones?.[0]?.args?.ronda;
-  const termino = plazo.correccion && (!enCorreccion(e) || (ronda && ronda !== e.rondas.length));
-  return { nombre: e.nombre ?? '', actual: termino ? null : fechaQueVence(e) ?? null };
+  const termino = !enCorreccion(e) || (ronda && ronda !== e.rondas.length);
+  if (plazo.correccion) return { nombre: e.nombre ?? '', actual: termino ? null : fechaQueVence(e) };
+  return { nombre: e.nombre ?? '', actual: fechaDeEntrega(e), vence: enCorreccion(e) ? fechaQueVence(e) : null };
 }
 
 // Un pedido se cierra solo cuando la pieza ya tiene la fecha pedida, o más
-// plazo del que se pidió: aceptarlo no cambiaría nada (dueño, 30 dic). Se
-// calcula al leer, así vuelve si la fecha se deshace.
+// plazo del que se pidió (dueño, 30 dic). Cuenta también el plazo de una
+// devolución posterior: quien pidió ya tiene hasta ese día. Se calcula al leer,
+// así vuelve si la fecha se deshace.
 export function estadoDelPedido(data, p) {
   const estado = p.estado ?? 'pendiente';
   const plazo = estado === 'pendiente' ? plazoDe(p) : null;
   const pieza = plazo && piezaDe(data, p);
   if (!pieza) return { estado };
   if (!pieza.actual) return plazo.correccion ? { estado: 'sin_efecto' } : { estado };
-  const alcanza = plazo.antes && plazo.fecha > plazo.antes ? pieza.actual >= plazo.fecha : pieza.actual === plazo.fecha;
-  return alcanza ? { estado: 'cumplido', quedo: pieza.actual } : { estado };
+  const alcanza = (f) => Boolean(f) && (plazo.antes && plazo.fecha > plazo.antes ? f >= plazo.fecha : f === plazo.fecha);
+  const quedo = [pieza.vence, pieza.actual].find(alcanza);
+  return quedo ? { estado: 'cumplido', quedo } : { estado };
 }
 
 // Lo que coordinación lee de un pedido por responder: quién, qué pieza, de qué
