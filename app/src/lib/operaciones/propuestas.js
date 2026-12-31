@@ -9,6 +9,7 @@
 //   fecha?, de?, enlace?, extracto?, idExterno? }, estado: 'pendiente'|'aceptada'|'descartada',
 //   autor?, canal?, resueltaEn?, motivo? }]
 import { CATALOGO, esPublica } from './catalogo.js';
+import { estadoDelPedido } from '../pedidos-de-plazo.js';
 import { conDefectos, validarEsquema } from './esquema.js';
 
 export const ORIGENES_PROPUESTA = ['correo', 'agente', 'nota', 'chat'];
@@ -51,7 +52,8 @@ export const propuestaDe = (d, id) => lista(d.propuestas).find((p) => p.id === i
 export function propuestasPendientes(d, { proyectoId = null } = {}) {
   const nombre = new Map(lista(d.proyectos).map((p) => [p.id, p.nombre]));
   return lista(d.propuestas)
-    .filter((p) => p.estado === 'pendiente' && (!proyectoId || p.proyectoId === proyectoId))
+    // Un pedido de plazo que ya tiene su fecha no espera respuesta.
+    .filter((p) => p.estado === 'pendiente' && estadoDelPedido(d, p).estado === 'pendiente' && (!proyectoId || p.proyectoId === proyectoId))
     .sort((a, b) => String(b.creadaEn).localeCompare(String(a.creadaEn)))
     .map((p) => ({ ...p, ...(p.proyectoId ? { proyecto: nombre.get(p.proyectoId) ?? null } : {}) }));
 }

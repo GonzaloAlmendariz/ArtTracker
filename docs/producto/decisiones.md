@@ -416,6 +416,9 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 | En el teléfono y el iPad vertical, el detalle de un entregable sube como una hoja sobre la lista (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Varios entregables se anotan por filas, cada una con su fecha, para quién es y su tipo (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
 | Un insumo puede unirse a la actividad que lo espera. Cuando ya no queda margen, se propone mover esa actividad, y nada se mueve sin un toque (criterio de Claude) | 25 dic 2026 | «Evalua las 80 e inplelentalas» |
+| Un pedido de más plazo muestra en Hoy quién lo pide, de qué fecha a cuál y el motivo. Pedir y aceptar siguen igual | 30 dic 2026 | «siento que se podría notificar mejor y mostrar mejor, pero el procedimiento no está mal» |
+| Un pedido se cierra solo cuando la entrega ya tiene la fecha pedida, o una posterior, y quien lo pidió ve en qué quedó (criterio de Claude) | 30 dic 2026 | Ídem |
+| Coordinación recibe un correo corto por cada pedido. Fuera del horario laboral sale al siguiente día de trabajo a las 8:00 a. m., y no sale si ya se resolvió (criterio de Claude) | 30 dic 2026 | Ídem |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
 abiertas» con las resueltas tachadas o anotadas).

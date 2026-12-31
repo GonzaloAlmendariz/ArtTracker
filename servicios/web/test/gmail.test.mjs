@@ -14,6 +14,7 @@ import { CLAVE_CALENDARIO_DUENO } from '../src/calendario-google.js';
 import { CLAVE_DATOS } from '../src/datos.js';
 import { tareaProgramada } from '../src/programado.js';
 import { CLAVE_PENDIENTES, enviarPendientes, leerPendientes } from '../src/correos-programados.js';
+import { correoPendienteDePedido } from '../src/devoluciones.js';
 import { r2Falso } from './r2-falso.mjs';
 
 // Los correos al equipo tienen horario: el martes 22 a las 10:00 de Lima es hora de trabajo.
@@ -426,4 +427,47 @@ test('si un correo no se puede armar, los demás salen una sola vez', async () =
   assert.equal((await vuelta()).enviados, 1);
   assert.equal(g.enviados.length, 2);
   assert.deepEqual(await leerPendientes(env.DATOS), []);
+});
+
+// ---- El equipo pide otra fecha ---------------------------------------------
+async function prepararPedido(opciones) {
+  const t = await prepararEnvio(opciones);
+  const { token } = await crearEnlace(t.env.DATOS, { nombre: 'Ana', correo: 'ana@ejemplo.com', personaId: 'r1' });
+  const cookieAna = await t.entrar(token);
+  const operar = async (op, args) => {
+    const r = await t.pedir('/api/equipo/operaciones', { metodo: 'POST', cookie: cookieAna, cabeceras: { 'content-type': 'application/json' }, cuerpo: { operaciones: [{ op, args }] } });
+    assert.equal(r.status, 200, await r.clone().text());
+  };
+  const leido = async () => JSON.parse(await (await t.env.DATOS.get(CLAVE_DATOS)).text());
+  return { ...t, operar, leido, pedirPlazo: () => operar('equipo.pedir_plazo', { proyectoId: 'p1', entregableId: 'e1', fecha: '2026-12-28', motivo: 'Falta <una> base' }) };
+}
+
+test('cuando alguien pide otra fecha, coordinación recibe un correo', async () => {
+  const { conectar, pedirPlazo, g } = await prepararPedido();
+  await conectar();
+  await pedirPlazo();
+  assert.equal(g.enviados.length, 1);
+  assert.match(g.enviados[0], /^To: dueno@ejemplo\.com\r\nReply-To: ana@ejemplo\.com\r\n/);
+  const texto = parte(g.enviados[0], 'text/plain');
+  assert.match(texto, /Ana Rojas pide más plazo, del 23 al 28 de diciembre \(lunes\)\.\nMotivo: Falta <una> base\n/);
+  assert.ok(texto.includes(`${BASE}/?ver#/panorama/hoy`));
+  assert.ok(parte(g.enviados[0], 'text/html').includes('Falta &lt;una&gt; base'));
+});
+
+test('un pedido de noche espera a las 8:00, y no sale si ya se resolvió', async () => {
+  for (const retira of [false, true]) {
+    const { conectar, pedirPlazo, operar, leido, env, g } = await prepararPedido({ hora: '20:00' });
+    await conectar();
+    await pedirPlazo();
+    assert.equal(g.enviados.length, 0);
+    assert.equal((await leerPendientes(env.DATOS))[0].salir, '2026-12-23T13:00:00.000Z');
+    if (retira) await operar('equipo.retirar_pedido', { pedidoId: (await leido()).propuestas[0].id });
+    aLas('2026-12-23', '08:05');
+    const r = await enviarPendientes(env, env.DATOS, await leido(), { armar: { pedido: correoPendienteDePedido }, fetchImpl: async (url, o) => {
+      if (url === URL_TOKEN) return Response.json({ access_token: 'tok-gmail', expires_in: 3600 });
+      g.enviados.push(o); return Response.json({ id: 'x' });
+    } });
+    assert.deepEqual([r.enviados, r.descartados, g.enviados.length], retira ? [0, 1, 0] : [1, 0, 1]);
+    assert.deepEqual(await leerPendientes(env.DATOS), []);
+  }
 });

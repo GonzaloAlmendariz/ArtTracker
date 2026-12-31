@@ -53,7 +53,9 @@ function Pasos({ pasos }) {
 
 // Una fila lleva un solo mensaje: lo que falta, quién la espera, el pedido de
 // plazo o el apoyo pedido, en ese orden.
-function Mensaje({ data, item, hoy }) {
+function Mensaje({ data, item: tarea, hoy }) {
+  // Un pedido ya atendido no tapa lo que la fila espera.
+  const item = tarea.pedido?.estado === 'cumplido' && (tarea.esperaDe || tarea.esperaHasta || tarea.apoyo) ? { ...tarea, pedido: null } : tarea;
   const quien = item.quienEspera ? (data.responsables ?? []).find((r) => r.id === item.quienEspera.personaId) : null;
   if (!item.devuelta && quien) {
     return (

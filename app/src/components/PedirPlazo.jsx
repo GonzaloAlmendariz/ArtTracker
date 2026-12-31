@@ -44,4 +44,5 @@ export function PedirPlazo({ data, personaId, pieza, salvo = [], hoy, ocupado = 
 // «Pedido para el 28 dic» o, si no se aceptó, la fecha que sigue valiendo.
 export const textoDelPedido = (pedido, fechaActual) => (pedido.estado === 'pendiente'
   ? `Pedido para el ${fmtCorto(pedido.fecha)}, sin respuesta`
+  : pedido.estado === 'cumplido' ? `Pedido atendido: quedó para el ${fmtCorto(pedido.quedo)}`
   : `Sigue para el ${fmtCorto(fechaActual ?? pedido.antes ?? pedido.fecha)}${pedido.respuesta ? `: ${pedido.respuesta}` : ''}`);

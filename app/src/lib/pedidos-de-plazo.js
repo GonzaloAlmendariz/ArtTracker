@@ -7,7 +7,7 @@
 //
 // En los datos completos se leen de `propuestas`; en la vista del equipo
 // llegan solo los de quien la abre, en `pedidosPlazo`.
-import { diffDays, entregableCerrado, fechaDeEntrega, MAX_DIAS_MICRO, rangoMicro, responsablesDeActividad } from './domain.js';
+import { diffDays, entregableCerrado, fechaDeEntrega, fmtCorto, MAX_DIAS_MICRO, rangoMicro, responsablesDeActividad } from './domain.js';
 import { microHasta } from './pasos-del-producto.js';
 import { sumarHabiles } from './rondas.js';
 import { cicloDe } from './revision.js';
@@ -32,13 +32,68 @@ export const enCorreccion = (entregable) => {
 };
 export const fechaQueVence = (entregable) => (enCorreccion(entregable) ? cicloDe(entregable).plazo : fechaDeEntrega(entregable));
 
+// La pieza de un pedido: { nombre, actual }, con la fecha que tiene hoy. Una
+// corrección que ya se envió no tiene fecha que mover: `actual` es null.
+function piezaDe(data, p) {
+  const plazo = plazoDe(p);
+  if (plazo.tipo !== 'entregable') {
+    const act = lista(data?.[`${plazo.tipo}s`]).find((a) => a.id === plazo.id);
+    return act ? { nombre: act.nombre ?? '', actual: (plazo.tipo === 'micro' ? rangoMicro(act).fin : act.fin) ?? null } : null;
+  }
+  const e = lista(lista(data?.proyectos).find((x) => x.id === plazo.proyectoId)?.entregables).find((x) => x.id === plazo.id);
+  if (!e) return null;
+  const ronda = p.operaciones?.[0]?.args?.ronda;
+  const termino = plazo.correccion && (!enCorreccion(e) || (ronda && ronda !== e.rondas.length));
+  return { nombre: e.nombre ?? '', actual: termino ? null : fechaQueVence(e) ?? null };
+}
+
+// Un pedido se cierra solo cuando la pieza ya tiene la fecha pedida, o más
+// plazo del que se pidió: aceptarlo no cambiaría nada (dueño, 30 dic). Se
+// calcula al leer, así vuelve si la fecha se deshace.
+export function estadoDelPedido(data, p) {
+  const estado = p.estado ?? 'pendiente';
+  const plazo = estado === 'pendiente' ? plazoDe(p) : null;
+  const pieza = plazo && piezaDe(data, p);
+  if (!pieza) return { estado };
+  if (!pieza.actual) return plazo.correccion ? { estado: 'sin_efecto' } : { estado };
+  const alcanza = plazo.antes && plazo.fecha > plazo.antes ? pieza.actual >= plazo.fecha : pieza.actual === plazo.fecha;
+  return alcanza ? { estado: 'cumplido', quedo: pieza.actual } : { estado };
+}
+
+// Lo que coordinación lee de un pedido por responder: quién, qué pieza, de qué
+// fecha a cuál y por qué. null si la propuesta no es un pedido de plazo o ya no
+// espera respuesta.
+export function lecturaDelPedido(data, p) {
+  const plazo = plazoDe(p);
+  if (!plazo || estadoDelPedido(data, p).estado !== 'pendiente') return null;
+  const pieza = piezaDe(data, p);
+  if (!pieza) return null;
+  const motivo = String(p.operaciones?.[0]?.args?.motivo ?? '').trim();
+  return {
+    id: p.id,
+    persona: lista(data?.responsables).find((r) => r.id === p.autorId) ?? null,
+    proyecto: lista(data?.proyectos).find((x) => x.id === plazo.proyectoId) ?? null,
+    nombre: pieza.nombre,
+    correccion: Boolean(plazo.correccion),
+    antes: pieza.actual,
+    fecha: plazo.fecha,
+    que: pieza.actual && plazo.fecha < pieza.actual ? 'pide otra fecha' : 'pide más plazo',
+    // Sin motivo, la operación guarda uno de relleno para el registro.
+    motivo: motivo.startsWith('Más plazo para ') ? '' : motivo,
+  };
+}
+
+// "del 30 al 31 dic", "del 30 dic al 4 ene".
+export const deFechaAFecha = (antes, fecha) => (!antes ? `al ${fmtCorto(fecha)}`
+  : `del ${antes.slice(0, 7) === fecha.slice(0, 7) ? Number(antes.slice(8)) : fmtCorto(antes)} al ${fmtCorto(fecha)}`);
+
 export function pedidosDePlazo(data) {
   const deLaVista = lista(data?.pedidosPlazo);
   if (deLaVista.length) return deLaVista;
   return lista(data?.propuestas).flatMap((p) => {
     const plazo = plazoDe(p);
     return plazo ? [{
-      ...plazo, pedidoId: p.id, autorId: p.autorId ?? null, estado: p.estado ?? 'pendiente', creadoEn: p.creadaEn ?? null,
+      ...plazo, pedidoId: p.id, autorId: p.autorId ?? null, ...estadoDelPedido(data, p), creadoEn: p.creadaEn ?? null,
       ...(p.resueltaEn ? { resueltoEn: p.resueltaEn } : {}), ...(p.motivo ? { respuesta: p.motivo } : {}), ...(p.retirada ? { retirado: true } : {}),
     }] : [];
   });
@@ -51,12 +106,13 @@ export function pedidoDe(data, personaId, tipo, id) {
     .sort((a, b) => String(b.creadoEn).localeCompare(String(a.creadoEn)))[0] ?? null;
 }
 
-// Lo que la fila dice de ese pedido: esperando respuesta o no aceptado. Lo
-// aceptado ya se ve en la fecha nueva.
+// Lo que la fila dice de ese pedido: esperando respuesta, no aceptado o ya con
+// la fecha pedida. Lo aceptado ya se ve en la fecha nueva.
 export function pedidoALaVista(data, personaId, tipo, id, hoy) {
   const pedido = pedidoDe(data, personaId, tipo, id);
   if (!pedido) return null;
   if (pedido.estado === 'pendiente') return pedido;
+  if (pedido.estado === 'cumplido') return pedido.quedo >= hoy ? pedido : null;
   if (pedido.estado !== 'descartada' || !pedido.resueltoEn) return null;
   return diffDays(diaDelRegistro(pedido.resueltoEn), hoy) <= DIAS_DE_RESPUESTA ? pedido : null;
 }

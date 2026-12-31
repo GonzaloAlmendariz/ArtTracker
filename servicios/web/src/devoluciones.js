@@ -24,6 +24,8 @@ import { diaEnLima } from '../../../app/src/lib/momento-dia.js';
 import { correoValido } from './calendario-google.js';
 import { personaDelDueno, quienEs } from '../../../app/src/lib/identidad.js';
 import { correoDeDevolucion, correoDeEntregaRecibida, correoDeVistoBueno, devolucionVigente, entregaRecibida, vistoBuenoVigente } from '../../../app/src/lib/correo-devolucion.js';
+import { correoDePedido } from '../../../app/src/lib/correo-pedido.js';
+import { lecturaDelPedido } from '../../../app/src/lib/pedidos-de-plazo.js';
 import { novedadesDelCambio } from '../../../app/src/lib/novedades.js';
 import { rutaProducto } from '../../../app/src/lib/que-te-toca.js';
 
@@ -125,6 +127,15 @@ export async function rutaDevoluciones(request, env, usuario, ruta, { fetchImpl,
   });
 }
 
+// A quién le llega lo de coordinación: su correo en Equipo o, si no tiene, la
+// cuenta de Gmail conectada. Sin Gmail no hay a quién escribirle.
+async function buzonDeCoordinacion(env, bucket, datos) {
+  const conexion = await conexionGmail(bucket);
+  const editores = String(env.EDITORES ?? '').split(',').map((c) => c.trim()).filter(Boolean).slice(0, 1);
+  const duenoId = personaDelDueno(datos, editores);
+  return { duenoId, para: conexion ? datos.responsables.find((r) => r.id === duenoId)?.correo || conexion.correo : null };
+}
+
 // Tras un guardado del equipo: un correo a coordinación por cada versión que
 // acaba de enviar. Va a la persona de coordinación en Equipo o, si no tiene
 // correo, a la cuenta de Gmail conectada, y sale a cualquier hora. Nunca lanza: el aviso ya está en
@@ -139,11 +150,7 @@ export async function avisarEntrega(env, antes, despues, usuario, { origen, fetc
       .filter(Boolean);
     if (!entregas.length) return null;
     const bucket = bucketDe(env);
-    const conexion = await conexionGmail(bucket);
-    if (!conexion) return null;
-    const editores = String(env.EDITORES ?? '').split(',').map((c) => c.trim()).filter(Boolean).slice(0, 1);
-    const duenoId = personaDelDueno(despues, editores);
-    const para = despues.responsables.find((r) => r.id === duenoId)?.correo || conexion.correo;
+    const { duenoId, para } = await buzonDeCoordinacion(env, bucket, despues);
     if (!para) return null;
     return await enviarOGuardar(env, bucket, despues, entregas.map((entrega) => {
       const { proyecto, entregable, ronda } = entrega;
@@ -158,6 +165,38 @@ export async function avisarEntrega(env, antes, despues, usuario, { origen, fetc
     }), { ahora, ...(fetchImpl ? { fetchImpl } : {}) });
   } catch (e) {
     console.error('No se pudo avisar por correo de la entrega:', e);
+    return null;
+  }
+}
+
+// El correo de un pedido de fecha, si todavía espera respuesta.
+function correoDelPedidoVigente(datos, { pedidoId, origen, responderA, para }) {
+  const propuesta = (datos?.propuestas ?? []).find((p) => p.id === pedidoId);
+  const pedido = propuesta && lecturaDelPedido(datos, propuesta);
+  if (!pedido) return null;
+  return { para, responderA, ...correoDePedido({ ...pedido, puedeResponder: correoValido(responderA), enlace: enlaceDirecto(origen, '/panorama/hoy') }) };
+}
+export const correoPendienteDePedido = (p, datos) => correoDelPedidoVigente(datos, p);
+
+// Tras un guardado del equipo: un correo a coordinación por cada pedido de fecha
+// (dueño, 30 dic). Fuera de horario espera a las 8:00 a. m., y si para entonces
+// ya se respondió o se retiró, no sale. Nunca lanza.
+export async function avisarPedido(env, antes, despues, usuario, { origen, fetchImpl, ahora = Date.now() } = {}) {
+  try {
+    if (!antes || !despues || usuario?.abierto || rolDeUsuario(usuario) === 'coordinacion') return null;
+    const previas = new Set((antes.propuestas ?? []).map((p) => p.id));
+    const nuevos = (despues.propuestas ?? []).filter((p) => !previas.has(p.id) && lecturaDelPedido(despues, p));
+    if (!nuevos.length) return null;
+    const bucket = bucketDe(env);
+    const { duenoId, para } = await buzonDeCoordinacion(env, bucket, despues);
+    if (!para) return null;
+    const responderA = quienEs(despues, usuario).correo;
+    return await enviarOGuardar(env, bucket, despues, nuevos.map((p) => {
+      const pendiente = { id: `pedido:${p.id}`, tipo: 'pedido', personaId: duenoId ?? 'coordinacion', proyectoId: p.proyectoId, pedidoId: p.id, origen, responderA, para };
+      return { pendiente, correo: correoDelPedidoVigente(despues, pendiente) };
+    }), { ahora, ...(fetchImpl ? { fetchImpl } : {}) });
+  } catch (e) {
+    console.error('No se pudo avisar por correo del pedido:', e);
     return null;
   }
 }

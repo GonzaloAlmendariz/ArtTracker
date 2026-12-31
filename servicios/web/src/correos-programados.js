@@ -19,7 +19,8 @@ export const DIAS_PENDIENTE = 7;
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const iso = (ms) => new Date(ms).toISOString();
-// Lo que recibe coordinación no espera: solo lo del equipo tiene horario.
+// La entrega recibida no espera. Los pedidos de fecha sí salen en horario, como
+// lo del equipo (dueño, 30 dic).
 const salidaDe = (tipo, datos, ahora) => (tipo === 'entrega' ? ahora : salidaDelCorreo(datos, ahora));
 
 export async function leerPendientes(bucket) {
@@ -101,7 +102,7 @@ export async function enviarPendientes(env, bucket, datos, { armar, fetchImpl, a
     if (r?.enviados.length) { cambios.set(p.id, null); resultado.enviados += 1; continue; }
     resultado.fallidos += 1;
     cambios.set(p.id, { salir: iso(salidaDe(p.tipo, datos, ahora + REINTENTO_MS)), avisado: true });
-    if (!p.avisado && p.tipo !== 'entrega') {
+    if (!p.avisado && !['entrega', 'pedido'].includes(p.tipo)) {
       const nombre = lista(datos.responsables).find((x) => x.id === p.personaId)?.nombre ?? 'alguien del equipo';
       avisos.push({
         id: `correo-${p.id}`, en: iso(ahora), para: PARA_COORDINACION, tipo: 'correo',
