@@ -180,3 +180,22 @@ test('con la vuelta en el plan, aceptar más plazo corre también la revisión y
   assert.equal(r.proyectos[0].entregables.find((e) => e.id === 'e-micro').fecha, '2026-10-13');
   assert.equal(macro(r, 'm2').fin, '2026-10-13');
 });
+
+test('más plazo para algo interno no mueve la entrega al cliente que comparte su macro', () => {
+  const ids = { proyectoId: 'p1', entregableId: 'e-micro' };
+  const fecha = '2026-10-13';
+  const con = (extra) => {
+    const d = devolverYAlargar({ ...ids, comentarios: 'Ajustar', plazo: '2026-10-05' })(ronda(base(), 'e-micro', 1));
+    return { ...d, proyectos: d.proyectos.map((p) => ({ ...p, entregables: p.entregables.map((e) => (e.id === 'e-cliente' ? { ...e, macroId: 'm2', fecha: '2026-10-06' } : e.id === 'e-micro' ? { ...e, ...extra } : e)) })) };
+  };
+  const fechas = (x) => ['e-micro', 'e-cliente'].map((id) => x.proyectos[0].entregables.find((e) => e.id === id).fecha);
+  // Con su propia micro, lo interno se mueve y la macro se queda.
+  const micro = con({});
+  const r = moverCorreccion({ ...ids, fecha })(micro);
+  assert.deepEqual([...fechas(r), macro(r, 'm2').fin], [fecha, '2026-10-06', '2026-10-06']);
+  assert.equal(textoDeMoverCorreccion(micro, { ...ids, fecha }), 'La entrega final pasa del 5 oct al 13 oct. "Informe final" va al cliente y sigue para el 6 oct');
+  // Si los dos cuelgan de la macro, comparten fecha: no se mueve ninguno.
+  const junto = con({ microId: null, macroId: 'm2', fecha: '2026-10-06' });
+  assert.deepEqual(fechas(moverCorreccion({ ...ids, fecha })(junto)), ['2026-10-06', '2026-10-06']);
+  assert.equal(textoDeMoverCorreccion(junto, { ...ids, fecha }), '"Informe final" va al cliente y sigue para el 6 oct');
+});
